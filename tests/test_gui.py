@@ -50,6 +50,10 @@ class TestGUIInstantiation(unittest.TestCase):
                 root.update()
                 
             self.assertEqual(len(app.tab_frames), 7)
+            self.assertEqual(app.web_console_btn.text, "🌐 WEB CONSOLE")
+            self.assertEqual(app.sponsor_header_btn.text, "💖 SPONSOR")
+            app.toggle_language()
+            self.assertEqual(app.lang, "en")
             app.scanned_files = []
             app.file_checked = {}
             # Verify async_generate_payload resolves provider_name without NameError
@@ -121,6 +125,48 @@ class TestGUIInstantiation(unittest.TestCase):
                 root.destroy()
             except Exception:
                 pass
+
+
+class TestStartupPopupCadence(unittest.TestCase):
+    def test_star_only_first_and_every_tenth_and_sponsor_every_fifth_or_weekly(self):
+        from tzero.tzero_v3 import decide_startup_popup, SPONSOR_WEEKLY_INTERVAL_SECONDS
+
+        profile = {}
+        t0 = 1_700_000_000.0
+        # 1st launch -> star
+        self.assertEqual(decide_startup_popup(profile, now_ts=t0), "star")
+        # Launches 2..4 same day -> none (not shown on every launch!)
+        for _ in range(3):
+            self.assertEqual(decide_startup_popup(profile, now_ts=t0 + 60), "none")
+        # 5th launch -> sponsor
+        self.assertEqual(decide_startup_popup(profile, now_ts=t0 + 120), "sponsor")
+        # Launches 6..9 same day -> none
+        for _ in range(4):
+            self.assertEqual(decide_startup_popup(profile, now_ts=t0 + 180), "none")
+        # 10th launch -> star
+        self.assertEqual(decide_startup_popup(profile, now_ts=t0 + 240), "star")
+        # Launch 11 after 7+ days -> weekly sponsor trigger
+        self.assertEqual(
+            decide_startup_popup(profile, now_ts=t0 + 120 + SPONSOR_WEEKLY_INTERVAL_SECONDS + 10),
+            "sponsor",
+        )
+        # Subsequent launch right after -> none
+        self.assertEqual(
+            decide_startup_popup(profile, now_ts=t0 + 120 + SPONSOR_WEEKLY_INTERVAL_SECONDS + 20),
+            "none",
+        )
+
+    def test_dismissed_flags_respected(self):
+        from tzero.tzero_v3 import decide_startup_popup
+
+        profile = {
+            "gui_launch_count": 9,
+            "last_sponsor_popup_ts": 1_700_000_000.0,
+            "star_popup_dismissed_v12": True,
+            "sponsor_popup_dismissed_v12": True,
+        }
+        self.assertEqual(decide_startup_popup(profile, now_ts=1_705_000_000.0), "none")
+
 
 if __name__ == "__main__":
     unittest.main()

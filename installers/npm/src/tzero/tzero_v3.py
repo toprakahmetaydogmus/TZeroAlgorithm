@@ -530,41 +530,41 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "audit_btn": "🛡️ SECURITY AUDIT"
     },
     "tr": {
-        "title": "T-Zero Geliştirici Konsolu & Bağlam Mimarı v12.3.2",
-        "subtitle": f"Geliştirici: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
-        "overview_tab": "🏠 Genel Bakış",
-        "setup_tab": "⚡ Kurulum & Model",
-        "selector_tab": "📂 Kod Gezgini",
-        "changelog_tab": "🔀 Git & Diff Analizi",
-        "generate_tab": "🚀 Bağlam Üretici",
-        "template_tab": "🧪 Prompt Atölyesi",
-        "graph_tab": "📊 Canlı Metrikler",
-        "settings_tab": "⚙️ Ayarlar & AI",
-        "provider": "YAPAY ZEKA SAĞLAYICISI SEÇİN:",
-        "api_url": "API URL ADRESİ:",
-        "api_key": "API ANAHTARI:",
-        "model": "LLM MODELİ:",
-        "target_dir": "HEDEF PROJE DİZİNİ:",
-        "reduction": "TOKEN AZALTMA DÜZEYİ:",
-        "scan_btn": "⚡ KOD TABANINI TARA (Ctrl+S)",
-        "generate_btn": "🚀 BAĞLAM README.md OLUŞTUR",
-        "cancel_btn": "🛑 İŞLEMİ İPTAL ET",
-        "copy_btn": "📋 Panoya Kopyala",
-        "save_btn": "💾 README.md Kaydet",
-        "agents_btn": "🤖 AGENTS.md Dışa Aktar",
-        "arch_btn": "🏛️ ARCHITECTURE.md Dışa Aktar",
-        "repomap_btn": "🗺️ REPO_MAP.txt Dışa Aktar",
-        "html_btn": "🌐 HTML Önizleme",
-        "success_msg": "README başarıyla kaydedildi!",
-        "error_msg": "İşlem başarısız oldu: ",
-        "ping_success": "Bağlantı Başarılı! API kataloğuna ulaşıldı.",
-        "smart_select": "🧠 Akıllı Seçim",
-        "select_all": "Hepsini Seç",
-        "deselect_all": "Seçimleri Kaldır",
-        "invert_select": "Seçimi Tersine Çevir",
-        "sfx_on": "🔊 SES AÇIK",
-        "sfx_off": "🔇 SES KAPALI",
-        "audit_btn": "🛡️ GÜVENLİK DENETİMİ"
+        "title": "T-Zero Developer Console & Context Architect v12.3.2",
+        "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
+        "overview_tab": "🏠 Overview Dashboard",
+        "setup_tab": "⚡ Setup & AI Models",
+        "selector_tab": "📂 Code Explorer",
+        "changelog_tab": "🔀 Git & Diff Analysis",
+        "generate_tab": "🚀 Context Generator",
+        "template_tab": "🧪 Prompt Studio",
+        "graph_tab": "📊 Live Metrics",
+        "settings_tab": "⚙️ Settings & Keys",
+        "provider": "SELECT AI PROVIDER:",
+        "api_url": "API BASE URL:",
+        "api_key": "API KEY:",
+        "model": "LLM MODEL:",
+        "target_dir": "TARGET PROJECT DIRECTORY:",
+        "reduction": "TOKEN REDUCTION LEVEL:",
+        "scan_btn": "⚡ SCAN CODEBASE (Ctrl+S)",
+        "generate_btn": "🚀 ARCHITECT CONTEXT README.md",
+        "cancel_btn": "🛑 CANCEL GENERATION",
+        "copy_btn": "📋 Copy to Clipboard",
+        "save_btn": "💾 Save README.md",
+        "agents_btn": "🤖 Export AGENTS.md",
+        "arch_btn": "🏛️ Export ARCHITECTURE.md",
+        "repomap_btn": "🗺️ Export REPO_MAP.txt",
+        "html_btn": "🌐 HTML Preview",
+        "success_msg": "README Saved successfully!",
+        "error_msg": "Operation failed: ",
+        "ping_success": "Ping Success! Connected to API catalog.",
+        "smart_select": "🧠 Smart Select",
+        "select_all": "Check All",
+        "deselect_all": "Uncheck All",
+        "invert_select": "Invert Selection",
+        "sfx_on": "🔊 SFX ON",
+        "sfx_off": "🔇 SFX OFF",
+        "audit_btn": "🛡️ SECURITY AUDIT"
     }
 }
 
@@ -3274,13 +3274,13 @@ class CanvasPillButton(tk.Canvas):
 
 class KPICard(LuxuryCard):
     """Executive KPI card showing primary upward metric and secondary compression delta."""
-    def __init__(self, parent, title="AST & Token Harcaması", primary_val="↑ 1,974", primary_sub="İşlenen AST Düğümü & Direktifler", secondary_val="↓ 287", secondary_sub="Sıkıştırılmış Prompt Token Hacmi", **kwargs):
+    def __init__(self, parent, title="AST & Token Spend", primary_val="↑ 1,974", primary_sub="Processed AST Nodes & Directives", secondary_val="↓ 287", secondary_sub="Compressed Prompt Token Volume", **kwargs):
         super().__init__(parent, radius=18, padding=12, **kwargs)
         top = tk.Frame(self.inner, bg=self.card_bg)
         top.pack(fill=tk.X, pady=(0, 4))
         self.lbl_title = tk.Label(top, text=title, font=("Segoe UI", 9, "bold"), fg=PALETTE.get("text_muted", "#64748b"), bg=self.card_bg)
         self.lbl_title.pack(side=tk.LEFT)
-        self.pill_period = tk.Label(top, text="Haftalık ▾", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("text_muted", "#64748b"), bg=PALETTE.get("card_hover", "#f1f5f9"), padx=6, pady=2)
+        self.pill_period = tk.Label(top, text="Weekly ▾", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("text_muted", "#64748b"), bg=PALETTE.get("card_hover", "#f1f5f9"), padx=6, pady=2)
         self.pill_period.pack(side=tk.RIGHT)
 
         self.lbl_prim = tk.Label(self.inner, text=primary_val, font=("Segoe UI", 21, "bold"), fg=PALETTE.get("accent_cyan", "#3843a0"), bg=self.card_bg)
@@ -3332,7 +3332,7 @@ class ScrollableGlassPanel(tk.Frame):
 
 class MiniCalendarCard(LuxuryCard):
     """Mini executive activity calendar card with active audit date rings."""
-    def __init__(self, parent, month_title="Ekim 2026", active_days=(14, 25, 28), **kwargs):
+    def __init__(self, parent, month_title="Nov 2026", active_days=(14, 25, 28), **kwargs):
         super().__init__(parent, radius=18, padding=10, **kwargs)
         top = tk.Frame(self.inner, bg=self.card_bg)
         top.pack(fill=tk.X, pady=(0, 4))
@@ -3343,7 +3343,7 @@ class MiniCalendarCard(LuxuryCard):
 
         grid = tk.Frame(self.inner, bg=self.card_bg)
         grid.pack(fill=tk.BOTH, expand=True)
-        headers = ["pt", "sa", "ça", "pe", "cu", "ct", "pz"]
+        headers = ["mo", "tu", "we", "th", "fr", "sa", "su"]
         for col, h in enumerate(headers):
             tk.Label(grid, text=h, font=("Segoe UI", 7, "bold"), fg=PALETTE.get("text_muted", "#94a3b8"), bg=self.card_bg, width=3).grid(row=0, column=col, padx=2, pady=1)
         active_set = set(active_days)
@@ -3361,7 +3361,7 @@ class MiniCalendarCard(LuxuryCard):
 
 class CircularGaugeCard(LuxuryCard):
     """Circular donut gauge card with percentage arc and quick action pill button."""
-    def __init__(self, parent, title="Optimization Score", subtitle="T-Zero context efficiency", percentage=75, action_text="⚡ HIZLI OPTİMİZE ET", action_cmd=None, **kwargs):
+    def __init__(self, parent, title="Optimization Score", subtitle="T-Zero context efficiency", percentage=75, action_text="⚡ QUICK OPTIMIZE", action_cmd=None, **kwargs):
         super().__init__(parent, radius=18, padding=10, **kwargs)
         self.percentage = percentage
         self.action_cmd = action_cmd
@@ -3397,7 +3397,7 @@ class CircularGaugeCard(LuxuryCard):
 
 class WaveSplineChart(LuxuryCard):
     """Smooth dual-wave spline chart with pastel area gradient fills."""
-    def __init__(self, parent, title="AST Token Frekansı", **kwargs):
+    def __init__(self, parent, title="AST Token Frequency", **kwargs):
         super().__init__(parent, radius=18, padding=10, **kwargs)
         tk.Label(self.inner, text=title, font=("Segoe UI", 9, "bold"), fg=PALETTE.get("text_muted", "#64748b"), bg=self.card_bg).pack(anchor=tk.W, pady=(0, 2))
         self.chart_canvas = tk.Canvas(self.inner, height=115, bg=self.card_bg, highlightthickness=0)
@@ -3448,12 +3448,12 @@ class WaveSplineChart(LuxuryCard):
 
 class WideSplineChartCard(LuxuryCard):
     """Wide executive Bézier spline chart showing AST vs Compressed token consumption trend."""
-    def __init__(self, parent, title="Model Token Tüketim Trendi", **kwargs):
+    def __init__(self, parent, title="Model Token Consumption Trend", **kwargs):
         super().__init__(parent, radius=18, padding=12, **kwargs)
         top = tk.Frame(self.inner, bg=self.card_bg)
         top.pack(fill=tk.X, pady=(0, 4))
         tk.Label(top, text=title, font=("Segoe UI", 10, "bold"), fg=PALETTE.get("text_main", "#1e293b"), bg=self.card_bg).pack(side=tk.LEFT)
-        pill = tk.Label(top, text="Tüm Zamanlar ▾", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("text_muted", "#64748b"), bg=PALETTE.get("card_hover", "#f1f5f9"), padx=8, pady=2)
+        pill = tk.Label(top, text="All Time ▾", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("text_muted", "#64748b"), bg=PALETTE.get("card_hover", "#f1f5f9"), padx=8, pady=2)
         pill.pack(side=tk.RIGHT)
 
         self.c = tk.Canvas(self.inner, height=140, bg=self.card_bg, highlightthickness=0)
@@ -3479,8 +3479,8 @@ class WideSplineChartCard(LuxuryCard):
 
         leg = tk.Frame(self.inner, bg=self.card_bg)
         leg.pack(pady=(4, 0))
-        tk.Label(leg, text="● Orijinal AST Tokenları", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("accent_purple", "#6366f1"), bg=self.card_bg).pack(side=tk.LEFT, padx=10)
-        tk.Label(leg, text="● T-Zero Sıkıştırılmış Prompt", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("accent_coral", "#f97316"), bg=self.card_bg).pack(side=tk.LEFT, padx=10)
+        tk.Label(leg, text="● Original AST Tokens", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("accent_purple", "#6366f1"), bg=self.card_bg).pack(side=tk.LEFT, padx=10)
+        tk.Label(leg, text="● T-Zero Compressed Prompt", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("accent_coral", "#f97316"), bg=self.card_bg).pack(side=tk.LEFT, padx=10)
 
     def _draw(self, event=None):
         w = max(20, self.c.winfo_width())
@@ -3513,7 +3513,7 @@ class WideSplineChartCard(LuxuryCard):
 
 class MonthlyStackedBarCard(LuxuryCard):
     """Horizontal stacked bar chart for monthly token reduction stats."""
-    def __init__(self, parent, title="Aylık Token Tasarrufu", **kwargs):
+    def __init__(self, parent, title="Monthly Token Savings", **kwargs):
         super().__init__(parent, radius=18, padding=12, **kwargs)
         tk.Label(self.inner, text=title, font=("Segoe UI", 9, "bold"), fg=PALETTE.get("text_main", "#1e293b"), bg=self.card_bg).pack(anchor=tk.W, pady=(0, 6))
         self.c = tk.Canvas(self.inner, height=110, bg=self.card_bg, highlightthickness=0)
@@ -3540,7 +3540,7 @@ class MonthlyStackedBarCard(LuxuryCard):
     def _draw(self, event=None):
         w = max(20, self.c.winfo_width())
         self.c.delete("all")
-        months = ["EKI", "KAS", "ARA", "OCA"]
+        months = ["OCT", "NOV", "DEC", "JAN"]
         ratios = [0.75, 0.55, 0.85, 0.65]
         bar_h = 10
         spacing = 24
@@ -3556,7 +3556,7 @@ class MonthlyStackedBarCard(LuxuryCard):
 
 class GroupedVerticalBarCard(LuxuryCard):
     """Grouped dual-color vertical bar chart for daily token and audit activity."""
-    def __init__(self, parent, title="Günlük Aktivite & Denetim", **kwargs):
+    def __init__(self, parent, title="Daily Activity & Audits", **kwargs):
         super().__init__(parent, radius=18, padding=12, **kwargs)
         tk.Label(self.inner, text=title, font=("Segoe UI", 9, "bold"), fg=PALETTE.get("text_main", "#1e293b"), bg=self.card_bg).pack(anchor=tk.W, pady=(0, 6))
         self.c = tk.Canvas(self.inner, height=110, bg=self.card_bg, highlightthickness=0)
@@ -3584,7 +3584,7 @@ class GroupedVerticalBarCard(LuxuryCard):
         w = max(20, self.c.winfo_width())
         h = max(20, self.c.winfo_height())
         self.c.delete("all")
-        days = ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"]
+        days = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
         slot_w = w / len(days)
         base_y = h - 16
         heights = [(40, 20), (55, 32), (30, 48), (65, 42), (75, 55), (45, 25), (35, 18)]
@@ -3606,11 +3606,11 @@ class SecurityHubCard(LuxuryCard):
     """Siber Akademi security badge & quick audit / Anti-REA launcher card."""
     def __init__(self, parent, action_cmd=None, armor_cmd=None, **kwargs):
         super().__init__(parent, radius=18, padding=12, **kwargs)
-        tk.Label(self.inner, text="🛡 SİBER AKADEMİ GÜVENLİK", font=("Segoe UI", 9, "bold"), fg=PALETTE.get("accent_cyan", "#3843a0"), bg=self.card_bg).pack(anchor=tk.W)
+        tk.Label(self.inner, text="🛡 SİBER AKADEMİ SECURITY", font=("Segoe UI", 9, "bold"), fg=PALETTE.get("accent_cyan", "#3843a0"), bg=self.card_bg).pack(anchor=tk.W)
         tk.Label(self.inner, text="100% Zero-Leak + 180-Tier Anti-REA Armor", font=("Segoe UI", 7), fg=PALETTE.get("accent_green", "#10b981"), bg=self.card_bg).pack(anchor=tk.W, pady=(1, 6))
         btn_row = tk.Frame(self.inner, bg=self.card_bg)
         btn_row.pack(fill=tk.X)
-        self.btn = CanvasPillButton(btn_row, text="RAPORU İNCELE", command=action_cmd, height=28, radius=14, font=("Segoe UI", 7, "bold"), bg_color=PALETTE.get("card_hover", "#e0e7ff"), text_color=PALETTE.get("accent_cyan", "#3843a0"))
+        self.btn = CanvasPillButton(btn_row, text="VIEW REPORT", command=action_cmd, height=28, radius=14, font=("Segoe UI", 7, "bold"), bg_color=PALETTE.get("card_hover", "#e0e7ff"), text_color=PALETTE.get("accent_cyan", "#3843a0"))
         self.btn.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 3))
         if armor_cmd is not None:
             self.armor_btn = CanvasPillButton(btn_row, text="🛡️ ANTI-REA", command=armor_cmd, height=28, radius=14, font=("Segoe UI", 7, "bold"), bg_color="#064e3b", text_color="#34d399")
@@ -4155,19 +4155,19 @@ class NodeGraphCanvas(tk.Canvas):
         hud_box_w = 460
         self.create_rectangle(14, 12, 14 + hud_box_w, 56, fill=card_bg, outline="#1e293b", width=1)
         scale_pct = int(self.scale_factor * 100)
-        hud_title = f"⚡ T-ZERO AST TOPOLOGY GRAPH  •  {len(self.nodes)} Düğüm  •  {len(self.links)} Bağlantı  •  %{scale_pct} Ölçek"
+        hud_title = f"⚡ T-ZERO AST TOPOLOGY GRAPH  •  {len(self.nodes)} Nodes  •  {len(self.links)} Links  •  {scale_pct}% Scale"
         self.create_text(26, 24, text=hud_title, anchor="w", fill=accent_cyan, font=("Segoe UI", 9, "bold"))
-        self.create_text(26, 42, text="🖱️ Sol Sürükle: Düğüm Taşı/Tuval Kaydır  |  Tekerlek: Yakınlaştır  |  Çift Tık: Odaklan  |  Sağ Tık: Kaydır", anchor="w", fill=text_muted, font=("Segoe UI", 7))
+        self.create_text(26, 42, text="🖱️ Left Drag: Move Node / Pan  |  Wheel: Zoom  |  Double-Click: Focus  |  Right Drag: Pan", anchor="w", fill=text_muted, font=("Segoe UI", 7))
 
         # 6. Top-Right Floating Control Toolbar (Zoom +, Zoom -, Reset, Fit, Maximize)
         self.hud_buttons = []
         is_max = getattr(self, "is_fullscreen", False)
         btn_defs = [
-            ("plus", "＋", "Yakınlaştır", self.btn_zoom_in),
-            ("minus", "－", "Uzaklaştır", self.btn_zoom_out),
-            ("reset", "100%", "Orijinal Boyut", self.btn_reset),
-            ("fit", "⛶", "Ekrana Sığdır", self.btn_fit),
-            ("max", "⤢" if not is_max else "⤡", "Genişlet / Tam Ekran", self.btn_toggle_fullscreen),
+            ("plus", "＋", "Zoom In", self.btn_zoom_in),
+            ("minus", "－", "Zoom Out", self.btn_zoom_out),
+            ("reset", "100%", "Reset Scale", self.btn_reset),
+            ("fit", "⛶", "Fit to Screen", self.btn_fit),
+            ("max", "⤢" if not is_max else "⤡", "Expand / Fullscreen", self.btn_toggle_fullscreen),
         ]
         btn_w, btn_h, gap = 38, 30, 6
         total_bar_w = len(btn_defs) * (btn_w + gap) - gap + 16
@@ -4193,9 +4193,9 @@ class NodeGraphCanvas(tk.Canvas):
             node_deg = sum(1 for (s, e) in self.links if s == active_id or e == active_id)
             info_h = 32
             info_y = h - info_h - 14
-            info_text = f"DÜĞÜM: {active_node['label']}  |  TÜR: {active_node['type'].upper()}  |  BAĞLANTILAR: {node_deg}"
+            info_text = f"NODE: {active_node['label']}  |  TYPE: {active_node['type'].upper()}  |  LINKS: {node_deg}"
             if "full_path" in active_node:
-                info_text += f"  |  YOL: {active_node['full_path']}"
+                info_text += f"  |  PATH: {active_node['full_path']}"
             info_w = min(w - 28, max(280, len(info_text) * 6.5 + 26))
             self.create_rectangle(14, info_y, 14 + info_w, info_y + info_h, fill=card_bg, outline=accent_cyan, width=1)
             self.create_text(24, info_y + info_h / 2, text=info_text, anchor="w", fill=text_main, font=("Segoe UI", 8, "bold"))
@@ -4435,7 +4435,7 @@ class AdvancedTokenDistributionChart(tk.Canvas):
         self.delete("all")
         w, h = max(280, self.winfo_width()), max(120, self.winfo_height())
         if not self.stats:
-            self.create_text(w / 2, h / 2, text="Henüz taranmış metrik bulunamadı.", fill=PALETTE["text_muted"], font=("Segoe UI", 8))
+            self.create_text(w / 2, h / 2, text="No scanned metrics available yet.", fill=PALETTE["text_muted"], font=("Segoe UI", 8))
             return
 
         colors = [PALETTE["accent_cyan"], PALETTE["accent_purple"], PALETTE["accent_green"], PALETTE.get("accent_coral", "#f59e0b"), "#10b981", "#3b82f6"]
@@ -4599,10 +4599,48 @@ class PygmentsHighlighter:
 
 # --- 13. DYNAMIC UI DASHBOARD MAIN WINDOW ---
 
+SPONSOR_WEEKLY_INTERVAL_SECONDS = 7 * 24 * 60 * 60
+
+
+def decide_startup_popup(profile: Dict[str, Any], now_ts: Optional[float] = None) -> str:
+    """Determine which startup modal ('star', 'sponsor', or 'none') to display.
+
+    Rules:
+    - Star prompt: only on the 1st launch and every 10th launch thereafter (1, 10, 20, ...),
+      unless dismissed by the user.
+    - Sponsor prompt: on every 5th launch (5, 15, 25, ...) OR once every 7 days of usage,
+      unless dismissed by the user. Star takes priority on 1st and 10th launches so two
+      modals never stack on the same startup.
+    """
+    current_ts = float(time.time() if now_ts is None else now_ts)
+    launch_count = int(profile.get("gui_launch_count", 0) or 0) + 1
+    profile["gui_launch_count"] = launch_count
+
+    last_sponsor_ts = float(profile.get("last_sponsor_popup_ts", 0.0) or 0.0)
+    if launch_count == 1 and last_sponsor_ts <= 0.0:
+        profile["last_sponsor_popup_ts"] = current_ts
+        last_sponsor_ts = current_ts
+
+    star_dismissed = bool(profile.get("star_popup_dismissed_v12", False))
+    sponsor_dismissed = bool(profile.get("sponsor_popup_dismissed_v12", False))
+
+    is_star_turn = (launch_count == 1) or (launch_count > 1 and launch_count % 10 == 0)
+    if is_star_turn and not star_dismissed:
+        return "star"
+
+    weekly_due = last_sponsor_ts > 0.0 and (current_ts - last_sponsor_ts) >= SPONSOR_WEEKLY_INTERVAL_SECONDS
+    is_sponsor_turn = (launch_count > 1 and launch_count % 5 == 0) or weekly_due
+    if is_sponsor_turn and not sponsor_dismissed:
+        profile["last_sponsor_popup_ts"] = current_ts
+        return "sponsor"
+
+    return "none"
+
+
 class AutoReadmeGUI:
     def __init__(self, root: tk.Tk):
         self.root = root
-        self.lang = _config_mgr.get_profile().get("language", "en")
+        self.lang = "en"
         
         # State parameters
         self.scanned_files: List[str] = []
@@ -4677,7 +4715,56 @@ class AutoReadmeGUI:
         self.setup_keyboard_shortcuts()
         self.start_system_telemetry()
         self.start_community_stats_refresh()
-        self.safe_after(1200, self.check_and_show_star_welcome_popup)
+        if "unittest" not in sys.modules:
+            self.safe_after(1200, self.check_and_show_startup_popups)
+
+    def _attach_tooltip(self, widget, text: str):
+        """Attach a sleek floating English tooltip on mouse hover."""
+        if not TK_AVAILABLE or widget is None:
+            return
+        tip_win = {"w": None}
+
+        def show_tip(_event=None):
+            try:
+                if tip_win["w"] or not widget.winfo_exists():
+                    return
+                tw = tk.Toplevel(widget)
+                tw.overrideredirect(True)
+                tw.attributes("-topmost", True)
+                x = widget.winfo_rootx() + widget.winfo_width() + 8
+                y = widget.winfo_rooty() + max(0, (widget.winfo_height() - 24) // 2)
+                tw.geometry(f"+{x}+{y}")
+                lbl = tk.Label(
+                    tw,
+                    text=text,
+                    bg=PALETTE.get("card_bg", "#0f172a"),
+                    fg=PALETTE.get("text_main", "#f8fafc"),
+                    font=("Segoe UI", 8, "bold"),
+                    padx=9,
+                    pady=4,
+                    highlightthickness=1,
+                    highlightbackground=PALETTE.get("accent_cyan", "#38bdf8"),
+                )
+                lbl.pack()
+                tip_win["w"] = tw
+            except Exception:
+                pass
+
+        def hide_tip(_event=None):
+            tw = tip_win.get("w")
+            tip_win["w"] = None
+            if tw is not None:
+                try:
+                    tw.destroy()
+                except Exception:
+                    pass
+
+        try:
+            widget.bind("<Enter>", show_tip, add="+")
+            widget.bind("<Leave>", hide_tip, add="+")
+            widget.bind("<ButtonPress>", hide_tip, add="+")
+        except Exception:
+            pass
         
     def safe_after(self, ms: int, func, *args):
         """Thread-safe and lifecycle-safe wrapper around root.after."""
@@ -4748,6 +4835,7 @@ class AutoReadmeGUI:
                     b.configure(bg=sidebar_bg)
             btn.bind("<Enter>", on_enter)
             btn.bind("<Leave>", on_leave)
+            self._attach_tooltip(btn, get_text(key, self.lang))
 
             self.tab_buttons.append(btn)
             self.tab_containers.append(cont)
@@ -4757,16 +4845,17 @@ class AutoReadmeGUI:
         spacer.pack(fill=tk.BOTH, expand=True)
 
         # Bottom Utilities
-        for icon_char, cmd_handler in [
-            ("💖", self.show_crypto_support_modal),
-            ("🎨", self.open_theme_selector),
-            ("🌐", self.toggle_language),
-            ("⌨", self.show_shortcuts_modal),
-            ("📋", self.toggle_console_drawer)
+        for icon_char, tip_text, cmd_handler in [
+            ("💖", "Sponsor & Support T-Zero", self.show_crypto_support_modal),
+            ("🎨", "Theme Manager", self.open_theme_selector),
+            ("🌐", "Language: English (EN)", self.toggle_language),
+            ("⌨", "Keyboard Shortcuts", self.show_shortcuts_modal),
+            ("📋", "System Diagnostics Log", self.toggle_console_drawer),
         ]:
             lbl = tk.Label(self.sidebar, text=icon_char, font=("Segoe UI Emoji", 12), fg=sidebar_muted, bg=sidebar_bg, cursor="hand2")
             lbl.pack(pady=3)
             lbl.bind("<Button-1>", lambda e, h=cmd_handler: h())
+            self._attach_tooltip(lbl, tip_text)
 
         tk.Label(self.sidebar, text="●", font=("Segoe UI", 8, "bold"), fg=PALETTE["success"], bg=sidebar_bg).pack(pady=(4, 10))
 
@@ -4848,16 +4937,30 @@ class AutoReadmeGUI:
 
         self.web_console_btn = CanvasPillButton(
             header_controls,
-            text="🌐 WEB KONSOLU",
+            text="🌐 WEB CONSOLE",
             command=self.open_web_console,
             height=28,
             radius=14,
             bg_color=PALETTE["card_border"],
             text_color=PALETTE.get("accent_cyan", "#38bdf8"),
             font=("Segoe UI", 7, "bold"),
-            width=115
+            width=112
         )
         self.web_console_btn.pack(side=tk.LEFT, padx=3)
+
+        self.sponsor_header_btn = CanvasPillButton(
+            header_controls,
+            text="💖 SPONSOR",
+            command=lambda: self.show_crypto_support_modal(periodic=False),
+            height=28,
+            radius=14,
+            bg_color="#3f1d2e" if PALETTE.get("bg_start") != "#edf2fb" else "#ffe4e6",
+            hover_color="#fb7185",
+            text_color="#fb7185" if PALETTE.get("bg_start") != "#edf2fb" else "#be123c",
+            font=("Segoe UI", 7, "bold"),
+            width=96
+        )
+        self.sponsor_header_btn.pack(side=tk.LEFT, padx=3)
 
         self.star_header_btn = CanvasPillButton(
             header_controls,
@@ -4892,11 +4995,11 @@ class AutoReadmeGUI:
         s_pill_bot = tk.Frame(self.status_bar, bg=PALETTE["card_bg"], highlightthickness=1, highlightbackground=PALETTE["card_border"])
         s_pill_bot.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
-        tk.Label(s_pill_bot, text="📋 SİSTEM GÜNLÜĞÜ:", font=("Segoe UI", 7, "bold"), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT, padx=(8, 4), pady=2)
+        tk.Label(s_pill_bot, text="📋 SYSTEM LOG:", font=("Segoe UI", 7, "bold"), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT, padx=(8, 4), pady=2)
         self.status_bar_lbl = tk.Label(s_pill_bot, text="[ONLINE] Siber Akademi T-Zero Context builder loaded.", font=("Consolas", 7), fg=PALETTE.get("accent_cyan", "#3843a0"), bg=PALETTE["card_bg"])
         self.status_bar_lbl.pack(side=tk.LEFT, pady=2)
 
-        self.status_toggle_lbl = tk.Label(s_pill_bot, text="▲ Konsolu Göster", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("accent_purple", "#6366f1"), bg=PALETTE["card_bg"], cursor="hand2")
+        self.status_toggle_lbl = tk.Label(s_pill_bot, text="▲ Show Console", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("accent_purple", "#6366f1"), bg=PALETTE["card_bg"], cursor="hand2")
         self.status_toggle_lbl.pack(side=tk.RIGHT, padx=8, pady=2)
         self.status_toggle_lbl.bind("<Button-1>", lambda e: self.toggle_console_drawer())
 
@@ -4907,7 +5010,7 @@ class AutoReadmeGUI:
         c_top = tk.Frame(self.console_drawer, bg=PALETTE["card_bg"])
         c_top.pack(fill=tk.X, padx=10, pady=4)
         tk.Label(c_top, text="DIAGNOSTICS & SYSTEM AUDITS LOG:", font=("Segoe UI", 8, "bold"), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT)
-        close_lbl = tk.Label(c_top, text="✕ Kapat", font=("Segoe UI", 8, "bold"), fg=PALETTE["accent_purple"], bg=PALETTE["card_bg"], cursor="hand2")
+        close_lbl = tk.Label(c_top, text="✕ Close", font=("Segoe UI", 8, "bold"), fg=PALETTE["accent_purple"], bg=PALETTE["card_bg"], cursor="hand2")
         close_lbl.pack(side=tk.RIGHT)
         close_lbl.bind("<Button-1>", lambda e: self.toggle_console_drawer())
 
@@ -4931,13 +5034,13 @@ class AutoReadmeGUI:
                 self.console_drawer.place_forget()
                 self.console_drawer_visible = False
                 if hasattr(self, "status_toggle_lbl"):
-                    self.status_toggle_lbl.config(text="▲ Konsolu Göster")
+                    self.status_toggle_lbl.config(text="▲ Show Console")
             else:
                 self.console_drawer.place(x=82, rely=0.68, relwidth=1.0, width=-92, relheight=0.28)
                 self.console_drawer.lift()
                 self.console_drawer_visible = True
                 if hasattr(self, "status_toggle_lbl"):
-                    self.status_toggle_lbl.config(text="▼ Konsolu Gizle")
+                    self.status_toggle_lbl.config(text="▼ Hide Console")
 
     def log(self, text: str):
         if not hasattr(self, "console_text") or self.console_text is None:
@@ -4996,7 +5099,7 @@ class AutoReadmeGUI:
                 except Exception:
                     pass
             webbrowser.open(f"http://localhost:{DASHBOARD_PORT}")
-            self.show_toast("T-Zero Web Konsolu & Superdesign açıldı", "success")
+            self.show_toast("T-Zero Web Console & Superdesign opened", "success")
         except Exception:
             webbrowser.open("http://localhost:8421")
 
@@ -5110,16 +5213,16 @@ class AutoReadmeGUI:
         # Audio and status feedback
         if leaks_count > 0:
             play_sfx("error")
-            self.show_toast(f"🚨 T-001 UYARISI: {leaks_count} sızıntı tespit edildi!", "error", 5000)
+            self.show_toast(f"🚨 T-001 ALERT: {leaks_count} leak(s) detected!", "error", 5000)
         else:
             play_sfx("success")
-            self.show_toast(f"✅ %100 Zero-Leak Güvenlik Temiz! ({total_scanned_files} dosya tarandı)", "success", 4000)
+            self.show_toast(f"✅ 100% Zero-Leak Security Clean! ({total_scanned_files} files scanned)", "success", 4000)
 
         self.log(f"T-Zero Security Audit: {total_scanned_files} files scanned, {leaks_count} secrets, {arch_violations_count} arch violations, {smells_count} AST smells.")
 
         # Open dedicated Luxury Report Window
         dialog = tk.Toplevel(self.root)
-        dialog.title("🛡️ T-Zero Güvenlik & AST Mimari Denetim Raporu")
+        dialog.title("🛡️ T-Zero Security & AST Architecture Audit Report")
         dialog.geometry("900x620")
         dialog.configure(bg=PALETTE["bg_start"])
         dialog.transient(self.root)
@@ -5130,8 +5233,8 @@ class AutoReadmeGUI:
         # Header Title
         hdr = tk.Frame(main_frame, bg=PALETTE["bg_start"])
         hdr.pack(fill=tk.X, pady=(0, 12))
-        tk.Label(hdr, text="🛡️ T-ZERO GÜVENLİK & AST MİMARİ DENETİM RAPORU", font=("Segoe UI", 12, "bold"), fg=PALETTE["accent_cyan"], bg=PALETTE["bg_start"]).pack(anchor=tk.W)
-        sub_info = f"Çalışma Alanı: {target}  •  Taranan Dosya: {total_scanned_files}  •  Python Satır: ~{total_lines_count}"
+        tk.Label(hdr, text="🛡️ T-ZERO SECURITY & AST ARCHITECTURE AUDIT REPORT", font=("Segoe UI", 12, "bold"), fg=PALETTE["accent_cyan"], bg=PALETTE["bg_start"]).pack(anchor=tk.W)
+        sub_info = f"Workspace: {target}  •  Scanned Files: {total_scanned_files}  •  Python Lines: ~{total_lines_count}"
         tk.Label(hdr, text=sub_info, font=("Segoe UI", 8), fg=PALETTE["text_muted"], bg=PALETTE["bg_start"]).pack(anchor=tk.W, pady=(2, 0))
 
         # 4 Metric Cards Row (T-001 to T-004)
@@ -5152,10 +5255,10 @@ class AutoReadmeGUI:
             tk.Label(p, text=status_text, font=("Segoe UI", 10, "bold"), fg=color, bg=PALETTE["card_bg"]).pack(anchor=tk.W, pady=(2, 1))
             tk.Label(p, text=sub, font=("Segoe UI", 7), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(anchor=tk.W)
 
-        make_metric_card(cards_row, 0, "T-001 ZERO-LEAK", "✅ 100% TEMİZ" if leaks_count == 0 else f"🚨 {leaks_count} SIZINTI", leaks_count == 0, "Sıfır Sır İfşası")
-        make_metric_card(cards_row, 1, "T-002 MİMARİ SINIR", "✅ 100% UYUMLU" if arch_violations_count == 0 else f"❌ {arch_violations_count} İHLAL", arch_violations_count == 0, "Katman İzolasyonu")
-        make_metric_card(cards_row, 2, "T-003 AST SÖZLEŞME", "✅ DOĞRULANDI", True, f"{py_files_count} Modül İmzası")
-        make_metric_card(cards_row, 3, "T-004 KOD KALİTESİ", "✅ 100% TEMİZ" if smells_count == 0 else f"⚠️ {smells_count} UYARI", smells_count == 0, "Karmaşıklık Muhafızı")
+        make_metric_card(cards_row, 0, "T-001 ZERO-LEAK", "✅ 100% CLEAN" if leaks_count == 0 else f"🚨 {leaks_count} LEAK(S)", leaks_count == 0, "Zero Secret Exposure")
+        make_metric_card(cards_row, 1, "T-002 ARCH BOUNDARY", "✅ 100% COMPLIANT" if arch_violations_count == 0 else f"❌ {arch_violations_count} VIOLATION(S)", arch_violations_count == 0, "Layer Isolation")
+        make_metric_card(cards_row, 2, "T-003 AST CONTRACT", "✅ VERIFIED", True, f"{py_files_count} Module Signatures")
+        make_metric_card(cards_row, 3, "T-004 CODE QUALITY", "✅ 100% CLEAN" if smells_count == 0 else f"⚠️ {smells_count} WARNING(S)", smells_count == 0, "Complexity Guard")
 
         # Treeview Table for Issues
         table_frame = GlassCard(main_frame)
@@ -5165,11 +5268,11 @@ class AutoReadmeGUI:
 
         cols = ("Rule", "File", "Line", "Severity", "Message")
         tree = ttk.Treeview(table_pad, columns=cols, show="headings", height=12)
-        tree.heading("Rule", text="Kural (Rule)")
-        tree.heading("File", text="Dosya Yolu")
-        tree.heading("Line", text="Satır")
-        tree.heading("Severity", text="Seviye")
-        tree.heading("Message", text="Denetim Açıklaması & Öneri")
+        tree.heading("Rule", text="Rule")
+        tree.heading("File", text="File Path")
+        tree.heading("Line", text="Line")
+        tree.heading("Severity", text="Severity")
+        tree.heading("Message", text="Audit Finding & Recommendation")
 
         tree.column("Rule", width=85, anchor=tk.CENTER)
         tree.column("File", width=220)
@@ -5187,12 +5290,12 @@ class AutoReadmeGUI:
             filtered = [i for i in audit_issues if (filter_rule is None or i["rule"] == filter_rule)]
             if not filtered:
                 if filter_rule is None:
-                    tree.insert("", "end", values=("T-001", "TÜM DOSYALAR", "-", "CLEAN", "✅ 100% Zero-Leak: Hiçbir açık API anahtarı, şifre veya kimlik bilgisi sızıntısı bulunamadı."))
-                    tree.insert("", "end", values=("T-002", "TÜM MODÜLLER", "-", "CLEAN", "✅ Mimari Sınırlar: Tüm modüller tzero.rules.json mimari katmanlarına tam uyumlu."))
-                    tree.insert("", "end", values=("T-003", "TÜM FONKSİYONLAR", "-", "CLEAN", "✅ AST İmzaları: Tüm fonksiyon, sınıf ve tip sözleşmeleri geçerli."))
-                    tree.insert("", "end", values=("T-004", "KOD TABANI", "-", "CLEAN", "✅ Kod Kalitesi: 30+ satır anormallikleri, aşırı argümanlar veya global anahtar kelimeler yok."))
+                    tree.insert("", "end", values=("T-001", "ALL FILES", "-", "CLEAN", "✅ 100% Zero-Leak: No plaintext API keys, passwords, or credential leaks detected."))
+                    tree.insert("", "end", values=("T-002", "ALL MODULES", "-", "CLEAN", "✅ Architecture Boundaries: All modules comply with tzero.rules.json architectural layers."))
+                    tree.insert("", "end", values=("T-003", "ALL FUNCTIONS", "-", "CLEAN", "✅ AST Signatures: All function, class, and type contracts are valid."))
+                    tree.insert("", "end", values=("T-004", "CODEBASE", "-", "CLEAN", "✅ Code Quality: No 30+ line anomalies, excessive arguments, or global keywords found."))
                 else:
-                    tree.insert("", "end", values=(filter_rule, "TÜM DOSYALAR", "-", "CLEAN", f"✅ {filter_rule} kuralı için herhangi bir ihlal veya uyarı bulunamadı."))
+                    tree.insert("", "end", values=(filter_rule, "ALL FILES", "-", "CLEAN", f"✅ No violations or warnings found for rule {filter_rule}."))
             else:
                 for item in filtered:
                     tree.insert("", "end", values=(item["rule"], item["file"], item["line"], item["severity"], item["msg"]))
@@ -5206,7 +5309,7 @@ class AutoReadmeGUI:
         filter_frame = tk.Frame(btm_bar, bg=PALETTE["bg_start"])
         filter_frame.pack(side=tk.LEFT)
 
-        tk.Button(filter_frame, text="Tümü (All)", bg=PALETTE["card_border"], fg=PALETTE["text_main"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=lambda: populate_tree(None)).pack(side=tk.LEFT, padx=(0, 4))
+        tk.Button(filter_frame, text="All", bg=PALETTE["card_border"], fg=PALETTE["text_main"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=lambda: populate_tree(None)).pack(side=tk.LEFT, padx=(0, 4))
         tk.Button(filter_frame, text="🚨 T-001", bg=PALETTE["card_border"], fg=PALETTE["error"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=lambda: populate_tree("T-001")).pack(side=tk.LEFT, padx=4)
         tk.Button(filter_frame, text="🏛️ T-002", bg=PALETTE["card_border"], fg=PALETTE["accent_purple"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=lambda: populate_tree("T-002")).pack(side=tk.LEFT, padx=4)
         tk.Button(filter_frame, text="📑 T-003", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=lambda: populate_tree("T-003")).pack(side=tk.LEFT, padx=4)
@@ -5240,7 +5343,7 @@ class AutoReadmeGUI:
             content = export_markdown_report()
             self.root.clipboard_clear()
             self.root.clipboard_append(content)
-            self.show_toast("Rapor Markdown formatında panoya kopyalandı!", "success")
+            self.show_toast("Report copied to clipboard in Markdown format!", "success")
 
         def save_report():
             content = export_markdown_report()
@@ -5252,11 +5355,11 @@ class AutoReadmeGUI:
             if out_file:
                 with open(out_file, "w", encoding="utf-8") as fp:
                     fp.write(content)
-                self.show_toast("Denetim raporu başarıyla kaydedildi!", "success")
+                self.show_toast("Audit report saved successfully!", "success")
 
-        tk.Button(action_frame, text="📋 Kopyala (MD)", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=copy_report).pack(side=tk.LEFT, padx=4)
-        tk.Button(action_frame, text="💾 Kaydet", bg=PALETTE["card_border"], fg=PALETTE["accent_green"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=save_report).pack(side=tk.LEFT, padx=4)
-        tk.Button(action_frame, text="✕ Kapat", bg=PALETTE["card_border"], fg=PALETTE["text_main"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=dialog.destroy).pack(side=tk.LEFT, padx=(4, 0))
+        tk.Button(action_frame, text="📋 Copy (MD)", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=copy_report).pack(side=tk.LEFT, padx=4)
+        tk.Button(action_frame, text="💾 Save", bg=PALETTE["card_border"], fg=PALETTE["accent_green"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=save_report).pack(side=tk.LEFT, padx=4)
+        tk.Button(action_frame, text="✕ Close", bg=PALETTE["card_border"], fg=PALETTE["text_main"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=dialog.destroy).pack(side=tk.LEFT, padx=(4, 0))
 
     def open_theme_selector(self):
         play_sfx("click")
@@ -5467,7 +5570,7 @@ class AutoReadmeGUI:
             self.log("⚡ T-Zero Quick Optimization: Pruned non-essential AST nodes. Context compression maximized.")
 
     def toggle_language(self):
-        self.lang = "tr" if self.lang == "en" else "en"
+        self.lang = "en"
         _config_mgr.get_profile()["language"] = self.lang
         _config_mgr.save()
         
@@ -5499,7 +5602,8 @@ class AutoReadmeGUI:
         if hasattr(self, "audit_btn") and self.audit_btn:
             self.audit_btn.config(text=get_text("audit_btn", self.lang))
         
-        self.log(f"App interface translation updated: {self.lang.upper()}")
+        self.show_toast("Interface language: English (EN)", "info")
+        self.log("Interface language active: EN")
 
     # --- TAB 1: EXECUTIVE 9-CARD OVERVIEW DASHBOARD ---
     def setup_tab_setup(self):
@@ -5540,20 +5644,20 @@ class AutoReadmeGUI:
         self.quick_card.grid(row=1, column=2, columnspan=2, sticky="nsew", padx=4, pady=4)
         q_inner = self.quick_card.inner
 
-        tk.Label(q_inner, text="⚡ HIZLI KONTROL & MODEL", font=("Segoe UI", 9, "bold"), fg=PALETTE["sidebar_bg"], bg=self.quick_card.card_bg).pack(anchor=tk.W, pady=(0, 4))
+        tk.Label(q_inner, text="⚡ QUICK CONTROL & MODEL", font=("Segoe UI", 9, "bold"), fg=PALETTE["sidebar_bg"], bg=self.quick_card.card_bg).pack(anchor=tk.W, pady=(0, 4))
 
-        tk.Label(q_inner, text="AI Sağlayıcı:", font=("Segoe UI", 7, "bold"), fg=PALETTE["text_muted"], bg=self.quick_card.card_bg).pack(anchor=tk.W)
+        tk.Label(q_inner, text="AI Provider:", font=("Segoe UI", 7, "bold"), fg=PALETTE["text_muted"], bg=self.quick_card.card_bg).pack(anchor=tk.W)
         self.provider_var = tk.StringVar(value="NVIDIA NIM")
         self.provider_combo = ttk.Combobox(q_inner, textvariable=self.provider_var, values=list(PROVIDERS.keys()), state="readonly")
         self.provider_combo.pack(fill=tk.X, ipady=1, pady=(1, 4))
         self.provider_combo.bind("<<ComboboxSelected>>", self.on_provider_select)
 
-        tk.Label(q_inner, text="Hedef Model:", font=("Segoe UI", 7, "bold"), fg=PALETTE["text_muted"], bg=self.quick_card.card_bg).pack(anchor=tk.W)
+        tk.Label(q_inner, text="Target Model:", font=("Segoe UI", 7, "bold"), fg=PALETTE["text_muted"], bg=self.quick_card.card_bg).pack(anchor=tk.W)
         self.model_var = tk.StringVar()
         self.model_combo = ttk.Combobox(q_inner, textvariable=self.model_var, state="readonly")
         self.model_combo.pack(fill=tk.X, ipady=1, pady=(1, 4))
 
-        tk.Label(q_inner, text="Hedef Çalışma Dizini:", font=("Segoe UI", 7, "bold"), fg=PALETTE["text_muted"], bg=self.quick_card.card_bg).pack(anchor=tk.W)
+        tk.Label(q_inner, text="Target Workspace Directory:", font=("Segoe UI", 7, "bold"), fg=PALETTE["text_muted"], bg=self.quick_card.card_bg).pack(anchor=tk.W)
         dir_frame = tk.Frame(q_inner, bg=self.quick_card.card_bg)
         dir_frame.pack(fill=tk.X, pady=(1, 6))
 
@@ -5571,7 +5675,7 @@ class AutoReadmeGUI:
 
         self.browse_btn = apply_modern_hover(tk.Button(
             dir_frame,
-            text="Gözat...",
+            text="Browse...",
             bg=PALETTE["card_border"],
             fg=PALETTE["text_main"],
             relief=tk.FLAT,
@@ -5626,7 +5730,7 @@ class AutoReadmeGUI:
         pad_l = tk.Frame(left, bg=PALETTE["card_bg"], padx=16, pady=14)
         pad_l.pack(fill=tk.BOTH, expand=True)
 
-        tk.Label(pad_l, text="AI PROVIDER ENTEGRASYONU & KİMLİK", font=("Segoe UI", 10, "bold"), fg=PALETTE["accent_cyan"], bg=PALETTE["card_bg"]).pack(anchor=tk.W, pady=(0, 6))
+        tk.Label(pad_l, text="AI PROVIDER INTEGRATION & AUTH", font=("Segoe UI", 10, "bold"), fg=PALETTE["accent_cyan"], bg=PALETTE["card_bg"]).pack(anchor=tk.W, pady=(0, 6))
 
         tk.Label(pad_l, text="API BASE URL:", font=("Segoe UI", 8, "bold"), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(anchor=tk.W, pady=(4, 2))
         self.api_url_entry = apply_entry_focus_glow(tk.Entry(
@@ -5641,7 +5745,7 @@ class AutoReadmeGUI:
         ))
         self.api_url_entry.pack(fill=tk.X, ipady=4, pady=(0, 8))
 
-        tk.Label(pad_l, text="API ANAHTARI (KEYRING KORUMALI):", font=("Segoe UI", 8, "bold"), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(anchor=tk.W, pady=(0, 2))
+        tk.Label(pad_l, text="API KEY (KEYRING PROTECTED):", font=("Segoe UI", 8, "bold"), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(anchor=tk.W, pady=(0, 2))
         key_frame = tk.Frame(pad_l, bg=PALETTE["card_bg"])
         key_frame.pack(fill=tk.X, pady=(0, 10))
 
@@ -5671,14 +5775,14 @@ class AutoReadmeGUI:
         self.ping_btn.pack(side=tk.RIGHT, padx=(8, 0), ipady=3, ipadx=8)
 
         # Custom prompt directives
-        tk.Label(pad_l, text="📝 ÖZEL SİSTEM VE PROMPT YÖNERGELERİ:", font=("Segoe UI", 8, "bold"), fg=PALETTE["accent_purple"], bg=PALETTE["card_bg"]).pack(anchor=tk.W, pady=(6, 2))
+        tk.Label(pad_l, text="📝 CUSTOM SYSTEM & PROMPT DIRECTIVES:", font=("Segoe UI", 8, "bold"), fg=PALETTE["accent_purple"], bg=PALETTE["card_bg"]).pack(anchor=tk.W, pady=(6, 2))
         self.extra_prompt_text = tk.Text(pad_l, bg=PALETTE["bg_start"], fg=PALETTE["text_main"], insertbackground="#ffffff", relief=tk.FLAT, font=("Segoe UI", 8), height=5, bd=0)
         self.extra_prompt_text.pack(fill=tk.BOTH, expand=True, pady=(0, 8))
 
         # Bottom FX star speed
         bottom_fx = tk.Frame(pad_l, bg=PALETTE["card_bg"])
         bottom_fx.pack(fill=tk.X, pady=(2, 0))
-        tk.Label(bottom_fx, text="🌌 Parçacık Animasyon Hızı:", font=("Segoe UI", 8, "bold"), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT, padx=(0, 6))
+        tk.Label(bottom_fx, text="🌌 Particle Animation Speed:", font=("Segoe UI", 8, "bold"), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT, padx=(0, 6))
         self.star_scale = tk.Scale(bottom_fx, from_=0.1, to=4.0, resolution=0.1, orient=tk.HORIZONTAL, bg=PALETTE["card_bg"], fg=PALETTE["text_main"], troughcolor=PALETTE["bg_start"], highlightthickness=0, command=self.update_star_velocity, showvalue=False)
         self.star_scale.set(1.0)
         self.star_scale.pack(side=tk.LEFT, fill=tk.X, expand=True)
@@ -5699,14 +5803,14 @@ class AutoReadmeGUI:
         b_links = tk.Frame(brand, bg=PALETTE["bg_start"])
         b_links.pack(fill=tk.X, padx=10, pady=(2, 6))
 
-        lbl_sa = tk.Label(b_links, text=f"Geliştirici: {DEV_NAME}", font=("Segoe UI", 8, "bold"), fg=PALETTE["text_main"], bg=PALETTE["bg_start"])
+        lbl_sa = tk.Label(b_links, text=f"Developer: {DEV_NAME}", font=("Segoe UI", 8, "bold"), fg=PALETTE["text_main"], bg=PALETTE["bg_start"])
         lbl_sa.pack(side=tk.LEFT, padx=(0, 10))
 
         lbl_web1 = tk.Label(b_links, text="💼 LinkedIn", font=("Segoe UI", 8, "bold"), fg=PALETTE["accent_cyan"], bg=PALETTE["card_bg"], padx=6, pady=2, cursor="hand2")
         lbl_web1.pack(side=tk.LEFT, padx=3)
         lbl_web1.bind("<Button-1>", lambda e: webbrowser.open(DEV_URL_LINKEDIN))
 
-        lbl_web2 = tk.Label(b_links, text="🌐 Biyografi & Hub", font=("Segoe UI", 8, "bold"), fg=PALETTE["accent_purple"], bg=PALETTE["card_bg"], padx=6, pady=2, cursor="hand2")
+        lbl_web2 = tk.Label(b_links, text="🌐 Bio & Hub", font=("Segoe UI", 8, "bold"), fg=PALETTE["accent_purple"], bg=PALETTE["card_bg"], padx=6, pady=2, cursor="hand2")
         lbl_web2.pack(side=tk.LEFT, padx=3)
         lbl_web2.bind("<Button-1>", lambda e: webbrowser.open(DEV_URL_BIO))
 
@@ -5714,7 +5818,7 @@ class AutoReadmeGUI:
         lbl_web3.pack(side=tk.LEFT, padx=3)
         lbl_web3.bind("<Button-1>", lambda e: webbrowser.open(DEV_URL_MAIN))
 
-        lbl_web4 = tk.Label(b_links, text="🤗 Canlı Demo", font=("Segoe UI", 8, "bold"), fg=PALETTE.get("accent_coral", PALETTE["accent_cyan"]), bg=PALETTE["card_bg"], padx=6, pady=2, cursor="hand2")
+        lbl_web4 = tk.Label(b_links, text="🤗 Live Demo", font=("Segoe UI", 8, "bold"), fg=PALETTE.get("accent_coral", PALETTE["accent_cyan"]), bg=PALETTE["card_bg"], padx=6, pady=2, cursor="hand2")
         lbl_web4.pack(side=tk.LEFT, padx=3)
         lbl_web4.bind("<Button-1>", lambda e: webbrowser.open("https://huggingface.co/spaces/toprakke4/tzero-token-reducer"))
 
@@ -5725,7 +5829,7 @@ class AutoReadmeGUI:
 
         p_head_row = tk.Frame(profile_editor_frame, bg=PALETTE["card_bg"])
         p_head_row.pack(fill=tk.X, pady=(0, 4))
-        tk.Label(p_head_row, text="⚙️ PROFİL & GÜVENLİK YÖNETİMİ", font=("Segoe UI", 8, "bold"), fg=PALETTE["accent_green"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT)
+        tk.Label(p_head_row, text="⚙️ PROFILE & SECURITY MANAGER", font=("Segoe UI", 8, "bold"), fg=PALETTE["accent_green"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT)
 
         p_select_row = tk.Frame(profile_editor_frame, bg=PALETTE["card_bg"])
         p_select_row.pack(fill=tk.X, pady=(0, 6))
@@ -5737,14 +5841,14 @@ class AutoReadmeGUI:
         p_actions = tk.Frame(p_select_row, bg=PALETTE["card_bg"])
         p_actions.pack(side=tk.RIGHT)
 
-        self.use_profile_btn = apply_modern_hover(tk.Button(p_actions, text="⚡ Etkinleştir", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=self.activate_selected_profile, cursor="hand2"), hover_bg=PALETTE["accent_cyan"], hover_fg="#000000")
+        self.use_profile_btn = apply_modern_hover(tk.Button(p_actions, text="⚡ Activate", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=self.activate_selected_profile, cursor="hand2"), hover_bg=PALETTE["accent_cyan"], hover_fg="#000000")
         self.use_profile_btn.pack(side=tk.TOP, fill=tk.X, pady=1)
 
         p_mini = tk.Frame(p_actions, bg=PALETTE["card_bg"])
         p_mini.pack(side=tk.BOTTOM, fill=tk.X)
-        self.new_profile_btn = apply_modern_hover(tk.Button(p_mini, text="+ Yeni", bg=PALETTE["card_border"], fg=PALETTE["text_main"], relief=tk.FLAT, font=("Segoe UI", 7, "bold"), command=self.create_new_profile_modal, cursor="hand2"))
+        self.new_profile_btn = apply_modern_hover(tk.Button(p_mini, text="+ New", bg=PALETTE["card_border"], fg=PALETTE["text_main"], relief=tk.FLAT, font=("Segoe UI", 7, "bold"), command=self.create_new_profile_modal, cursor="hand2"))
         self.new_profile_btn.pack(side=tk.LEFT, padx=1)
-        self.del_profile_btn = apply_modern_hover(tk.Button(p_mini, text="🗑 Sil", bg=PALETTE["card_border"], fg=PALETTE["error"], relief=tk.FLAT, font=("Segoe UI", 7, "bold"), command=self.delete_selected_profile, cursor="hand2"), hover_bg=PALETTE["error"], hover_fg="#ffffff")
+        self.del_profile_btn = apply_modern_hover(tk.Button(p_mini, text="🗑 Delete", bg=PALETTE["card_border"], fg=PALETTE["error"], relief=tk.FLAT, font=("Segoe UI", 7, "bold"), command=self.delete_selected_profile, cursor="hand2"), hover_bg=PALETTE["error"], hover_fg="#ffffff")
         self.del_profile_btn.pack(side=tk.LEFT, padx=1)
 
         # 2x2 Management tools grid
@@ -5753,29 +5857,29 @@ class AutoReadmeGUI:
         tools_grid.columnconfigure(0, weight=1)
         tools_grid.columnconfigure(1, weight=1)
 
-        self.keyring_btn = apply_modern_hover(tk.Button(tools_grid, text="🔑 API Anahtarları (Keyring)", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=self.open_keyring_editor_dialog, cursor="hand2"))
+        self.keyring_btn = apply_modern_hover(tk.Button(tools_grid, text="🔑 API Keys (Keyring)", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=self.open_keyring_editor_dialog, cursor="hand2"))
         self.keyring_btn.grid(row=0, column=0, sticky="ew", padx=2, pady=2, ipady=3)
 
-        self.keyring_backup_btn = apply_modern_hover(tk.Button(tools_grid, text="🛡 Kimlik Yedeği", bg=PALETTE["card_border"], fg=PALETTE["accent_green"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=self.open_keyring_backup_dialog, cursor="hand2"))
+        self.keyring_backup_btn = apply_modern_hover(tk.Button(tools_grid, text="🛡 Credentials Backup", bg=PALETTE["card_border"], fg=PALETTE["accent_green"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=self.open_keyring_backup_dialog, cursor="hand2"))
         self.keyring_backup_btn.grid(row=0, column=1, sticky="ew", padx=2, pady=2, ipady=3)
 
-        self.global_config_btn = apply_modern_hover(tk.Button(tools_grid, text="⚙ Performans & Limitler", bg=PALETTE["card_border"], fg=PALETTE["accent_purple"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=self.open_global_config_editor, cursor="hand2"))
+        self.global_config_btn = apply_modern_hover(tk.Button(tools_grid, text="⚙ Performance & Limits", bg=PALETTE["card_border"], fg=PALETTE["accent_purple"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=self.open_global_config_editor, cursor="hand2"))
         self.global_config_btn.grid(row=1, column=0, sticky="ew", padx=2, pady=2, ipady=3)
 
-        self.ignore_folders_btn = apply_modern_hover(tk.Button(tools_grid, text="📁 Yoksayılan Klasörler", bg=PALETTE["card_border"], fg=PALETTE["text_muted"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=self.open_ignored_folders_dialog, cursor="hand2"))
+        self.ignore_folders_btn = apply_modern_hover(tk.Button(tools_grid, text="📁 Ignored Folders", bg=PALETTE["card_border"], fg=PALETTE["text_muted"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=self.open_ignored_folders_dialog, cursor="hand2"))
         self.ignore_folders_btn.grid(row=1, column=1, sticky="ew", padx=2, pady=2, ipady=3)
 
         # Import/Export + Presets row
         io_row = tk.Frame(profile_editor_frame, bg=PALETTE["card_bg"])
         io_row.pack(fill=tk.X, pady=(2, 0))
 
-        self.import_profile_btn = apply_modern_hover(tk.Button(io_row, text="📥 İçe Aktar", bg=PALETTE["card_border"], fg=PALETTE["text_muted"], relief=tk.FLAT, font=("Segoe UI", 8), command=self.import_profile_json, cursor="hand2"))
+        self.import_profile_btn = apply_modern_hover(tk.Button(io_row, text="📥 Import", bg=PALETTE["card_border"], fg=PALETTE["text_muted"], relief=tk.FLAT, font=("Segoe UI", 8), command=self.import_profile_json, cursor="hand2"))
         self.import_profile_btn.pack(side=tk.LEFT, padx=2)
 
-        self.export_profile_btn = apply_modern_hover(tk.Button(io_row, text="📤 Dışa Aktar", bg=PALETTE["card_border"], fg=PALETTE["text_muted"], relief=tk.FLAT, font=("Segoe UI", 8), command=self.export_profile_json, cursor="hand2"))
+        self.export_profile_btn = apply_modern_hover(tk.Button(io_row, text="📤 Export", bg=PALETTE["card_border"], fg=PALETTE["text_muted"], relief=tk.FLAT, font=("Segoe UI", 8), command=self.export_profile_json, cursor="hand2"))
         self.export_profile_btn.pack(side=tk.LEFT, padx=2)
 
-        tk.Label(io_row, text="Önayar:", font=("Segoe UI", 8, "bold"), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT, padx=(8, 2))
+        tk.Label(io_row, text="Preset:", font=("Segoe UI", 8, "bold"), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT, padx=(8, 2))
         self.preset_combo = ttk.Combobox(io_row, values=list(WorkspacePresetManager.PRESETS.keys()), state="readonly", width=14)
         self.preset_combo.pack(side=tk.RIGHT, fill=tk.X, expand=True, padx=2)
         self.preset_combo.bind("<<ComboboxSelected>>", self.apply_scan_preset)
@@ -6092,33 +6196,33 @@ class AutoReadmeGUI:
                         elif r_chat.status_code == 401:
                             self.safe_after(0, lambda: self.status_dot.set_status("red"))
                             warn_msg = (
-                                f"Uzak API Anahtarı Doğrulanamadı (HTTP 401: Authorization Failed).\n\n"
-                                f"💡 Sebep & Çözüm:\n"
-                                f"1. Girdiğiniz API anahtarı geçersiz, eksik veya süresi dolmuş olabilir.\n"
-                                f"2. NVIDIA NIM anahtarları genellikle 'nvapi-' ile başlar.\n"
-                                f"3. https://build.nvidia.com adresine giderek hesabınızdan yeni ve aktif bir API anahtarı oluşturup Settings sekmesinde giriniz.\n\n"
-                                f"⚡ T-Zero yerel çevrimdışı AST motoru sayesinde bu anahtar olmadan da %100 eksiksiz ve ücretsiz bağlam üretebilir!"
+                                f"Remote API Key could not be verified (HTTP 401: Authorization Failed).\n\n"
+                                f"💡 Cause & Resolution:\n"
+                                f"1. Your API key may be invalid, incomplete, or expired.\n"
+                                f"2. NVIDIA NIM keys typically start with 'nvapi-'.\n"
+                                f"3. Generate a new active API key at https://build.nvidia.com and enter it in the Settings tab.\n\n"
+                                f"⚡ With the T-Zero Local Offline AST Engine, full context generation works 100% free even without an API key!"
                             )
-                            self.safe_after(0, lambda: messagebox.showwarning("Yetkilendirme Hatası (401)", warn_msg))
+                            self.safe_after(0, lambda: messagebox.showwarning("Authorization Error (401)", warn_msg))
                         elif r_chat.status_code == 403:
                             self.safe_after(0, lambda: self.status_dot.set_status("yellow"))
                             warn_msg = (
-                                f"Model listesi erişilebilir fakat model çıkarım yetkisi yok (HTTP 403: Authorization failed).\n\n"
-                                f"💡 Sebep & Çözüm:\n"
-                                f"NVIDIA NIM 'Personal' hesaplarında oluşturulan API anahtarları varsayılan olarak 'Public API Endpoints' yetkisine sahip olmayabilir.\n\n"
-                                f"1. https://build.nvidia.com adresinden 'Public API Endpoints' yetkisi açık yeni bir API anahtarı oluşturup giriniz.\n"
-                                f"2. Veya T-Zero bağlam motoru yerel çevrimdışı AST modunda çalışarak API anahtarı olmadan da %100 eksiksiz bağlam üretir!"
+                                f"Model list is reachable, but inference permission is missing (HTTP 403: Authorization failed).\n\n"
+                                f"💡 Cause & Resolution:\n"
+                                f"API keys created on NVIDIA NIM 'Personal' accounts may not have 'Public API Endpoints' enabled by default.\n\n"
+                                f"1. Create a new API key at https://build.nvidia.com with 'Public API Endpoints' permission enabled.\n"
+                                f"2. Or run T-Zero in Local Offline AST Mode to synthesize 100% complete context without any API key!"
                             )
-                            self.safe_after(0, lambda: messagebox.showwarning("Kısmi Yetki (403)", warn_msg))
+                            self.safe_after(0, lambda: messagebox.showwarning("Partial Permission (403)", warn_msg))
                         elif r_chat.status_code == 410:
                             self.safe_after(0, lambda: self.status_dot.set_status("yellow"))
                             self.safe_after(0, lambda: messagebox.showwarning(
-                                "Model Süresi Doldu (410)",
-                                f"'{target_model}' modelinin süresi dolmuştur. Lütfen 'deepseek-ai/deepseek-v4.1-flash' modelini seçiniz."
+                                "Model End of Life (410)",
+                                f"Model '{target_model}' has reached End of Life. Please select 'deepseek-ai/deepseek-v4.1-flash' from the dropdown."
                             ))
                         else:
                             self.safe_after(0, lambda: self.status_dot.set_status("yellow"))
-                            self.safe_after(0, lambda: messagebox.showwarning("API Yanıtı", f"Uzak API status: {r_chat.status_code}\n{r_chat.text[:200]}"))
+                            self.safe_after(0, lambda: messagebox.showwarning("API Response", f"Remote API status: {r_chat.status_code}\n{r_chat.text[:200]}"))
                     except Exception:
                         self.safe_after(0, lambda: self.status_dot.set_status("green"))
                         self.safe_after(0, lambda: messagebox.showinfo("Success", get_text("ping_success", self.lang)))
@@ -6230,40 +6334,71 @@ class AutoReadmeGUI:
             
         tk.Button(pad, text="Close", bg=PALETTE["card_border"], fg=PALETTE["text_main"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=dialog.destroy).pack(pady=(15, 0))
 
-    def show_crypto_support_modal(self):
+    def show_crypto_support_modal(self, periodic: bool = False):
         try:
             from tzero.tzero_traffic import (
-                CRYPTO_USDT_TRC20, CRYPTO_BTC, REPO_URL, BIO_URL, CURRENT_VERSION
+                CRYPTO_EVM, CRYPTO_USDT_TRC20, CRYPTO_BTC, REPO_URL, BIO_URL, SPONSOR_HUB_URL, CURRENT_VERSION
             )
         except Exception:
+            CRYPTO_EVM = "0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5"
             CRYPTO_USDT_TRC20 = "TE7uKxZJ414u938gWf6bYh9QvRk2141517"
             CRYPTO_BTC = "bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s"
             REPO_URL = "https://github.com/toprakahmetaydogmus/TZeroAlgorithm"
             BIO_URL = "https://hopp.bio/siberegitim"
+            SPONSOR_HUB_URL = "https://tzero-indol.vercel.app/#support"
             from tzero import __version__ as CURRENT_VERSION
 
+        stats = dict(getattr(self, "community_stats", {}) or {})
+        stars = int(stats.get("stars", 111))
+        dl_label = str(stats.get("downloads_label", "22,900+"))
+        saved_label = str(stats.get("saved_tokens_label", "1,120,000+"))
+
         dialog = tk.Toplevel(self.root)
-        dialog.title(f"T-Zero v{CURRENT_VERSION} — Destek & Sürüm Merkezi")
-        dialog.geometry("540x480")
+        if siber_akademi_icon:
+            try:
+                siber_akademi_icon.apply_window_icon(dialog)
+            except Exception:
+                pass
+        dialog.title(
+            f"💖 Sponsor T-Zero v{CURRENT_VERSION} — Keep It 100% Free"
+            if periodic
+            else f"T-Zero v{CURRENT_VERSION} — Support & Sponsor Hub"
+        )
+        dialog.geometry("560x575" if periodic else "560x540")
         dialog.configure(bg=PALETTE["bg_start"])
         dialog.transient(self.root)
         dialog.grab_set()
 
-        pad = tk.Frame(dialog, bg=PALETTE["bg_start"], padx=24, pady=20)
+        pad = tk.Frame(dialog, bg=PALETTE["bg_start"], padx=24, pady=18)
         pad.pack(fill=tk.BOTH, expand=True)
 
+        hdr_txt = (
+            "💖 ENJOYING T-ZERO? BECOME A SPONSOR!"
+            if periodic
+            else f"🚀 T-ZERO v{CURRENT_VERSION} SPONSOR & SUPPORT HUB"
+        )
         tk.Label(
             pad,
-            text=f"🚀 T-ZERO v{CURRENT_VERSION} SÜRÜM & KRİPTO DESTEK",
+            text=hdr_txt,
             font=("Segoe UI", 12, "bold"),
             fg=PALETTE.get("accent_cyan", "#38bdf8"),
             bg=PALETTE["bg_start"]
         ).pack(anchor=tk.W, pady=(0, 6))
 
+        stats_banner = tk.Frame(pad, bg=PALETTE["card_bg"], highlightthickness=1, highlightbackground=PALETTE["card_border"], padx=12, pady=7)
+        stats_banner.pack(fill=tk.X, pady=(0, 10))
+        tk.Label(
+            stats_banner,
+            text=f"🚀 {dl_label} Downloads   |   ⚡ {saved_label} Tokens Saved   |   ⭐ {stars} GitHub Stars",
+            font=("Segoe UI", 8, "bold"),
+            fg=PALETTE.get("accent_cyan", "#38bdf8"),
+            bg=PALETTE["card_bg"]
+        ).pack()
+
         msg = (
-            "T-Zero'nun kurumsal tekellere satılmadan, bağımsız kalması ve herkese\n"
-            "%100 BEDAVA sunulabilmesi için geliştirici Toprak Ahmet Aydoğmuş'a\n"
-            "kripto ile destek olabilirsiniz."
+            "T-Zero is 100% FREE, local-first, and open-source (AGPL-3.0) with zero paid API lock-in.\n"
+            "Your sponsorship directly funds continuous maintenance, multi-language AST engines,\n"
+            "and independent developer work by Toprak Ahmet Aydoğmuş (Siber Akademi)."
         )
         tk.Label(
             pad,
@@ -6272,39 +6407,76 @@ class AutoReadmeGUI:
             fg=PALETTE["text_muted"],
             bg=PALETTE["bg_start"],
             justify=tk.LEFT
-        ).pack(anchor=tk.W, pady=(0, 14))
+        ).pack(anchor=tk.W, pady=(0, 10))
 
         def copy_addr(val, label):
             try:
                 self.root.clipboard_clear()
                 self.root.clipboard_append(val)
-                self.log(f"Panoya kopyalandı ({label}): {val}")
-                messagebox.showinfo("Kopyalandı", f"{label} adresi başarıyla panoya kopyalandı:\n{val}")
+                self.log(f"Copied to clipboard ({label}): {val}")
+                messagebox.showinfo("Copied", f"{label} address copied to clipboard:\n{val}")
             except Exception:
                 pass
 
-        # USDT
-        u_box = tk.LabelFrame(pad, text="🪙 USDT (TRC-20 Network)", bg=PALETTE["bg_start"], fg=PALETTE.get("accent_green", "#22c55e"), font=("Segoe UI", 9, "bold"), padx=10, pady=8)
-        u_box.pack(fill=tk.X, pady=4)
-        tk.Label(u_box, text=CRYPTO_USDT_TRC20, font=("Consolas", 9), fg=PALETTE["text_main"], bg=PALETTE["bg_start"]).pack(side=tk.LEFT)
-        tk.Button(u_box, text="Kopyala", font=("Segoe UI", 8, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: copy_addr(CRYPTO_USDT_TRC20, "USDT")).pack(side=tk.RIGHT)
+        # EVM (ETH / Base / Polygon)
+        e_box = tk.LabelFrame(pad, text="💎 Ethereum / EVM (ETH, USDT, USDC — Mainnet/Base/Polygon)", bg=PALETTE["bg_start"], fg=PALETTE.get("accent_cyan", "#38bdf8"), font=("Segoe UI", 8, "bold"), padx=10, pady=6)
+        e_box.pack(fill=tk.X, pady=3)
+        tk.Label(e_box, text=CRYPTO_EVM, font=("Consolas", 8), fg=PALETTE["text_main"], bg=PALETTE["bg_start"]).pack(side=tk.LEFT)
+        tk.Button(e_box, text="Copy", font=("Segoe UI", 8, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: copy_addr(CRYPTO_EVM, "EVM")).pack(side=tk.RIGHT)
+
+        # USDT (TRC-20)
+        u_box = tk.LabelFrame(pad, text="🪙 USDT (TRC-20 Network)", bg=PALETTE["bg_start"], fg=PALETTE.get("accent_green", "#22c55e"), font=("Segoe UI", 8, "bold"), padx=10, pady=6)
+        u_box.pack(fill=tk.X, pady=3)
+        tk.Label(u_box, text=CRYPTO_USDT_TRC20, font=("Consolas", 8), fg=PALETTE["text_main"], bg=PALETTE["bg_start"]).pack(side=tk.LEFT)
+        tk.Button(u_box, text="Copy", font=("Segoe UI", 8, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: copy_addr(CRYPTO_USDT_TRC20, "USDT")).pack(side=tk.RIGHT)
 
         # BTC
-        b_box = tk.LabelFrame(pad, text="🪙 Bitcoin (BTC Network)", bg=PALETTE["bg_start"], fg=PALETTE.get("accent_yellow", "#fbbf24"), font=("Segoe UI", 9, "bold"), padx=10, pady=8)
-        b_box.pack(fill=tk.X, pady=4)
-        tk.Label(b_box, text=CRYPTO_BTC, font=("Consolas", 9), fg=PALETTE["text_main"], bg=PALETTE["bg_start"]).pack(side=tk.LEFT)
-        tk.Button(b_box, text="Kopyala", font=("Segoe UI", 8, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: copy_addr(CRYPTO_BTC, "BTC")).pack(side=tk.RIGHT)
+        b_box = tk.LabelFrame(pad, text="🪙 Bitcoin (BTC Network)", bg=PALETTE["bg_start"], fg=PALETTE.get("accent_yellow", "#fbbf24"), font=("Segoe UI", 8, "bold"), padx=10, pady=6)
+        b_box.pack(fill=tk.X, pady=3)
+        tk.Label(b_box, text=CRYPTO_BTC, font=("Consolas", 8), fg=PALETTE["text_main"], bg=PALETTE["bg_start"]).pack(side=tk.LEFT)
+        tk.Button(b_box, text="Copy", font=("Segoe UI", 8, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: copy_addr(CRYPTO_BTC, "BTC")).pack(side=tk.RIGHT)
 
         # Links Row
         links_row = tk.Frame(pad, bg=PALETTE["bg_start"])
         links_row.pack(fill=tk.X, pady=(12, 6))
 
         import webbrowser
-        tk.Button(links_row, text="⭐ GitHub Repo & Star", font=("Segoe UI", 9, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: webbrowser.open(REPO_URL)).pack(side=tk.LEFT, padx=(0, 6))
-        tk.Button(links_row, text="🌐 Biyografi", font=("Segoe UI", 9, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: webbrowser.open(BIO_URL)).pack(side=tk.LEFT, padx=6)
+        tk.Button(links_row, text="💖 Sponsor Hub", font=("Segoe UI", 9, "bold"), bg=PALETTE.get("accent_cyan", "#38bdf8"), fg="#000000", relief=tk.FLAT, cursor="hand2", command=lambda: webbrowser.open(SPONSOR_HUB_URL)).pack(side=tk.LEFT, padx=(0, 6))
+        tk.Button(links_row, text="⭐ GitHub Star", font=("Segoe UI", 9, "bold"), bg=PALETTE.get("warning", "#eab308"), fg="#000000", relief=tk.FLAT, cursor="hand2", command=lambda: webbrowser.open(REPO_URL)).pack(side=tk.LEFT, padx=4)
+        tk.Button(links_row, text="🌐 Bio & Links", font=("Segoe UI", 9, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: webbrowser.open(BIO_URL)).pack(side=tk.LEFT, padx=4)
 
-        # Close
-        tk.Button(pad, text="Kapat", bg=PALETTE["card_border"], fg=PALETTE["text_main"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=dialog.destroy).pack(pady=(12, 0))
+        # Footer buttons
+        footer = tk.Frame(pad, bg=PALETTE["bg_start"])
+        footer.pack(fill=tk.X, pady=(12, 0))
+
+        if periodic:
+            def on_dismiss_sponsor():
+                try:
+                    profile = _config_mgr.get_profile()
+                    profile["sponsor_popup_dismissed_v12"] = True
+                    _config_mgr.save_profile(profile)
+                except Exception:
+                    pass
+                dialog.destroy()
+
+            tk.Button(footer, text="Remind Me Later", bg=PALETTE["bg_start"], fg=PALETTE["text_muted"], relief=tk.FLAT, font=("Segoe UI", 8), cursor="hand2", command=dialog.destroy).pack(side=tk.LEFT)
+            tk.Button(footer, text="Don't Show Again", bg=PALETTE["bg_start"], fg=PALETTE["text_muted"], relief=tk.FLAT, font=("Segoe UI", 8), cursor="hand2", command=on_dismiss_sponsor).pack(side=tk.RIGHT)
+        else:
+            tk.Button(footer, text="Close", bg=PALETTE["card_border"], fg=PALETTE["text_main"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=dialog.destroy).pack()
+
+    def check_and_show_startup_popups(self):
+        """Show Star popup on 1st & every 10th launch, and Sponsor popup every 5th launch or weekly."""
+        try:
+            profile = _config_mgr.get_profile()
+            action = decide_startup_popup(profile)
+            _config_mgr.save_profile(profile)
+        except Exception:
+            action = "none"
+
+        if action == "star":
+            self.check_and_show_star_welcome_popup()
+        elif action == "sponsor":
+            self.show_crypto_support_modal(periodic=True)
 
     def open_star_action(self):
         """Opens GitHub repository directly and shows thank-you toast."""
@@ -6315,7 +6487,7 @@ class AutoReadmeGUI:
             REPO_URL = "https://github.com/toprakahmetaydogmus/TZeroAlgorithm"
         try:
             webbrowser.open(REPO_URL)
-            self.show_toast("⭐ GitHub depomuz açıldı! Yıldızınız için teşekkür ederiz!", "success")
+            self.show_toast("⭐ GitHub repository opened! Thank you for starring!", "success")
         except Exception:
             pass
 
@@ -6359,7 +6531,7 @@ class AutoReadmeGUI:
                 siber_akademi_icon.apply_window_icon(dialog)
             except Exception:
                 pass
-        dialog_title = f"⭐ T-Zero v{CURRENT_VERSION} — Lütfen Star Verin!" if first_launch else f"⭐ T-Zero v{CURRENT_VERSION} — {target_stars} Yıldız Hedefi!"
+        dialog_title = f"⭐ T-Zero v{CURRENT_VERSION} — Please Give Us a Star!" if first_launch else f"⭐ T-Zero v{CURRENT_VERSION} — {target_stars} Stars Goal!"
         dialog.title(dialog_title)
         dialog.geometry("560x430")
         dialog.configure(bg=PALETTE["bg_start"])
@@ -6373,9 +6545,9 @@ class AutoReadmeGUI:
         h_frame = tk.Frame(pad, bg=PALETTE["bg_start"])
         h_frame.pack(fill=tk.X, pady=(0, 10))
         header_text = (
-            "🚀 TARAYICINIZDA GITHUB AÇILDI: LÜTFEN STAR VERİN! ⭐"
+            "🚀 GITHUB OPENED IN YOUR BROWSER: PLEASE STAR THE REPO! ⭐"
             if first_launch
-            else f"⭐ {target_stars} YILDIZ HEDEFİ: TOPLULUĞA KATILIN!"
+            else f"⭐ {target_stars} STARS GOAL: JOIN THE COMMUNITY!"
         )
         hdr_lbl = tk.Label(
             h_frame,
@@ -6391,7 +6563,7 @@ class AutoReadmeGUI:
         stats_frame.pack(fill=tk.X, pady=(0, 12))
         stats_lbl = tk.Label(
             stats_frame,
-            text=f"🚀 {dl_label} İndirme (PyPI & npm)   |   ⚡ {saved_label} Kurtarılan Token\n⭐ Mevcut Yıldız: {stars} / {target_stars} Hedef  (İlerleme: %{pct_int})",
+            text=f"🚀 {dl_label} Downloads (PyPI & npm)   |   ⚡ {saved_label} Tokens Saved\n⭐ Current Stars: {stars} / {target_stars} Goal  (Progress: {pct_int}%)",
             font=("Segoe UI", 9, "bold"),
             fg=PALETTE.get("accent_cyan", "#38bdf8"),
             bg=PALETTE["card_bg"],
@@ -6410,19 +6582,19 @@ class AutoReadmeGUI:
         def _build_star_msg(cur_s: int, tgt_s: int) -> str:
             if first_launch:
                 return (
-                    "Merhaba! Ben Toprak Ahmet Aydoğmuş (Siber Akademi).\n"
-                    "T-Zero'yu başlattığınız için GitHub depomuz tarayıcınızda açıldı!\n\n"
-                    "Projemizin bağımsız kalabilmesi ve herkese %100 BEDAVA sunulabilmesi için\n"
-                    "lütfen açılan GitHub sayfasında sağ üstteki ★ STAR butonuna tıklayarak\n"
-                    f"projemize destek olun! ⭐ ({tgt_s} Yıldız Hedefi: {cur_s}/{tgt_s})\n\n"
-                    "Yıldızınız projemizin büyümesi ve daha fazla geliştiriciye ulaşması için çok değerli!"
+                    "Hello! I'm Toprak Ahmet Aydoğmuş (Siber Akademi).\n"
+                    "Our GitHub repository just opened in your browser because you launched T-Zero!\n\n"
+                    "To help keep this project independent and 100% FREE for everyone,\n"
+                    "please click the ★ STAR button in the top-right corner of the GitHub page\n"
+                    f"to support our work! ⭐ ({tgt_s} Stars Goal: {cur_s}/{tgt_s})\n\n"
+                    "Your star makes a huge difference in helping more developers discover T-Zero!"
                 )
             return (
-                "Merhaba! Ben Toprak Ahmet Aydoğmuş (Siber Akademi).\n"
-                "T-Zero'yu yapay zeka araçlarındaki token maliyetini ve context israfını\n"
-                "önlemek için sıfırdan geliştirdim ve herkese %100 BEDAVA sunuyorum.\n\n"
-                "Projemizin bağımsız kalabilmesi ve daha fazla geliştiriciye ulaşabilmesi için\n"
-                "GitHub depomuza vereceğiniz TEK BİR YILDIZ çok büyük bir fark yaratıyor!"
+                "Hello! I'm Toprak Ahmet Aydoğmuş (Siber Akademi).\n"
+                "I built T-Zero from scratch to eliminate token costs and context bloat\n"
+                "in AI coding tools, and I provide it 100% FREE to everyone.\n\n"
+                "To keep our project independent and help it reach more developers,\n"
+                "a SINGLE STAR on our GitHub repository makes a massive difference!"
             )
 
         msg = _build_star_msg(stars, target_stars)
@@ -6456,11 +6628,11 @@ class AutoReadmeGUI:
                 except Exception:
                     pass
                 dialog.destroy()
-                self.show_toast("⭐ Harikasınız! Yıldızınız için yürekten teşekkürler!", "success")
+                self.show_toast("⭐ You're awesome! Thank you so much for your star!", "success")
             except Exception:
                 pass
 
-        btn_txt = "⭐ GITHUB DEPOSUNDA YILDIZ VER (AÇILDI)" if first_launch else "⭐ GITHUB'DA 1-TIKLA YILDIZ VER"
+        btn_txt = "⭐ STAR ON GITHUB REPO (OPENED)" if first_launch else "⭐ 1-CLICK STAR ON GITHUB"
         star_btn = CanvasPillButton(
             pad,
             text=btn_txt,
@@ -6489,7 +6661,7 @@ class AutoReadmeGUI:
 
         tk.Button(
             b_row,
-            text="Daha Sonra Hatırlat",
+            text="Remind Me Later",
             font=("Segoe UI", 8),
             bg=PALETTE["bg_start"],
             fg=PALETTE["text_muted"],
@@ -6500,7 +6672,7 @@ class AutoReadmeGUI:
 
         tk.Button(
             b_row,
-            text="Bir Daha Gösterme",
+            text="Don't Show Again",
             font=("Segoe UI", 8),
             bg=PALETTE["bg_start"],
             fg=PALETTE["text_muted"],
@@ -7651,7 +7823,7 @@ class AutoReadmeGUI:
         self.gen_progress["value"] = 100
         self.gen_status_lbl.config(text="Dry run complete! 100% Free & Zero-Leak context generated.")
         self.log("Offline AST context tree synthesized successfully.")
-        self.show_toast("⚡ Yerel Çevrimdışı AST Bağlamı (100% Free & Zero-Leak) başarıyla derlendi!", "success")
+        self.show_toast("⚡ Local Offline AST Context (100% Free & Zero-Leak) compiled successfully!", "success")
 
     def start_generation(self):
         url = self.api_url_entry.get().strip()
@@ -7747,13 +7919,13 @@ Custom Requirements:
         # If commercial provider has no key at all, stay strictly local via the AST engine (no cloud fallback)
         if not key and p.name != "Local Ollama":
             self.log(
-                f"Harici API anahtarı girilmedi ({provider_name}). Veriler dışarı gönderilmeden Yerel Çevrimdışı AST Motoru çalıştırılıyor..."
+                f"No external API key configured ({provider_name}). Running Local Offline AST Engine with zero outbound telemetry..."
             )
             try:
                 offline_content = generate_offline_context(target_dir, selected_files, self.file_snippets)
                 self.safe_after(0, lambda: self.on_gen_success(offline_content))
                 self.safe_after(0, lambda: self.show_toast(
-                    "⚡ API anahtarı olmadan Yerel Çevrimdışı AST Motoru ile eksiksiz bağlam derlendi!",
+                    "⚡ Complete context compiled cleanly with Local Offline AST Engine (no API key needed)!",
                     "success"
                 ))
             except Exception as offline_err:
@@ -7772,22 +7944,22 @@ Custom Requirements:
             else:
                 raw_err = str(e)
                 clean_err = re.sub(r'(Bearer\s+|key[:=]\s*)[A-Za-z0-9_\-\.]{8,}', r'\1[PROTECTED]', raw_err)
-                self.log(f"Uzak API yanıtı: {clean_err}")
-                self.log("Başka bir bulut sağlayıcıya yönlendirilmeden Yerel Çevrimdışı AST Motoru devrede...")
+                self.log(f"Remote API response: {clean_err}")
+                self.log("Activating Local Offline AST Engine without redirecting to any external cloud provider...")
 
                 try:
                     offline_content = generate_offline_context(target_dir, selected_files, self.file_snippets)
                     self.safe_after(0, lambda: self.on_gen_success(offline_content))
                     if "401" in raw_err:
-                        warn_reason = "Uzak API 401 yetkilendirme hatası (API anahtarınız geçersiz veya süresi dolmuş)"
+                        warn_reason = "Remote API 401 authorization error (invalid or expired key)"
                     elif "403" in raw_err:
-                        warn_reason = "Uzak API 403 yetkilendirme hatası"
+                        warn_reason = "Remote API 403 authorization error"
                     elif "500" in raw_err:
-                        warn_reason = "Uzak API sunucu hatası (HTTP 500)"
+                        warn_reason = "Remote API server error (HTTP 500)"
                     else:
-                        warn_reason = "Uzak API bağlantı sorunu"
+                        warn_reason = "Remote API connection issue"
                     self.safe_after(0, lambda: self.show_toast(
-                        f"⚡ {warn_reason} nedeniyle T-Zero Yerel Çevrimdışı AST Motoru ile eksiksiz bağlam üretildi!",
+                        f"⚡ Synthesized complete context via T-Zero Local Offline AST Engine due to {warn_reason}!",
                         "info"
                     ))
                 except Exception as offline_err:
@@ -7826,9 +7998,9 @@ Custom Requirements:
         err_str = str(err)
         detail = f"Failed: {err_str}"
         if "403" in err_str or "Authorization failed" in err_str:
-            detail += "\n\n💡 İpucu: NVIDIA NIM API anahtarı yetkilendirmesi başarısız oldu (403 Forbidden). Lütfen https://build.nvidia.com adresinden geçerli/yeni bir API anahtarı alıp Ayarlar > API Anahtarları bölümüne giriniz."
+            detail += "\n\n💡 Tip: NVIDIA NIM API key authorization failed (403 Forbidden). Please generate a valid API key at https://build.nvidia.com and enter it under Settings > API Keys."
         elif "410" in err_str or "end of life" in err_str:
-            detail += "\n\n💡 İpucu: Bu modelin süresi dolmuştur (End of Life). Lütfen açılır listeden güncel 'deepseek-ai/deepseek-v4.1-flash' modelini seçiniz."
+            detail += "\n\n💡 Tip: This model has reached End of Life. Please select the latest 'deepseek-ai/deepseek-v4.1-flash' model from the dropdown."
         messagebox.showerror("Error", detail)
 
     def copy_clipboard(self):
@@ -7956,11 +8128,11 @@ Custom Requirements:
 
     def _on_arch_export_done(self, out_path: str, use_ai: bool):
         play_sfx("success")
-        mode_str = "Canlı 3. Parti AI Motoru" if use_ai else "T-Zero Yerel Çevrimdışı AST Motoru"
-        self.show_toast(f"ARCHITECTURE.md başarıyla oluşturuldu! ({mode_str})", "success")
+        mode_str = "Live 3rd-Party AI Engine" if use_ai else "T-Zero Local Offline AST Engine"
+        self.show_toast(f"ARCHITECTURE.md generated successfully! ({mode_str})", "success")
         self.log(f"ARCHITECTURE.md exported ({mode_str}): {out_path}")
         self.gen_progress["value"] = 100
-        self.gen_status_lbl.config(text=f"ARCHITECTURE.md hazır ({mode_str})")
+        self.gen_status_lbl.config(text=f"ARCHITECTURE.md ready ({mode_str})")
 
     def _on_arch_export_error(self, err_msg: str):
         play_sfx("error")
@@ -8367,9 +8539,9 @@ Custom Requirements:
         try:
             if dlg and dlg.winfo_exists():
                 if not w.get("first_launch"):
-                    w["hdr_lbl"].config(text=f"⭐ {target_stars} YILDIZ HEDEFİ: TOPLULUĞA KATILIN!")
+                    w["hdr_lbl"].config(text=f"⭐ {target_stars} STARS GOAL: JOIN THE COMMUNITY!")
                 w["stats_lbl"].config(
-                    text=f"🚀 {dl_label} İndirme (PyPI & npm)   |   ⚡ {saved_label} Kurtarılan Token\n⭐ Mevcut Yıldız: {stars} / {target_stars} Hedef  (İlerleme: %{pct_int})"
+                    text=f"🚀 {dl_label} Downloads (PyPI & npm)   |   ⚡ {saved_label} Tokens Saved\n⭐ Current Stars: {stars} / {target_stars} Goal  (Progress: {pct_int}%)"
                 )
                 w["bar_fill"].place_configure(relwidth=pct_ratio)
                 w["msg_lbl"].config(text=w["build_msg"](stars, target_stars))
@@ -9943,7 +10115,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
                 if os.name == "nt":
                     try:
                         import ctypes
-                        ctypes.windll.user32.MessageBoxW(0, f"T-Zero GUI Başlatma Hatası:\n\n{e}", "T-Zero Kritik Hata", 0x10)
+                        ctypes.windll.user32.MessageBoxW(0, f"T-Zero GUI Launch Error:\n\n{e}", "T-Zero Critical Error", 0x10)
                     except Exception:
                         pass
                 print(f"[FATAL ERROR] Could not launch GUI: {e}")

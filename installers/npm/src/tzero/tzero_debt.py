@@ -13,7 +13,7 @@ Capabilities:
 - 100% Offline, $0 cost, zero cloud dependencies (Python standard library only).
 
 Author: Toprak Ahmet Aydoğmuş (Siber Akademi)
-Part of T-Zero Context Architect v12.3.2 Master Edition.
+Part of T-Zero Context Architect v12.3.3 Master Edition.
 """
 
 import ast
@@ -68,6 +68,7 @@ class FileHealthReport:
     functions: List[FunctionHealth] = field(default_factory=list)
     classes: List[ClassHealth] = field(default_factory=list)
     debt_markers: List[Dict[str, Any]] = field(default_factory=list)
+    debt_by_scope: Dict[str, int] = field(default_factory=dict)  # "Class.method" -> marker count
 
 
 @dataclass
@@ -193,20 +194,63 @@ class CodeHealthAnalyzer:
         normalized = max(0.0, min(100.0, (raw_mi * 100.0) / 171.0))
         return round(normalized, 1)
 
+    # Estimated remediation hours per marker tag (replaces the flat 0.5h per marker).
+    TAG_DEBT_HOURS: Dict[str, float] = {
+        "TEMP": 0.25,
+        "TODO": 0.5,
+        "XXX": 0.5,
+        "FIXME": 1.0,
+        "HACK": 1.5,
+    }
+
     @classmethod
     def extract_debt_markers(cls, code: str) -> List[Dict[str, Any]]:
-        """Finds TODO, FIXME, HACK, XXX, TEMP debt comments."""
+        """Finds TODO, FIXME, HACK, XXX, TEMP debt comments (Python '#' and C-style '//')."""
         markers = []
-        pattern = re.compile(r"#\s*(TODO|FIXME|HACK|XXX|TEMP)[:\s]*(.*)", re.IGNORECASE)
+        pattern = re.compile(r"(?:#|//)\s*(TODO|FIXME|HACK|XXX|TEMP)\b[:\s]*(.*)", re.IGNORECASE)
         for idx, line in enumerate(code.splitlines(), start=1):
             match = pattern.search(line)
             if match:
+                tag = match.group(1).upper()
                 markers.append({
                     "line": idx,
-                    "tag": match.group(1).upper(),
-                    "text": match.group(2).strip()
+                    "tag": tag,
+                    "text": match.group(2).strip(),
+                    "weight_hours": cls.TAG_DEBT_HOURS.get(tag, 0.5),
+                    "scope": "<module>",
                 })
         return markers
+
+    @staticmethod
+    def attach_marker_scopes(markers: List[Dict[str, Any]], tree: ast.AST) -> Dict[str, int]:
+        """Sets each marker's 'scope' to its innermost enclosing class/function.
+
+        Returns a histogram {scope: marker_count} sorted by count (descending).
+        """
+        spans: List[Tuple[int, int, str]] = []
+
+        def walk(node: ast.AST, prefix: str) -> None:
+            for child in ast.iter_child_nodes(node):
+                if isinstance(child, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                    name = f"{prefix}{child.name}"
+                    end = getattr(child, "end_lineno", None) or child.lineno
+                    spans.append((child.lineno, end, name))
+                    walk(child, name + ".")
+                else:
+                    walk(child, prefix)
+
+        walk(tree, "")
+        counts: Dict[str, int] = {}
+        for marker in markers:
+            line = marker["line"]
+            best: Optional[Tuple[int, int, str]] = None
+            for start, end, name in spans:
+                if start <= line <= end and (best is None or (end - start) < (best[1] - best[0])):
+                    best = (start, end, name)
+            scope = best[2] if best else "<module>"
+            marker["scope"] = scope
+            counts[scope] = counts.get(scope, 0) + 1
+        return dict(sorted(counts.items(), key=lambda kv: kv[1], reverse=True))
 
     @classmethod
     def analyze_file(cls, file_path: str, code: Optional[str] = None) -> FileHealthReport:
@@ -257,10 +301,12 @@ class CodeHealthAnalyzer:
         total_cog = cls.compute_cognitive_complexity(tree)
         mi = cls.compute_maintainability_index(code, total_cc)
         debt_markers = cls.extract_debt_markers(code)
+        debt_by_scope = cls.attach_marker_scopes(debt_markers, tree)
 
         fn_reports: List[FunctionHealth] = []
         cls_reports: List[ClassHealth] = []
-        total_debt_hours = len(debt_markers) * 0.5  # 30m per TODO/FIXME
+        # Tag-weighted marker cost (TODO 0.5h, FIXME 1h, HACK 1.5h, TEMP 0.25h).
+        total_debt_hours = sum(m["weight_hours"] for m in debt_markers)
 
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -341,7 +387,8 @@ class CodeHealthAnalyzer:
             todo_count=len(debt_markers),
             functions=fn_reports,
             classes=cls_reports,
-            debt_markers=debt_markers
+            debt_markers=debt_markers,
+            debt_by_scope=debt_by_scope,
         )
 
     @classmethod
@@ -483,3 +530,34 @@ class CodeHealthAnalyzer:
 
         return "\n".join(lines).strip()
 
+
+
+def format_debt_markers_markdown(report: WorkspaceHealthReport, limit: int = 50) -> str:
+    """Renders every debt marker grouped by file and scope, sorted by weight (heaviest first)."""
+    rows: List[Tuple[float, str, Dict[str, Any]]] = []
+    for fr in report.file_reports:
+        for marker in fr.debt_markers:
+            rows.append((marker.get("weight_hours", 0.5), fr.file_path, marker))
+    rows.sort(key=lambda r: (-r[0], r[1], r[2]["line"]))
+
+    lines = [
+        "# Technical Debt Markers",
+        "",
+        f"- **Markers found:** {len(rows)}",
+        f"- **Estimated remediation:** {round(sum(r[0] for r in rows), 2)} h",
+        "",
+    ]
+    if not rows:
+        lines.append("No TODO / FIXME / HACK / XXX / TEMP markers found.")
+        return "\n".join(lines)
+
+    lines += ["| Tag | Hours | File | Line | Scope | Text |", "|---|---|---|---|---|---|"]
+    for weight, path, marker in rows[:limit]:
+        text = marker.get("text", "").replace("|", "\\|")[:80]
+        lines.append(
+            f"| {marker['tag']} | {weight} | `{path}` | {marker['line']} | "
+            f"`{marker.get('scope', '<module>')}` | {text} |"
+        )
+    if len(rows) > limit:
+        lines.append(f"\n_…{len(rows) - limit} more markers omitted (limit={limit})._")
+    return "\n".join(lines)
