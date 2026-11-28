@@ -6,7 +6,7 @@
   "architecture": {
     "64bit": {
       "url": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.2/TZeroAlgorithm.exe",
-      "hash": "54ae5c276f0a924730af14a34544c8abd1bd600483644c06b6ccf6bd57a5c76b",
+      "hash": "c915166a63862a78b1884bed0ebc5288c47decbaad5531f582a784dca497fa1a",
       "bin": [
         [
           "TZeroAlgorithm.exe",
