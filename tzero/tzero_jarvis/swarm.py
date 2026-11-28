@@ -217,9 +217,22 @@ class SwarmCoordinator:
         all_tokens = []
         all_triplets = []
 
-        # Her uzman ajan hedefe göre rapor üretir
+        # Her uzman ajan hedefe göre rapor üretir. Bir ajanın hatası tüm görevi
+        # düşürmez: hata, WARNING verdict'li bir rapora dönüştürülür.
         for agent in self.agents:
-            rep = agent.evaluate(mission_goal, context)
+            t_agent = time.time()
+            try:
+                rep = agent.evaluate(mission_goal, context)
+            except Exception as exc:  # isolate per-agent failures
+                rep = SwarmAgentReport(
+                    agent_name=agent.name,
+                    role=agent.role,
+                    verdict="WARNING",
+                    confidence=0.0,
+                    findings=[f"Ajan hata verdi: {type(exc).__name__}: {exc}"],
+                    recommendations=["Ajan girdisini ve yapılandırmasını kontrol edin."],
+                    latency_ms=(time.time() - t_agent) * 1000.0,
+                )
             agent_reports.append(rep)
             all_tokens.extend(rep.memory_tokens)
             all_triplets.extend(rep.semantic_triplets)
@@ -248,9 +261,17 @@ class SwarmCoordinator:
         verdicts = [r.verdict for r in agent_reports]
         consensus = "APPROVED" if all(v == "APPROVED" for v in verdicts) else "WARNING"
 
+        # Güven ağırlıklı skor: APPROVED ajanların confidence toplamı / toplam confidence.
+        total_conf = sum(r.confidence for r in agent_reports)
+        approved_conf = sum(r.confidence for r in agent_reports if r.verdict == "APPROVED")
+        consensus_score = round(approved_conf / total_conf, 3) if total_conf > 0 else 0.0
+        blocking_agents = [r.agent_name for r in agent_reports if r.verdict != "APPROVED"]
+
         return {
             "mission_goal": mission_goal,
             "consensus": consensus,
+            "consensus_score": consensus_score,
+            "blocking_agents": blocking_agents,
             "orchestrator": "JARVIS Prime",
             "swarm_agent_count": len(self.agents) + 1,
             "agent_reports": [r.to_dict() for r in agent_reports],

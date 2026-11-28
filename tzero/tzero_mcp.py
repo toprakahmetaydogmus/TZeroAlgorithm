@@ -3433,16 +3433,34 @@ def create_mcp_server():
     )
     def audit_code_quality(
         project_root: Annotated[str, Field(default=".", description="Root directory of the repository to audit (default: current directory).")] = ".",
-        check_type: Annotated[str, Field(default="all", description="Audit scope: 'all' for complete check, 'smells' for code complexity/smells, 'duplicity' for copy-paste blocks, 'hallucinations' for invalid imports/signatures.")] = "all",
+        check_type: Annotated[str, Field(default="all", description="Audit scope: 'all' for complete check, 'smells' for code complexity/smells, 'duplicity' for copy-paste blocks, 'hallucinations' for invalid imports/signatures, 'debt' for TODO/FIXME/HACK/XXX/TEMP markers grouped by scope with estimated remediation hours.")] = "all",
         file_path: Annotated[str, Field(default="", description="Optional path to a single file to audit.")] = ""
     ) -> str:
-        """Audits AST code smells, cyclomatic complexity, copy-paste duplicity, and hallucinations."""
+        """Audits AST code smells, cyclomatic complexity, copy-paste duplicity, hallucinations, and debt markers."""
         c_type = (check_type or "all").lower().strip()
         if c_type == "duplicity":
             return _legacy_find_code_duplicity(project_root=project_root, min_lines=6)
         elif c_type == "hallucinations":
             target = file_path or project_root
             return _legacy_verify_hallucination_guard(candidate_code=target, project_root=project_root)
+        elif c_type == "debt":
+            from tzero.tzero_debt import CodeHealthAnalyzer, WorkspaceHealthReport, format_debt_markers_markdown
+            target = file_path or project_root
+            if os.path.isfile(target):
+                fr = CodeHealthAnalyzer.analyze_file(target)
+                single = WorkspaceHealthReport(
+                    workspace_root=os.path.dirname(os.path.abspath(target)),
+                    total_files=1,
+                    total_lines_of_code=fr.lines_of_code,
+                    average_maintainability_index=fr.maintainability_index,
+                    overall_rating=fr.rating,
+                    total_debt_hours=fr.debt_hours,
+                    total_debt_cost_usd=fr.debt_cost_usd,
+                    total_todo_markers=fr.todo_count,
+                    file_reports=[fr],
+                )
+                return format_debt_markers_markdown(single)
+            return format_debt_markers_markdown(CodeHealthAnalyzer.analyze_workspace(target))
         else:
             return _legacy_audit_codebase_quality(project_root=project_root, file_path=file_path)
 
