@@ -62,5 +62,16 @@ from tzero.tzero_v3 import main
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()
+    if sys.platform == "win32" and getattr(sys, "frozen", False) and len(sys.argv) == 2 and sys.argv[1] == "--skip-startup-update":
+        sys.argv.pop()
+        main()
+        sys.exit(0)
+    if sys.platform == "win32" and getattr(sys, "frozen", False) and len(sys.argv) == 1:
+        try:
+            from tzero.desktop_updater import check_on_startup
+            if check_on_startup():
+                sys.exit(0)
+        except Exception:
+            pass  # An updater failure must not prevent normal startup.
     main()
 
