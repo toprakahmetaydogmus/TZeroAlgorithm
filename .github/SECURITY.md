@@ -44,7 +44,7 @@ If you discover a security vulnerability or credential leak vector in T-Zero:
    [https://github.com/toprakahmetaydogmus/TZeroAlgorithm/security/advisories/new](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/security/advisories/new)
 3. Alternatively, email the lead maintainer directly:
    - **Contact:** Toprak Ahmet Aydoğmuş (Lead Developer, Siber Akademi)
-   - **Email:** `siberakademi@org.tr`
+   - **Email:** `toprakahmetaydogmus0@gmail.com`
    - **Subject:** `[SECURITY] T-Zero Vulnerability Report`
 
 ### What to Include in Your Report:

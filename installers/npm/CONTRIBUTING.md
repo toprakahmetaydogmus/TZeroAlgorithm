@@ -68,4 +68,4 @@ Before opening a pull request, ensure all verification gates pass locally:
 
 - **GitHub Issues:** [Bug Reports & Feature Requests](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/issues)
 - **Hugging Face Space:** [Interactive Web Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)
-- **Maintainer:** Toprak Ahmet Aydoğmuş (`siberakademi@org.tr`)
+- **Maintainer:** Toprak Ahmet Aydoğmuş (`toprakahmetaydogmus0@gmail.com`)
