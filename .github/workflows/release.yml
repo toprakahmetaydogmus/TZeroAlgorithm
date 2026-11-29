@@ -21,12 +21,17 @@ concurrency:
         description: 'Release tag to target (e.g. v12.3.4)'
         required: false
         default: 'v12.3.4'
+      publish_existing:
+        description: 'Publish an already-built draft without rebuilding'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 jobs:
   build-exe:
+    if: github.event_name != 'workflow_dispatch' || !inputs.publish_existing
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -209,3 +214,18 @@ jobs:
           } else {
             gh release create $tag @files --title "T-Zero $tag" --generate-notes
           }
+
+  publish-existing-draft:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_existing
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify and publish prepared draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag_name }}
+        shell: bash
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          gh release view "$RELEASE_TAG" --json isDraft,assets | python -c 'import json,sys; r=json.load(sys.stdin); required={"TZeroAlgorithm.exe","TZeroAlgorithm.exe.sha256","TZeroCLI.exe","TZeroMCP.exe","TZeroCI.exe","AddMCP.exe"}; assert r["isDraft"] and required <= {a["name"] for a in r["assets"]}'
+          gh release edit "$RELEASE_TAG" --draft=false --latest
