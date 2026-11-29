@@ -114,6 +114,7 @@ def build_binary():
         build_args = [
             sys.executable, "-m", "PyInstaller",
             "--onefile",
+            "--noupx",
             "--noconsole",
             "--clean",
             "--noconfirm",
@@ -149,6 +150,7 @@ def build_binary():
         server_args = [
             sys.executable, "-m", "PyInstaller",
             "--onefile",
+            "--noupx",
             "--clean",
             "--noconfirm",
             "--name=TZeroMCP",
@@ -188,6 +190,7 @@ def build_binary():
         cli_args = [
             sys.executable, "-m", "PyInstaller",
             "--onefile",
+            "--noupx",
             "--clean",
             "--noconfirm",
             "--name=TZeroCLI",
@@ -218,6 +221,7 @@ def build_binary():
         installer_args = [
             sys.executable, "-m", "PyInstaller",
             "--onefile",
+            "--noupx",
             "--noconsole",
             "--clean",
             "--noconfirm",
@@ -241,6 +245,7 @@ def build_binary():
         ci_args = [
             sys.executable, "-m", "PyInstaller",
             "--onefile",
+            "--noupx",
             "--clean",
             "--noconfirm",
             "--name=TZeroCI",

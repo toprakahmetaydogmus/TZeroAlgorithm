@@ -47,6 +47,7 @@ def build_tzero_ci():
     args = [
         sys.executable, "-m", "PyInstaller",
         "--onefile",
+        "--noupx",
         "--clean",
         "--noconfirm",
         "--name=TZeroCI",

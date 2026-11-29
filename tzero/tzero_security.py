@@ -55,7 +55,7 @@ PLACEHOLDER_SUBSTRINGS = (
     "YOUR_API_KEY", "YOUR-API-KEY", "YOUR_SECRET", "YOUR_TOKEN",
     "YOUR-", "YOUR_", "ENTER_YOUR", "PLACEHOLDER", "CHANGEME", "INSERT_HERE",
     "000000000000", "EXAMPLE_KEY", "EXAMPLEKEY", "EXAMPLE_SECRET",
-    "MOCK_KEY_PLACEHOLDER", "MOCK", "DEMO"
+    "MOCK_KEY_PLACEHOLDER"
 )
 
 
@@ -302,7 +302,7 @@ class ZeroLeakEngine:
     def is_placeholder(cls, s: str) -> bool:
         """Determines if a candidate string is an intentional placeholder/mock."""
         up = s.upper()
-        return any(ph in up for ph in PLACEHOLDER_SUBSTRINGS)
+        return up in {"MOCK", "DEMO"} or any(ph in up for ph in PLACEHOLDER_SUBSTRINGS)
 
     @classmethod
     def is_natural_or_identifier(cls, s: str) -> bool:
@@ -387,7 +387,7 @@ class ZeroLeakEngine:
                         val = match.group(1)
                     else:
                         val = match.group(0)
-                    if cls.is_placeholder(val) or cls.is_placeholder(match.group(0)):
+                    if cls.is_placeholder(val):
                         continue
 
                     ent = calculate_shannon_entropy(val)

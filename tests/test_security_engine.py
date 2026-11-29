@@ -99,6 +99,19 @@ class TestZeroLeakSecurityEngine(unittest.TestCase):
         findings = ZeroLeakEngine.scan_text(sample)
         self.assertEqual(len(findings), 0, "Placeholder keys must not trigger false positives")
 
+    def test_provider_token_with_demo_or_mock_is_not_a_placeholder(self):
+        for word in ("demo", "mock"):
+            token = "sk-" + "aB3x" * 6 + word + "9Zq2" * 4
+            source = f'api_key = "{token}"'
+            self.assertTrue(ZeroLeakEngine.scan_text(source))
+            self.assertNotIn(token, ZeroLeakEngine.sanitize_text(source))
+
+    def test_placeholder_in_variable_name_does_not_hide_real_value(self):
+        token = "sk-" + "aB3x" * 10
+        source = f'demo_api_key = "{token}"'
+        self.assertTrue(ZeroLeakEngine.scan_text(source))
+        self.assertNotIn(token, ZeroLeakEngine.sanitize_text(source))
+
     def test_shannon_entropy_anomaly_detection(self):
         # A 48-character completely random high-entropy token without any standard provider prefix
         sample = 'custom_secret = "q7X9mLz2vBw4kP8jR5tY1nEaBcDeFgHiJkLmNoPqRsTuVw"'
