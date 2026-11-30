@@ -12,6 +12,10 @@ The review found intentional anti-reverse-engineering behavior that plausibly tr
 
 The review did **not** find evidence in the inspected source of automatic credential harvesting, browser-data collection, a hard-coded command-and-control endpoint, a persistence implant, or default credential exfiltration. There is an optional canary feature that can send limited host/process metadata to a user-configured endpoint. This capability is described below because it is relevant to a malware classification.
 
+### Maintainer-stated intended use
+
+The maintainer clarified that Anti-REA is intended to protect software they create (or are authorized to protect) from unauthorized copying, cracking, and reverse engineering. The Armor feature is meant to be deliberately invoked on code the user chooses to protect. This intended purpose is relevant context for review, but it does not change the observed technical behavior or establish that the unavailable npm artifact was safe.
+
 The npm registry currently returns 404 for the `12.3.0` version metadata and tarball. A matching GitHub release archive was available and was inspected, but this does not prove that the bytes previously served by npm were identical. Therefore this review supports a request for manual review; it cannot establish that the original npm artifact was harmless or prove an absolute absence of malware.
 
 ## Scope and method
