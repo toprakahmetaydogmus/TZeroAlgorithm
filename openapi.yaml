@@ -1,0 +1,274 @@
+openapi: 3.1.0
+info:
+  title: T-Zero Gradio API
+  version: 12.3.3
+  description: |
+    OpenAPI description of the named endpoints exposed by the public T-Zero
+    Gradio Space. Gradio calls are asynchronous: POST an endpoint to receive
+    an event_id, then GET the corresponding event stream for its result.
+
+    The live Space receives submitted source code. Do not send confidential
+    code, credentials, or other sensitive data to this public service.
+    The Space UI reported version 12.3.3 when this spec was prepared, while
+    the repository main branch reports 12.3.4; verify the deployed version
+    and endpoint schemas before relying on this contract.
+servers:
+  - url: https://toprakke4-tzero-token-reducer.hf.space
+    description: Public Hugging Face Space
+paths:
+  /gradio_api/call/process_code_compression:
+    post:
+      operationId: submitCodeCompression
+      summary: Compress source code
+      description: Submit source code and compression options for processing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - data
+              properties:
+                data:
+                  type: array
+                  description: Values in endpoint input order.
+                  minItems: 5
+                  maxItems: 5
+                  prefixItems:
+                    - type: string
+                      description: Source code to analyze.
+                    - type: string
+                      description: Compression tier.
+                    - type: boolean
+                      description: Whether to strip docstrings.
+                    - type: boolean
+                      description: Whether to mask detected secrets.
+                    - type: string
+                      description: Model name.
+      responses:
+        "200":
+          description: Job accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueuedEvent"
+  /gradio_api/call/run_hallucination_guard_controller:
+    post:
+      operationId: submitHallucinationGuard
+      summary: Check a proposed code change
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SingleCodeInput"
+      responses:
+        "200":
+          description: Job accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueuedEvent"
+  /gradio_api/call/run_impact_analysis_controller:
+    post:
+      operationId: submitImpactAnalysis
+      summary: Analyze code impact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - data
+              properties:
+                data:
+                  type: array
+                  minItems: 1
+                  maxItems: 1
+                  prefixItems:
+                    - type: string
+                      description: Symbol or code to analyze.
+      responses:
+        "200":
+          description: Job accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueuedEvent"
+  /gradio_api/call/run_auto_vault_controller:
+    post:
+      operationId: submitAutoVault
+      summary: Run the Auto Vault controller
+      description: |
+        Submit source code to the Auto Vault controller. Do not include
+        real credentials or other sensitive values.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SingleCodeInput"
+      responses:
+        "200":
+          description: Job accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueuedEvent"
+  /gradio_api/call/run_code_healer_controller:
+    post:
+      operationId: submitCodeHealer
+      summary: Run the Code Healer controller
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SingleCodeInput"
+      responses:
+        "200":
+          description: Job accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueuedEvent"
+  /gradio_api/call/calculate_roi_controller:
+    post:
+      operationId: submitRoiCalculation
+      summary: Calculate estimated return on investment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - data
+              properties:
+                data:
+                  type: array
+                  description: Values in endpoint input order.
+                  minItems: 5
+                  maxItems: 5
+                  prefixItems:
+                    - type: number
+                      description: Team size.
+                    - type: number
+                      description: Prompts per day.
+                    - type: number
+                      description: Average prompt size.
+                    - type: number
+                      description: Estimated savings percentage.
+                    - type: string
+                      description: Model name.
+      responses:
+        "200":
+          description: Job accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueuedEvent"
+  /gradio_api/call/generate_mcp_config_controller:
+    post:
+      operationId: submitMcpConfigGeneration
+      summary: Generate an MCP client configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - data
+              properties:
+                data:
+                  type: array
+                  minItems: 1
+                  maxItems: 1
+                  prefixItems:
+                    - type: string
+                      description: MCP client name.
+      responses:
+        "200":
+          description: Job accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueuedEvent"
+  /gradio_api/call/_run_anti_rea_audit_controller:
+    post:
+      operationId: submitAntiReaAudit
+      summary: Run the Anti-REA audit controller
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SingleCodeInput"
+      responses:
+        "200":
+          description: Job accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueuedEvent"
+  /gradio_api/call/{api_name}/{event_id}:
+    get:
+      operationId: getGradioEventResult
+      summary: Stream the result of a submitted job
+      description: |
+        Returns a Server-Sent Events stream. A successful result is sent as
+        an event named complete; its data field is a JSON array of endpoint
+        outputs. The array length varies by endpoint.
+      parameters:
+        - name: api_name
+          in: path
+          required: true
+          description: Name of the endpoint used to submit the job.
+          schema:
+            type: string
+            enum:
+              - process_code_compression
+              - run_hallucination_guard_controller
+              - run_impact_analysis_controller
+              - run_auto_vault_controller
+              - run_code_healer_controller
+              - calculate_roi_controller
+              - generate_mcp_config_controller
+              - _run_anti_rea_audit_controller
+        - name: event_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Server-Sent Events stream containing job output.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+components:
+  schemas:
+    SingleCodeInput:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          minItems: 1
+          maxItems: 1
+          prefixItems:
+            - type: string
+              description: Source code or text to process.
+    QueuedEvent:
+      type: object
+      required:
+        - event_id
+      properties:
+        event_id:
+          type: string
+          description: Identifier used to retrieve the result stream.
