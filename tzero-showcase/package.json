@@ -9,13 +9,13 @@
   },
   "private": true,
   "dependencies": {
-    "@remotion/cli": "4.0.537",
-    "@remotion/shapes": "^4.0.537",
-    "@remotion/zod-types": "4.0.537",
+    "@remotion/cli": "4.0.547",
+    "@remotion/shapes": "4.0.547",
+    "@remotion/zod-types": "4.0.547",
     "lucide-react": "^1.61.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "remotion": "4.0.537",
+    "remotion": "4.0.547",
     "zod": "^4.6.6"
   },
   "devDependencies": {
