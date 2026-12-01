@@ -104,23 +104,6 @@ class TestSecurityAndAntiREAHardening(unittest.TestCase):
             self.assertEqual((p / ".env").read_text(encoding="utf-8"), env_txt)
             self.assertTrue(ZeroLeakEngine.check_env_git_status(str(p / ".env"), str(p / ".gitignore"))["ignored"])
 
-    def test_07_armor_directory_separate_output_preserves_originals(self):
-        from tzero.tzero_armor import protect_path_with_armor
-
-        with tempfile.TemporaryDirectory() as tmp:
-            src_dir = Path(tmp) / "src"
-            out_dir = Path(tmp) / "out"
-            src_dir.mkdir()
-            orig_code = "def mul2(x):\n    return x * 2\n"
-            f_ok = src_dir / "mod.py"
-            f_ok.write_text(orig_code, encoding="utf-8")
-
-            res = protect_path_with_armor(str(src_dir), output_path=str(out_dir), vm_container=False, anti_vm=False, rdtsc_guard=False)
-            self.assertTrue(res["success"])
-            self.assertEqual(res["files_failed"], 0)
-            self.assertEqual(f_ok.read_text(encoding="utf-8"), orig_code, "Originals must remain unmodified when out_dir is separate")
-            self.assertTrue((out_dir / "mod.py").is_file())
-
     def test_08_mcp_scan_inspects_full_raw_bodies_including_beyond_15k(self):
         from tzero.tzero_mcp import create_mcp_server
 
@@ -218,37 +201,6 @@ class TestSecurityAndAntiREAHardening(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
 
-    def test_anti_rea_future_annotations_utf8_integrity_and_cli_missing(self):
-        from tzero.anti_rea.engine import AntiREAEngine
-        from tzero.anti_rea.string_vault import StringVault
-        from tzero.anti_rea.auditor import AIResistanceAuditor
-
-        # 1. StringVault preserves Turkish UTF-8 strings faithfully
-        src_utf8 = 'def selam():\n    return "Türkçe Şığüöç"\n'
-        vaulted = StringVault.vault_source_code(src_utf8)
-        ns = {}
-        exec(vaulted, ns)
-        self.assertEqual(ns["selam"](), "Türkçe Şığüöç")
-
-        # 2. from __future__ import annotations stays valid & compiles under protect_python_source
-        src_future = 'from __future__ import annotations\n\ndef f(x: int) -> int:\n    return x + 1\n'
-        protected = AntiREAEngine.protect_python_source(
-            src_future, flatten=False, anti_vm=False, rdtsc_guard=False, anti_debugger=False, timing_guard=False, anti_agent_guard=False, vm_container=False
-        )
-        compile(protected, "<test>", "exec")
-
-        # 3. Turkish-only comments must NOT earn homoglyph 10/100 score
-        audit_tr = AIResistanceAuditor.audit_python_source("# Merhaba Türkçe yorum\nx = 1\n")
-        self.assertEqual(audit_tr["score"], 0)
-        self.assertEqual(audit_tr["score_kind"], "static_textual_indicator")
-
-        # 4. Windows/Python CLI exits non-zero on missing audit-rea target
-        missing = REPO_ROOT / "nonexistent_target_xyz_123.py"
-        cli_res = subprocess.run(
-            [sys.executable, "-m", "tzero.tzero_v3", "audit-rea", str(missing)],
-            capture_output=True, text=True, cwd=str(REPO_ROOT), timeout=10,
-        )
-        self.assertNotEqual(cli_res.returncode, 0)
 
 
 if __name__ == "__main__":

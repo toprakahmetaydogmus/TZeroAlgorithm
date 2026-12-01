@@ -847,28 +847,17 @@ class WorkspaceOrchestrator:
         prof = profile or self.profile_workspace()
         return WorkspaceGovernanceSynthesizer.synthesize_all(prof)
 
-    def apply_governance_rules(self, rules: Optional[Dict[str, str]] = None, overwrite: bool = True) -> List[str]:
-        """
-        Üretilen .md ve konfigürasyon kurallarını diske yazar.
-        Mevcut dosyalar güvenli bir şekilde güncellenir.
-        """
+    def apply_governance_rules(self, rules: Optional[Dict[str, str]] = None) -> List[str]:
+        """Write generated governance files only when their paths are unoccupied."""
+        from tzero.tzero_sync import create_workspace_file
+
         if rules is None:
             rules = self.synthesize_rules()
-
-        written_files: List[str] = []
-        for rel_path, content in rules.items():
-            abs_path = os.path.join(self.workspace_root, rel_path)
-            os.makedirs(os.path.dirname(abs_path), exist_ok=True)
-
-            # Mevcut dosya varsa ve overwrite false ise atla
-            if os.path.isfile(abs_path) and not overwrite:
-                continue
-
-            with open(abs_path, "w", encoding="utf-8") as fp:
-                fp.write(content)
-            written_files.append(rel_path.replace("\\", "/"))
-
-        return written_files
+        return [
+            path.replace("\\", "/")
+            for path, content in rules.items()
+            if create_workspace_file(self.workspace_root, path, content)
+        ]
 
     def run_swarm_audit(self, profile: Optional[WorkspaceProfile] = None) -> Dict[str, Any]:
         """
@@ -922,7 +911,7 @@ class WorkspaceOrchestrator:
         rules = self.synthesize_rules(profile)
         applied_files: List[str] = []
         if auto_apply_rules:
-            applied_files = self.apply_governance_rules(rules, overwrite=True)
+            applied_files = self.apply_governance_rules(rules)
 
         # 2. PBFT Sürü Denetimi
         swarm_result: Optional[Dict[str, Any]] = None

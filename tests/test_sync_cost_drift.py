@@ -38,7 +38,10 @@ def format_currency(val: float) -> str:
         self.assertTrue(any("PaymentProcessor" in c for c in symbols["classes"]))
         self.assertTrue(any("format_currency" in f for f in symbols["functions"]))
 
-        res = WorkspaceSyncManager.sync(self.test_dir)
+        preview = WorkspaceSyncManager.sync(self.test_dir)
+        self.assertEqual(preview.synced_files, [])
+        self.assertFalse(os.path.exists(os.path.join(self.test_dir, ".cursorrules")))
+        res = WorkspaceSyncManager.sync(self.test_dir, apply=True)
         self.assertTrue(res.success)
         self.assertIn(".cursorrules", res.synced_files)
         self.assertIn("CLAUDE.md", res.synced_files)
@@ -53,6 +56,17 @@ def format_currency(val: float) -> str:
         with open(os.path.join(self.test_dir, "CLAUDE.md"), "r", encoding="utf-8") as f:
             claude_content = f.read()
             self.assertIn("PaymentProcessor", claude_content)
+
+    def test_sync_never_overwrites_existing_rules_or_installs_hooks(self):
+        path = os.path.join(self.test_dir, "CLAUDE.md")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("user instructions")
+        os.makedirs(os.path.join(self.test_dir, ".git", "hooks"))
+        result = WorkspaceSyncManager.sync(self.test_dir, apply=True)
+        self.assertFalse(result.success)
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "user instructions")
+        self.assertFalse(os.path.exists(os.path.join(self.test_dir, ".git", "hooks", "pre-commit")))
 
     def test_cost_calculator(self):
         rep = TokenCostCalculator.calculate_cost(self.test_dir)

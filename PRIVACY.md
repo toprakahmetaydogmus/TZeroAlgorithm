@@ -13,7 +13,7 @@ receive those results according to the client's settings and privacy policy.
 | Public project metrics and version lookups | May query GitHub, npm, or PyPI when displaying community counters, running `tzero share`, or loading live badges. |
 | Package installation, tokenizer data, hosted demos | Package managers, the tokenizer's first uncached fetch, and hosted demos can contact their respective services. Runtime dependency checks print a manual command if packages are missing and do not install automatically unless requested. |
 
-All Pollinations integration (`FreePollinationsProvider` / `https://text.pollinations.ai/`) and all automatic cloud fallbacks have been completely removed from the codebase (`jarvis_zero_key_query`, `ContextExportManager.generate_architecture_blueprint`, `PROVIDERS`, and the desktop GUI generator). For sensitive workspaces, use local AST generation and leave AI-assisted generation disabled.
+Current Jarvis, architecture and desktop generation paths no longer fall back to Pollinations. For sensitive workspaces, use local AST generation and leave AI-assisted generation disabled.
 
 ## Local state changes
 
@@ -25,13 +25,12 @@ The explicit `python -m tzero.tzero_deps --add-to-path` command appends the
 installed T-Zero launcher directory to the requesting user's PATH through the
 Windows user registry or their Bash or Zsh startup file.
 
-The repository includes optional protection tooling for generated applications
-with anti-debugging, encrypted bytecode execution, and a webhook alert option.
-The webhook is disabled by default. When enabled for a generated application, it
-can send detection events and host or process metadata to the configured URL.
-
 ## npm 12.3.0 advisory
 
 [GHSA-pm3r-rxg9-cj5j](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j) covers
 `tzero-mcp@12.3.0` on npm and lists no patched version. Follow GitHub's advisory
 if you installed or ran that package.
+
+In the v12.3.0 tagged npm source, the Jarvis router automatically sent prompts and system instructions to Pollinations when Ollama was unavailable, including a fallback that placed content in a URL. This behavior was removed in later versions. See [SECURITY-REVIEW.md](SECURITY-REVIEW.md). The desktop automatic updater is disabled pending independent signature verification.
+
+Local usage statistics can be stored in a SQLite database. The standard distribution no longer includes the Armor modules or their webhook generator. Workspace rule sync is read-only by default. The CLI can explicitly create missing editor rule files, while existing files and Git hooks are left intact. New credential backups use AES-GCM. Authenticated TZB2 backups remain readable.

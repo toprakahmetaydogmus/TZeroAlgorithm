@@ -103,7 +103,7 @@ class TestTZeroTerminalCockpit(unittest.TestCase):
 
     def test_menu_wrap_around_and_navigation(self):
         menu_len = len(TZeroTerminalCockpit.MENU_OPTIONS)
-        self.assertEqual(menu_len, 14)
+        self.assertEqual(menu_len, 13)
         # Wrap up from top to bottom
         top_idx = 0
         wrap_up = (top_idx - 1) % menu_len

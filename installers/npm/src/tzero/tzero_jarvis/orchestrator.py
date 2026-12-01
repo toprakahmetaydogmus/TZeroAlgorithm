@@ -238,7 +238,7 @@ class JarvisOrchestrator:
         rules = self.workspace_orchestrator.synthesize_rules(profile)
         applied = []
         if auto_apply:
-            applied = self.workspace_orchestrator.apply_governance_rules(rules, overwrite=True)
+            applied = self.workspace_orchestrator.apply_governance_rules(rules)
         return {
             "project_name": profile.project_name,
             "generated_rules": list(rules.keys()),

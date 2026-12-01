@@ -14,7 +14,7 @@ class TestPackagingAndVersionSync(unittest.TestCase):
     def test_tzero_sources_are_grouped_under_the_package(self):
         data = tomllib.loads((ROOT_DIR / "pyproject.toml").read_text(encoding="utf-8"))
         packages = set(data["tool"]["setuptools"]["packages"])
-        self.assertEqual(packages, {"tzero", "tzero.tzero_fixer", "tzero.tzero_jarvis", "tzero.anti_rea"})
+        self.assertEqual(packages, {"tzero", "tzero.tzero_fixer", "tzero.tzero_jarvis"})
         root_modules = {
             path.name
             for path in ROOT_DIR.glob("tzero_*.py")
@@ -38,7 +38,7 @@ class TestPackagingAndVersionSync(unittest.TestCase):
     def test_all_release_manifests_share_canonical_version(self):
         pyproject = tomllib.loads((ROOT_DIR / "pyproject.toml").read_text(encoding="utf-8"))
         canonical = pyproject["project"]["version"]
-        self.assertEqual(canonical, "12.3.4")
+        self.assertEqual(canonical, "12.3.5")
 
         server = json.loads((ROOT_DIR / "server.json").read_text(encoding="utf-8"))
         self.assertEqual(server["version"], canonical)
@@ -63,7 +63,7 @@ class TestPackagingAndVersionSync(unittest.TestCase):
             m = re.search(r'version\s+"([^"]+)"', rb_text)
             self.assertIsNotNone(m, f"Version missing in {rb_path}")
             self.assertEqual(m.group(1), canonical, f"Version mismatch in {rb_path}")
-            self.assertIn(f"v{canonical}.tar.gz", rb_text)
+            self.assertIn(f"/releases/download/v{canonical}/tzero_mcp-{canonical}.tar.gz", rb_text)
 
         scoop_pkg = json.loads((ROOT_DIR / "installers" / "scoop" / "tzero.json").read_text(encoding="utf-8"))
         self.assertEqual(scoop_pkg["version"], canonical)

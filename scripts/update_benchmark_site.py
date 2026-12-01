@@ -111,7 +111,7 @@ def build_downloads_grid(version: str, existing_html: str) -> str:
       <a href="https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/latest" target="_blank" rel="noopener noreferrer" class="rel-banner-link" id="live-release-link">
         View Release on GitHub →
       </a>
-      <div class="rel-banner-body" id="live-release-body">Production Sovereign Release: AST pruning, 180-Tier Anti-REA binary armor, Zero-Leak OS security, multi-agent context optimization, and verified standalone executables.</div>
+      <div class="rel-banner-body" id="live-release-body">Security maintenance release with local AST pruning, safer workspace rule generation and updated credential backups.</div>
     </div>
 
     <div class="downloads-grid animate-on-scroll">

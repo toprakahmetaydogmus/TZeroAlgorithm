@@ -17,7 +17,6 @@ concurrency:
       - 'tzero/tzero_features.py'
       - 'tzero/tzero_security.py'
       - 'tzero/tzero_pc_fixer.py'
-      - 'tzero/anti_rea/**'
       - '.github/workflows/publish-huggingface.yml'
   release:
     types: [published]
@@ -64,12 +63,6 @@ jobs:
           tzero_dst.mkdir(parents=True, exist_ok=True)
           for fname in ('__init__.py', 'tzero_features.py', 'tzero_security.py', 'tzero_pc_fixer.py'):
               shutil.copy2(pathlib.Path('tzero') / fname, tzero_dst / fname)
-          shutil.copytree(
-              pathlib.Path('tzero') / 'anti_rea',
-              tzero_dst / 'anti_rea',
-              ignore=shutil.ignore_patterns('__pycache__', '*.pyc', '.DS_Store'),
-          )
-
           api = HfApi(token=token)
           api.upload_folder(
               folder_path=str(stage),

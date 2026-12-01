@@ -2,6 +2,7 @@
 # Dependencies specification matching pyproject.toml
 requests>=2.32.0
 keyring>=23.13.1
+cryptography>=44
 darkdetect>=0.8.0
 pygments>=2.14.0
 Pillow>=13.0.0
