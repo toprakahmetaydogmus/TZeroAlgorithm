@@ -33,7 +33,7 @@ import ast
 import inspect
 import logging
 
-SERVER_VERSION = "12.3.5"
+SERVER_VERSION = "12.3.6"
 
 # Version checks must not initialize the MCP SDK or dependency bootstrap. Besides
 # being needlessly expensive, that path may wait on package discovery/network
@@ -1156,7 +1156,7 @@ def create_mcp_server():
         name="export_agent_rules",
         title="Export Cursor and Cline Agent Rule Configurations",
         description=(
-            "Generates and writes standardized AI agent rule specifications into workspace root, distinguishing from 'query_architecture_boundaries' and 'install_git_security_guard' by writing editor-ready governance files (.cursorrules, AGENT.md, .clinerules) rather than querying rules in memory or installing git hooks.\n"
+            "Generates and writes standardized AI agent rule specifications into workspace root, distinguishing from 'query_architecture_boundaries' by writing editor-ready governance files (.cursorrules, AGENT.md, .clinerules).\n"
             "\n"
             "Parameters:\n"
             "- `project_root` (str, optional, default='.'): Target workspace directory where agent rule files will be created.\n"
@@ -1171,7 +1171,7 @@ def create_mcp_server():
             "\n"
             "Usage Guidelines:\n"
             "- When to use: Run when setting up a repository for AI pair-programming with Cursor, Claude Code, Cline, Windsurf, or GitHub Copilot.\n"
-            "- When NOT to use: Do not use to view architectural boundaries without writing files to disk (use 'query_architecture_boundaries' instead); do not use for git pre-commit hook security (use 'install_git_security_guard' instead).\n"
+            "- When NOT to use: Do not use to view architectural boundaries without writing files to disk (use 'query_architecture_boundaries' instead).\n"
             "\n"
             "Returns: Confirmation Markdown message listing all generated rule file paths and active directives."
         ),
@@ -1357,7 +1357,7 @@ def create_mcp_server():
             "\n"
             "Usage Guidelines:\n"
             "- When to use: Verify that proposed code edits, diffs, or commits contain zero leaked API keys (cloud provider keys, AWS secrets, GitHub tokens, Stripe keys, SSH keys).\n"
-            "- When NOT to use: Do not use for detecting hallucinated methods or imports (use 'verify_hallucination_guard' instead); do not use for git pre-commit hook installation (use 'install_git_security_guard' instead).\n"
+            "- When NOT to use: Do not use for detecting hallucinated methods or imports (use 'verify_hallucination_guard' instead).\n"
             "\n"
             "Returns: Markdown report with Zero-Leak certification badge, list of detected secrets with line numbers and masked previews, and remediation guidance."
         ),
@@ -2761,50 +2761,6 @@ def create_mcp_server():
         )
 
     # -------------------------------------------------------------------------
-    # TOOL 42: install_git_security_guard
-    # -------------------------------------------------------------------------
-    @_maybe_tool(
-        name="install_git_security_guard",
-        title="Install Automated Git Pre-Commit Security Guard",
-        description=(
-            "Installs the automated T-Zero Git Pre-Commit Security Guard hook in the local repository, distinguishing from 'verify_zero_leak_security' and 'export_agent_rules' by installing executable git hooks into '.git/hooks' rather than running one-time scans or writing editor rules.\n"
-            "\n"
-            "Parameters:\n"
-            "- `repo_dir` (str, optional, default='.'): Target git repository root directory where the pre-commit hook will be installed.\n"
-            "\n"
-            "Behavior:\n"
-            "- File-Creation: Writes executable pre-commit script to '.git/hooks/pre-commit' in the target repository.\n"
-            "- Idempotent: Safely installs or updates the hook without breaking existing git hook chains.\n"
-            "- 100% Offline: Generates hook locally from embedded template; operates strictly offline.\n"
-            "- Auth & Rate Limits: Zero credentials or accounts required; completes in <20ms.\n"
-            "- Error Handling: Returns descriptive error notice if target directory is not a git repository.\n"
-            "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Protect repositories from accidental credential leaks by automatically scanning all staged commits for API keys and secrets.\n"
-            "- When NOT to use: Do not use for running a one-time manual security scan (use 'verify_zero_leak_security' instead); do not use for configuring IDE agent rules (use 'export_agent_rules' instead).\n"
-            "\n"
-            "Returns: Confirmation Markdown message indicating successful installation of the pre-commit hook and active protection patterns."
-        ),
-        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
-    )
-    def _legacy_install_git_security_guard(
-        repo_dir: Annotated[str, Field(default=".", description="Target git repository root directory where the pre-commit hook will be installed (default: '.').")] = "."
-    ) -> str:
-        """Installs the pre-commit zero-leak and token optimization guard."""
-        from tzero.tzero_guard import GitSecurityGuard
-        res = GitSecurityGuard.install_hook(repo_dir)
-        if res.get("success"):
-            return (
-                f"### 🛡️ T-Zero Pre-Commit Guard Installed Successfully\n"
-                f"- **Hook Path:** `{res.get('hook_path')}`\n"
-                f"- **Status:** Active\n"
-                f"- **Features:** Zero-Leak Credential Blocker, Token Bloat Warning, Staged Diff Analysis\n"
-                f"Future `git commit` actions in this repository will now be automatically protected!"
-            )
-        else:
-            return f"❌ **Failed to install pre-commit guard:** {res.get('message')}"
-
-    # -------------------------------------------------------------------------
     # TOOL 43: suggest_reusable_helpers
     # -------------------------------------------------------------------------
     @_maybe_tool(
@@ -2940,8 +2896,6 @@ def create_mcp_server():
     generate_zero_waste_prompt_context = _legacy_generate_zero_waste_prompt_context
     _LEGACY_DISPATCH['compress_stream_tokens'] = _legacy_compress_stream_tokens
     compress_stream_tokens = _legacy_compress_stream_tokens
-    _LEGACY_DISPATCH['install_git_security_guard'] = _legacy_install_git_security_guard
-    install_git_security_guard = _legacy_install_git_security_guard
 
     # =========================================================================
     # T-ZERO TDQS 5/5 CERTIFIED CANONICAL TOOL SUITE (14 FOCUSED TOOLS)
@@ -3387,7 +3341,7 @@ def create_mcp_server():
             "\n"
             "Usage Guidelines:\n"
             "- When to use: Run before submitting PRs, merging branches, or refactoring code to detect complex methods, missing docstrings, duplicate code blocks, or invalid hallucinated imports.\n"
-            "- When NOT to use: Do not use for detecting hardcoded secrets or installing git pre-commit security hooks (use 'verify_security_guard' instead); do not use for mapping whole-repository module dependencies (use 'analyze_code_dependencies' instead).\n"
+            "- When NOT to use: Do not use for detecting hardcoded secrets (use 'verify_security_guard' instead); do not use for mapping whole-repository module dependencies (use 'analyze_code_dependencies' instead).\n"
             "\n"
             "Returns: Comprehensive diagnostic report with severity ratings (T-001 to T-004), exact file line references, and remediation guidance.\n"
         ),
@@ -3431,43 +3385,29 @@ def create_mcp_server():
     # -------------------------------------------------------------------------
     @_canon_tool(
         name="verify_security_guard",
-        title="Verify Zero Leak Shannon Entropy Secrets Guard",
+        title="Scan for exposed credentials",
         description=(
-            "Scans workspace files and code buffers for hardcoded secrets and API keys, or installs the automated git pre-commit zero-leak guard, distinguishing from 'audit_code_quality' and 'enforce_architecture_rules' by identifying high-entropy credentials and git hooks rather than checking code complexity or enforcing layer rules.\n"
-            "\n"
+            "Scans a workspace or supplied text for possible credential exposure, unlike audit_code_quality, which checks code structure.\n"
             "Parameters:\n"
-            "- `action`: Security action: 'scan' inspects workspace files or in-memory text for confidential credentials; 'install_pre_commit' installs the automated git pre-commit security hook into .git/hooks/pre-commit.\n"
-            "- `project_root`: Root directory of the repository to scan or install the pre-commit hook into.\n"
-            "- `content`: Optional raw in-memory code string or configuration text to scan for secrets directly without touching disk files.\n"
-            "\n"
-            "Behavior:\n"
-            "- Mutability: Strictly read-only when action is 'scan'; writes executable hook file .git/hooks/pre-commit when action is 'install_pre_commit'.\n"
-            "- Idempotency: Scans are strictly idempotent; hook installation is idempotent and will not overwrite custom existing hooks without backup.\n"
-            "- Privacy & Network: 100% offline local regex and Shannon entropy calculation; zero secret tokens are ever transmitted over the network.\n"
-            "- Performance & Resources: Scans 1,000 files in <100ms using <30MB RAM; hook execution completes in <50ms.\n"
-            "- Auth: Zero authentication or cloud credentials required.\n"
-            "- Return Structure: Emits security audit report showing 100% Zero-Leak pass status or lists detected secret leaks with file names, line numbers, and redacted tokens.\n"
-            "- Error Handling: Gracefully reports if directory is not a git repository when attempting pre-commit installation.\n"
-            "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Ensure zero confidential credentials (OpenAI, Anthropic, Gemini, GitHub tokens, AWS keys, private certificates) are committed to git or exposed in LLM prompt contexts.\n"
-            "- When NOT to use: Do not use for checking code quality, cyclomatic complexity, or duplicate code (use 'audit_code_quality' instead); do not use for enforcing architectural layer boundaries (use 'enforce_architecture_rules' instead).\n"
-            "\n"
-            "Returns: Security audit report showing 100% Zero-Leak certification or list of detected secret leaks with line numbers, or hook installation confirmation.\n"
+            "- `action`: Supported action is 'scan'.\n"
+            "- `project_root`: Directory to scan.\n"
+            "- `content`: Optional text to scan instead of workspace files.\n"
+            "Behavior: Local read-only pattern and entropy checks. Requires no credentials or network requests.\n"
+            "When to use: Check source or configuration for accidentally exposed credentials.\n"
+            "When NOT to use: Use audit_code_quality for code quality checks instead. Manage Git hooks through the local CLI.\n"
+            "Returns: An audit report with locations and redacted findings."
         ),
-        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
+        annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False),
     )
     def verify_security_guard(
-        action: Annotated[str, Field(default="scan", description="Security action: 'scan' to inspect files or content for secret leaks, 'install_pre_commit' to install the automated git zero-leak hook.")] = "scan",
-        project_root: Annotated[str, Field(default=".", description="Target repository root to scan or install hook into (default: current directory).")] = ".",
-        content: Annotated[str, Field(default="", description="Optional raw text string to scan for secrets in memory without scanning disk files.")] = ""
+        action: Annotated[str, Field(default="scan", description="Supported action: scan.")] = "scan",
+        project_root: Annotated[str, Field(default=".", description="Target directory to scan.")] = ".",
+        content: Annotated[str, Field(default="", description="Optional text to scan instead of workspace files.")] = "",
     ) -> str:
-        """Scans for credential and secret leaks or installs automated git pre-commit zero-leak guard."""
-        act = (action or "scan").lower().strip()
-        if act in ("install", "install_pre_commit", "hook"):
-            return _legacy_install_git_security_guard(repo_dir=project_root)
-        else:
-            return _legacy_verify_zero_leak_security(project_root=project_root, target_file="", code_snippet=content)
+        """Scan for possible credential exposures."""
+        if (action or "scan").lower().strip() != "scan":
+            return "Unsupported security action. MCP supports scanning only. Manage Git hooks using the local CLI."
+        return _legacy_verify_zero_leak_security(project_root=project_root, target_file="", code_snippet=content)
 
     # -------------------------------------------------------------------------
     # CANONICAL TOOL 11: estimate_token_cost
@@ -4373,7 +4313,7 @@ def create_mcp_server():
             "- `options` (optional, default=''): Optional JSON string specifying extra configuration parameters (e.g. {\"reduction_mode\": \"ultra\", \"max_tokens\": 32000, \"depth\": 4}).\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: Depends on action and options. Security may install hooks; rules, memory, sync, healing, merge, and generated tests can modify files.\n"
+            "- Mutability: Depends on action and options. Security and workspace rule sync are read-only; rule export, memory, healing, merge, and generated tests can modify files.\n"
             "- Idempotency: Not guaranteed for state-changing operations.\n"
             "- Privacy & Network: Most analysis is local, but blueprint with use_ai can contact a configured provider and transmit context.\n"
             "- Performance & Resources: Runtime and memory depend on workspace size and selected operation.\n"
@@ -4542,13 +4482,13 @@ def create_mcp_server():
         elif act in ("drift", "drift_analysis", "instruction_drift", "attention_drift"):
             return analyze_instruction_drift(workspace_dir=target if os.path.isdir(target) else ".")
 
-        elif act in ("ci", "local_ci", "local-ci", "run_local_ci"):
+        elif act in ("ci", "local_ci", "local-ci", "run_local_ci", "execute_local_ci"):
+            if "install_hook" in opts or "uninstall_hook" in opts:
+                return "MCP cannot manage Git hooks. Use the local CLI to install or remove them."
             return run_local_ci(
                 quick=bool(opts.get("quick", False)),
                 auto_fix=bool(opts.get("auto_fix", False)),
-                install_hook=bool(opts.get("install_hook", False)),
-                uninstall_hook=bool(opts.get("uninstall_hook", False)),
-                project_root=target if os.path.isdir(target) else "."
+                project_root=target if os.path.isdir(target) else ".",
             )
 
         elif act in ("merge_heal", "semantic_merge", "merge", "conflict_heal"):
@@ -4766,16 +4706,9 @@ def create_mcp_server():
             f"See the tool list for available actions."
         )
 
-    def run_local_ci(quick: bool = False, auto_fix: bool = False, install_hook: bool = False, uninstall_hook: bool = False, project_root: str = ".") -> str:
-        """Executes T-Zero Local CI suite locally on the developer machine."""
+    def run_local_ci(quick: bool = False, auto_fix: bool = False, project_root: str = ".") -> str:
+        """Execute the T-Zero Local CI suite."""
         from tzero.tzero_ci import LocalCIRunner
-        if install_hook:
-            ok, msg = LocalCIRunner.install_git_pre_push_hook(project_root)
-            return f"### T-Zero Pre-Push Git Hook Installation\n- Status: {'SUCCESS' if ok else 'FAILED'}\n- Message: {msg}\n"
-        if uninstall_hook:
-            ok, msg = LocalCIRunner.uninstall_git_pre_push_hook(project_root)
-            return f"### T-Zero Pre-Push Git Hook Removal\n- Status: {'SUCCESS' if ok else 'FAILED'}\n- Message: {msg}\n"
-
         runner = LocalCIRunner(repo_dir=project_root, quick=quick, auto_fix=auto_fix)
         report = runner.run()
         return (

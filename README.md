@@ -89,10 +89,10 @@ tzero share
 
 # Option D: Standalone Windows 64-Bit Executable Suite (Zero Dependencies):
 # Download all-in-one suite (.ZIP) with GUI, CLI, MCP Server & 1-Click Configurator:
-# https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.5/TZero-v12.3.5-Windows-x64.zip
+# https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.6/TZero-v12.3.6-Windows-x64.zip
 
 # Install VS Code / Cursor Extension (.vsix):
-code --install-extension dist/tzero-vscode-12.3.5.vsix
+code --install-extension dist/tzero-vscode-12.3.6.vsix
 ```
 
 ### Navigation & Interactive Jump Stations
@@ -208,7 +208,7 @@ tzero init --vscode        # VS Code (Continue / Copilot)
 tzero init --zed           # Zed Editor
 
 # Install official VS Code / Cursor Extension (.vsix):
-code --install-extension dist/tzero-vscode-12.3.5.vsix
+code --install-extension dist/tzero-vscode-12.3.6.vsix
 ```
 
 ### Manual Configuration Snippets (Any MCP Client)

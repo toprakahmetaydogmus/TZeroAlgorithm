@@ -43,10 +43,10 @@ class TestMCPServer(unittest.TestCase):
                 execute.assert_not_called()
 
     def test_mcp_tools_and_prompts_registration(self):
-        """Verifies that all 47 specialized MCP tools and grounding prompt are properly registered."""
+        """Verify the specialized MCP tools and grounding prompt are registered."""
         tools = self.run_async(self.server.list_tools())
         tool_names = [t.name for t in tools]
-        self.assertEqual(len(tool_names), 59)
+        self.assertEqual(len(tool_names), 58)
         self.assertIn("search_tools", tool_names)
         self.assertIn("execute_codebase_workflow", tool_names)
         self.assertIn("prove_zero_hallucination", tool_names)
@@ -93,7 +93,6 @@ class TestMCPServer(unittest.TestCase):
             "generate_smart_micro_patch",
             "generate_zero_waste_prompt_context",
             "compress_stream_tokens",
-            "install_git_security_guard",
             "suggest_reusable_helpers",
             "superdesign_generate",
             "superdesign_iterate",
@@ -654,15 +653,28 @@ diff --git a/core.py b/core.py
         out = tool_result_text(res)
         self.assertIn("def heavy_work", out)
 
-    def test_tool_install_git_security_guard(self):
+    def test_mcp_git_hooks_are_cli_only(self):
+        tool_names = {tool.name for tool in self.run_async(self.server.list_tools())}
+        self.assertNotIn("install_git_security_guard", tool_names)
         with tempfile.TemporaryDirectory() as temp_dir:
-            os.makedirs(os.path.join(temp_dir, ".git"), exist_ok=True)
-            res = self.run_async(self.server.call_tool(
-                "install_git_security_guard",
-                {"repo_dir": temp_dir}
-            ))
-            out = tool_result_text(res)
-            self.assertIn("Pre-Commit Guard", out)
+            hook_dir = os.path.join(temp_dir, ".git", "hooks")
+            os.makedirs(hook_dir)
+            pre_push = os.path.join(hook_dir, "pre-push")
+            with open(pre_push, "w", encoding="utf-8") as existing:
+                existing.write("# existing hook\n")
+            calls = [
+                ("verify_security_guard", {"project_root": temp_dir, "action": "hook"}),
+                ("execute_codebase_workflow", {"target": temp_dir, "action": "security", "options": {"action": "install_pre_commit"}}),
+                ("execute_codebase_workflow", {"target": temp_dir, "action": "ci", "options": {"install_hook": True}}),
+                ("execute_codebase_workflow", {"target": temp_dir, "action": "execute_local_ci", "options": {"uninstall_hook": True}}),
+            ]
+            for tool, arguments in calls:
+                with self.subTest(tool=tool, arguments=arguments):
+                    result = self.run_async(self.server.call_tool(tool, arguments))
+                    self.assertIn("local CLI", tool_result_text(result))
+            self.assertEqual(os.listdir(hook_dir), ["pre-push"])
+            with open(pre_push, encoding="utf-8") as existing:
+                self.assertEqual(existing.read(), "# existing hook\n")
 
     def test_canonical_tools_execution(self):
         """Verifies that all 14 canonical tools execute properly via call_tool."""
@@ -770,7 +782,7 @@ diff --git a/core.py b/core.py
             os.environ["TZERO_MCP_TOOL_MODE"] = "all"
             full_server = tzero_mcp.create_mcp_server()
             tools_all = self.run_async(full_server.list_tools())
-            self.assertEqual(len(tools_all), 59)
+            self.assertEqual(len(tools_all), 58)
             self.assertIn("execute_codebase_workflow", [t.name for t in tools_all])
         finally:
             if old_val is not None:

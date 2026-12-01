@@ -20,7 +20,7 @@ class TestM8venCompliance(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(type(value) is bool for value in (annotations[key] for key in HINTS)))
 
     async def test_runtime_tool_annotations(self):
-        for mode, expected_count in (("canonical", 22), ("all", 59)):
+        for mode, expected_count in (("canonical", 22), ("all", 58)):
             with self.subTest(mode=mode), patch.dict(os.environ, {"TZERO_MCP_TOOL_MODE": mode}):
                 tools = await tzero_mcp.create_mcp_server().list_tools()
                 self.assertEqual(len(tools), expected_count)

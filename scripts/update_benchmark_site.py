@@ -34,15 +34,16 @@ def _human_size(num_bytes: int) -> str:
 
 
 def _read_existing_card_meta(html: str, asset_name: str, fallback_size: str, fallback_sha: str) -> tuple[str, str]:
-    pattern = (
-        rf'data-name="{re.escape(asset_name)}"[\s\S]*?'
-        rf'data-sha="([0-9a-fA-F]{{64}})"'
-    )
-    sha_match = re.search(pattern, html)
-    size_match = re.search(
-        rf'<h3 class="dl-name">[^<]*{re.escape(asset_name.split("-")[0])}[^<]*</h3>[\s\S]*?Size:\s*<strong>([^<]+)</strong>',
-        html,
-    )
+    download = re.search(rf'data-name="{re.escape(asset_name)}"', html)
+    if download is None:
+        return fallback_size, fallback_sha
+    heading = '<h3 class="dl-name">'
+    start = html.rfind(heading, 0, download.start())
+    if start == -1:
+        return fallback_size, fallback_sha
+    end = html.find(heading, download.end())
+    size_match = re.search(r"Size:\s*<strong>([^<]+)</strong>", html[start:download.start()])
+    sha_match = re.search(r'data-sha="([0-9a-fA-F]{64})"', html[download.end():end if end != -1 else None])
     return (
         size_match.group(1) if size_match else fallback_size,
         sha_match.group(1).lower() if sha_match else fallback_sha,
@@ -140,7 +141,7 @@ def build_downloads_grid(version: str, existing_html: str) -> str:
         <div class="dl-badge badge-cyan">Desktop Control Center</div>
         <div class="dl-icon">🖥️</div>
         <h3 class="dl-name">TZeroAlgorithm.exe</h3>
-        <p class="dl-desc">Standalone GUI, Codebase Scanner, Token Reducer, 180-Tier Anti-REA Armor &amp; offline AST audit dashboard suite.</p>
+        <p class="dl-desc">Standalone desktop GUI for workspace scanning, context pruning, and local AST audits.</p>
         <div class="dl-meta">
           <span>Size: <strong>{gui_size}</strong></span>
           <span>Version: <strong>v{version}</strong></span>
@@ -160,7 +161,7 @@ def build_downloads_grid(version: str, existing_html: str) -> str:
         <div class="dl-badge badge-cyan">Interactive Terminal HUD</div>
         <div class="dl-icon">⚡</div>
         <h3 class="dl-name">TZeroCLI.exe</h3>
-        <p class="dl-desc">Console command-line tool with live AST token pruner, Anti-REA armor CLI, context tree generator, and interactive terminal cockpit.</p>
+        <p class="dl-desc">Console tool for AST token pruning, context trees, and the interactive terminal cockpit.</p>
         <div class="dl-meta">
           <span>Size: <strong>{cli_size}</strong></span>
           <span>Version: <strong>v{version}</strong></span>
@@ -220,7 +221,7 @@ def build_downloads_grid(version: str, existing_html: str) -> str:
         <div class="dl-badge">VS Code &amp; Cursor</div>
         <div class="dl-icon">🧩</div>
         <h3 class="dl-name">{vsix_name}</h3>
-        <p class="dl-desc">Official VS Code &amp; Cursor extension providing 1-click token pruning, Anti-REA Shield, AST architecture mapping, and real-time ROI savings.</p>
+        <p class="dl-desc">VS Code &amp; Cursor extension for context pruning, AST architecture mapping, and token estimates.</p>
         <div class="dl-meta">
           <span>Size: <strong>{vsix_size}</strong></span>
           <span>Version: <strong>v{version}</strong></span>
