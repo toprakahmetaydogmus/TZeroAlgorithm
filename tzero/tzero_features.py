@@ -685,80 +685,37 @@ globs: **/*
 """
 
     @classmethod
-    def export_all(cls, project_dir: str) -> List[str]:
-        """Exports all agent rules into the target repository."""
-        p_name = os.path.basename(os.path.abspath(project_dir)) or "Project"
-        created = []
+    def export_all(cls, project_dir: str, target: str = "all") -> List[str]:
+        """Create missing agent-rule files in the selected editor formats."""
+        from tzero.tzero_sync import create_workspace_file
 
-        # 1. .cursorrules
-        cr_path = os.path.join(project_dir, ".cursorrules")
-        with open(cr_path, "w", encoding="utf-8") as f:
-            f.write(cls.generate_cursorrules(p_name))
-        created.append(cr_path)
+        name = os.path.basename(os.path.abspath(project_dir)) or "Project"
+        selected = (target or "all").lower().strip()
+        entries = {}
+        if selected in ("all", "cursor", "cursorrules"):
+            entries[".cursorrules"] = cls.generate_cursorrules(name)
+            for path, content in cls.generate_cursor_mdc_rules(name, project_dir=project_dir).items():
+                entries[os.path.join(".cursor", "rules", path)] = content
+        if selected in ("all", "cline", "clinerules"):
+            entries[".clinerules"] = cls.generate_clinerules(name)
+        if selected in ("all", "windsurf", "windsurfrules"):
+            entries[".windsurfrules"] = cls.generate_windsurfrules(name)
+        if selected in ("all", "claude", "claudemd"):
+            entries["CLAUDE.md"] = cls.generate_claude_instructions(name)
+        if selected in ("all", "github", "copilot"):
+            entries[os.path.join(".github", "copilot-instructions.md")] = cls.generate_copilot_instructions(name)
+        if selected == "all":
+            from tzero.tzero_jarvis.workspace_orchestrator import WorkspaceGovernanceSynthesizer, WorkspaceProfiler
 
-        # 2. .clinerules
-        cl_path = os.path.join(project_dir, ".clinerules")
-        with open(cl_path, "w", encoding="utf-8") as f:
-            f.write(cls.generate_clinerules(p_name))
-        created.append(cl_path)
-
-        # 3. .windsurfrules
-        ws_path = os.path.join(project_dir, ".windsurfrules")
-        with open(ws_path, "w", encoding="utf-8") as f:
-            f.write(cls.generate_windsurfrules(p_name))
-        created.append(ws_path)
-
-        # 4. CLAUDE.md
-        claude_path = os.path.join(project_dir, "CLAUDE.md")
-        with open(claude_path, "w", encoding="utf-8") as f:
-            f.write(cls.generate_claude_instructions(p_name))
-        created.append(claude_path)
-
-        # 5. .github/copilot-instructions.md
-        gh_dir = os.path.join(project_dir, ".github")
-        os.makedirs(gh_dir, exist_ok=True)
-        copilot_path = os.path.join(gh_dir, "copilot-instructions.md")
-        with open(copilot_path, "w", encoding="utf-8") as f:
-            f.write(cls.generate_copilot_instructions(p_name))
-        created.append(copilot_path)
-
-        # 6. .cursor/rules/*.mdc
-        c_rules_dir = os.path.join(project_dir, ".cursor", "rules")
-        os.makedirs(c_rules_dir, exist_ok=True)
-        for mdc_name, content in cls.generate_cursor_mdc_rules(p_name, project_dir=project_dir).items():
-            mdc_path = os.path.join(c_rules_dir, mdc_name)
-            with open(mdc_path, "w", encoding="utf-8") as f:
-                f.write(content)
-            created.append(mdc_path)
-
-        # 7. AGENT.md / AGENTS.md (Antigravity & Autonomous Orchestrator Directive)
-        from tzero.tzero_jarvis.workspace_orchestrator import WorkspaceProfiler, WorkspaceGovernanceSynthesizer
-        try:
-            prof = WorkspaceProfiler(project_dir).profile()
-            agent_md_content = WorkspaceGovernanceSynthesizer.generate_agent_md(prof)
-            
-            agents_p = os.path.join(project_dir, "AGENTS.md")
-            with open(agents_p, "w", encoding="utf-8") as f:
-                f.write(agent_md_content)
-            created.append(agents_p)
-
-            agent_p = os.path.join(project_dir, "AGENT.md")
-            with open(agent_p, "w", encoding="utf-8") as f:
-                f.write(agent_md_content)
-            created.append(agent_p)
-
-            # 8. ARCHITECTURE.md (in docs/ if docs exists, else root)
-            docs_dir = os.path.join(project_dir, "docs")
-            target_arch_dir = docs_dir if os.path.isdir(docs_dir) else project_dir
-            arch_p = os.path.join(target_arch_dir, "ARCHITECTURE.md")
-            if not os.path.isfile(arch_p):
-                with open(arch_p, "w", encoding="utf-8") as f:
-                    f.write(WorkspaceGovernanceSynthesizer.generate_architecture_md(prof))
-                created.append(arch_p)
-        except Exception:
-            pass
-
-        return created
+            profile = WorkspaceProfiler(project_dir).profile()
+            entries["AGENTS.md"] = entries["AGENT.md"] = WorkspaceGovernanceSynthesizer.generate_agent_md(profile)
+            arch_path = os.path.join("docs", "ARCHITECTURE.md") if os.path.isdir(os.path.join(project_dir, "docs")) else "ARCHITECTURE.md"
+            entries[arch_path] = WorkspaceGovernanceSynthesizer.generate_architecture_md(profile)
+        return [
+            os.path.join(project_dir, path)
+            for path, content in entries.items()
+            if create_workspace_file(project_dir, path, content)
+        ]
 
 
 # =============================================================================

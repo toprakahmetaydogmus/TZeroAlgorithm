@@ -1,7 +1,7 @@
 # MASTER AGENT DIRECTIVE & ORCHESTRATION PROTOCOL
 ## Workspace: `TZeroAlgorithm`
 *Engine: Siber Akademi T-Zero Jarvis Autonomous Multi-Agent Orchestrator*
-*Version: 5.0.0 | Security Rating: 100% Zero-Leak Certified*
+*Version: 5.0.0 | See PRIVACY.md for network behavior and security limitations*
 
 ---
 
@@ -55,7 +55,7 @@ flowchart TD
 - **Inward-Only Dependencies:** Outer layers depend on inner layers; inner layers MUST NOT depend on outer layers.
 - **Zero Circular Imports:** Circular module imports are strictly prohibited.
 
-## 5. 100% Zero-Leak Security Policy
+## 5. Security Policy
 - **No Hardcoded Secrets:** Any API key or confidential token encountered must immediately be flagged and moved to environment variables.
 - **Local / Offline Safe:** Never transmit private repository source code to unverified external cloud endpoints without user consent.
 

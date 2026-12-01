@@ -33,7 +33,7 @@ import ast
 import inspect
 import logging
 
-SERVER_VERSION = "12.3.4"
+SERVER_VERSION = "12.3.5"
 
 # Version checks must not initialize the MCP SDK or dependency bootstrap. Besides
 # being needlessly expensive, that path may wait on package discovery/network
@@ -1163,8 +1163,8 @@ def create_mcp_server():
             "- `target` (str, optional, default='all'): Target editor format: 'cursor', 'cline', 'windsurf', 'claude', 'copilot', or 'all'.\n"
             "\n"
             "Behavior:\n"
-            "- Mutating: Creates or updates configuration files in the target workspace directory.\n"
-            "- Idempotent: Overwrites existing T-Zero agent rule files with current architecture rules without corrupting user customizations.\n"
+            "- Mutating: Creates missing configuration files in the target workspace directory.\n"
+            "- Idempotent: Leaves existing files untouched.\n"
             "- 100% Offline: Generates rule files locally using built-in templates with zero network requests.\n"
             "- Auth & Rate Limits: Zero authentication or cloud credentials required; completes in <50ms.\n"
             "- Error Handling: Defaults to standard T-Zero engineering templates if workspace configuration is empty.\n"
@@ -1183,45 +1183,7 @@ def create_mcp_server():
     ) -> str:
         """Exports AI coding agent rules into workspace."""
         from tzero.tzero_features import AgentRulesGenerator
-        p_name = os.path.basename(os.path.abspath(project_root)) or "Project"
-        t = (target or "all").lower().strip()
-        created = []
-        if t in ("cursor", "cursorrules"):
-            cr_path = os.path.join(project_root, ".cursorrules")
-            with open(cr_path, "w", encoding="utf-8") as f:
-                f.write(AgentRulesGenerator.generate_cursorrules(p_name))
-            created.append(cr_path)
-            c_rules_dir = os.path.join(project_root, ".cursor", "rules")
-            os.makedirs(c_rules_dir, exist_ok=True)
-            for mdc_name, content in AgentRulesGenerator.generate_cursor_mdc_rules(p_name, project_dir=project_root).items():
-                mdc_path = os.path.join(c_rules_dir, mdc_name)
-                with open(mdc_path, "w", encoding="utf-8") as f:
-                    f.write(content)
-                created.append(mdc_path)
-        elif t in ("cline", "clinerules"):
-            cl_path = os.path.join(project_root, ".clinerules")
-            with open(cl_path, "w", encoding="utf-8") as f:
-                f.write(AgentRulesGenerator.generate_clinerules(p_name))
-            created.append(cl_path)
-        elif t in ("windsurf", "windsurfrules"):
-            ws_path = os.path.join(project_root, ".windsurfrules")
-            with open(ws_path, "w", encoding="utf-8") as f:
-                f.write(AgentRulesGenerator.generate_windsurfrules(p_name))
-            created.append(ws_path)
-        elif t in ("claude", "claudemd"):
-            claude_path = os.path.join(project_root, "CLAUDE.md")
-            with open(claude_path, "w", encoding="utf-8") as f:
-                f.write(AgentRulesGenerator.generate_claude_instructions(p_name))
-            created.append(claude_path)
-        elif t in ("copilot", "github"):
-            gh_dir = os.path.join(project_root, ".github")
-            os.makedirs(gh_dir, exist_ok=True)
-            copilot_path = os.path.join(gh_dir, "copilot-instructions.md")
-            with open(copilot_path, "w", encoding="utf-8") as f:
-                f.write(AgentRulesGenerator.generate_copilot_instructions(p_name))
-            created.append(copilot_path)
-        else:
-            created = AgentRulesGenerator.export_all(project_root)
+        created = AgentRulesGenerator.export_all(project_root, target)
         rel_paths = [os.path.relpath(p, project_root) for p in created]
         return "✅ Generated AI Agent rule files:\n" + "\n".join(f"- `{p}`" for p in rel_paths)
 
@@ -3545,7 +3507,7 @@ def create_mcp_server():
     ) -> str:
         """Calculates token counts, commercial provider pricing estimates, and developer ROI savings."""
         if export_agent_rules:
-            return _legacy_export_agent_rules(format=export_agent_rules, project_root=project_root)
+            return _legacy_export_agent_rules(target=export_agent_rules, project_root=project_root)
         return _legacy_estimate_token_cost(text=text, project_root=project_root, reduction_mode="ultra")
 
     # -------------------------------------------------------------------------
@@ -3949,42 +3911,33 @@ def create_mcp_server():
 
     @_maybe_tool(
         name="sync_workspace_rules",
-        title="Synchronize Multi-Agent Rule Files Across IDEs",
+        title="Preview Multi-Agent Rule Synchronization",
         description=(
-            "Synchronizes multi-IDE AI rules (.cursorrules, CLAUDE.md, .windsurfrules, .agents/rules/) and pre-commit security hooks, distinguishing from 'export_agent_rules' and 'install_git_security_guard' by coordinating cross-environment alignment with active codebase AST signatures in one shot rather than updating isolated rules files.\n"
-            "\n"
-            "Parameters:\n"
-            "- `workspace_dir` (str, optional, default='.'): Target repository root directory to scan and synchronize.\n"
-            "\n"
-            "Behavior:\n"
-            "- Mutating: Creates and updates IDE rules files and git pre-commit security hook.\n"
-            "- Idempotent: Subsequent runs produce identical rule directives given unchanged AST symbols.\n"
-            "- 100% Offline: Performs local AST indexing without external network calls.\n"
-            "- Auth & Rate Limits: Zero external credentials or API keys required; completes in <50ms.\n"
-            "- Error Handling: Skips unparseable modules gracefully while indexing valid symbols.\n"
-            "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Use when syncing fresh codebase AST symbols into Cursor, Claude Code, Windsurf, and Git hooks.\n"
-            "- When NOT to use: Do not use if you only want to generate static rules without installing Git hooks (use 'export_agent_rules' instead).\n"
-            "\n"
-            "Returns: Formatted Markdown summary of synchronized files and indexed AST symbols."
+            "Previews workspace rule generation, distinguishing from 'export_agent_rules', which can create missing rule files.\n"
+            "\nParameters:\n"
+            "- `workspace_dir` (str, optional, default='.'): Workspace directory to scan.\n"
+            "\nBehavior:\n"
+            "- Read-only: Scans local Python symbols, writes no rule files, and installs no Git hooks.\n"
+            "- Auth & Rate Limits: Uses no network or external credentials.\n"
+            "\nUsage Guidelines:\n"
+            "- When to use: Check which rule files a workspace sync could create.\n"
+            "- When NOT to use: To create missing files, use the CLI with --apply-sync.\n"
+            "\nReturns: Markdown with candidate files and AST symbol counts."
         ),
-        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
+        annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def sync_workspace_rules(
         workspace_dir: Annotated[str, Field(default=".", description="Target repository root directory (default: current directory).")] = "."
     ) -> str:
-        """Synchronizes active codebase AST topologies and rules across Cursor, Claude, Windsurf, and Git hooks."""
+        """Preview workspace rule generation."""
         from tzero.tzero_sync import WorkspaceSyncManager
         res = WorkspaceSyncManager.sync(workspace_dir)
-        files_str = "\n".join(f"- `{f}`" for f in res.synced_files)
         return (
             f"# ⚡ T-Zero Autonomous Rules Synchronization\n\n"
             f"- **Workspace:** `{res.workspace_dir}`\n"
             f"- **Modules Scanned:** {res.modules_scanned}\n"
             f"- **AST Symbols Indexed:** {res.symbols_indexed}\n"
             f"- **Zero-Leak Security:** {res.zero_leak_status}\n\n"
-            f"### Synchronized Directives:\n{files_str}\n\n"
             f"**Status:** {res.summary_message}"
         )
 
@@ -4810,7 +4763,7 @@ def create_mcp_server():
             f"Supported actions: 'auto', 'context', 'audit', 'security', 'blueprint', 'dependencies', "
             f"'impact', 'search', 'prune', 'rules', 'enforce', 'cost', 'memory', 'swarm', 'heal', 'design', "
             f"'patch', 'pagerank', 'dead_code', 'duplicity', 'call_chain', 'sync', 'roi', 'drift', 'telemetry', 'ci', 'local_ci', "
-            f"'armor', 'anti_rea', 'audit_rea'."
+            f"See the tool list for available actions."
         )
 
     def run_local_ci(quick: bool = False, auto_fix: bool = False, install_hook: bool = False, uninstall_hook: bool = False, project_root: str = ".") -> str:
@@ -4833,63 +4786,9 @@ def create_mcp_server():
             + "\n".join([f"- [{'PASS' if s.passed else 'FAIL'}] **{s.name}** ({s.duration:.2f}s): {s.output or s.error}" for s in report.steps])
         )
 
-    def armor_against_ai_reverse_engineering(target: str = ".", output_path: str = "") -> str:
-        """Applies military-grade Anti-REA code and binary protection against AI reverse-engineering agents."""
-        from tzero.tzero_armor import protect_path_with_armor
-        res = protect_path_with_armor(target, output_path=output_path or None)
-        if not res.get("success"):
-            return f"❌ Anti-REA protection failed: {res.get('error', 'Unknown error')}"
-
-        if "score_after" in res:
-            return (
-                f"### 🛡️ T-Zero Anti-REA Military Armor Report\n"
-                f"- **Target File:** `{res['output_file']}`\n"
-                f"- **AI Resistance Score:** `{res['score_before']}/100` ➔ `{res['score_after']}/100`\n"
-                f"- **Rating:** `{res['rating']}`\n"
-                f"- **Status:** `ACTIVE` (Protected against morluto/rea, Ghidra MCP, pyinstxtractor)\n"
-            )
-        elif "files_protected" in res:
-            return (
-                f"### 🛡️ T-Zero Anti-REA Codebase Armor Report\n"
-                f"- **Directory:** `{res['directory']}`\n"
-                f"- **Files Protected:** `{res['files_protected']}`\n"
-                f"- **Status:** `ACTIVE` (All Python modules hardened with Anti-REA defense matrix)\n"
-            )
-        return json.dumps(res, indent=2)
-
-    def audit_ai_decompilation_resistance(target: str = ".") -> str:
-        """Audits target code or binary for resistance against AI reverse engineering (0-100 score)."""
-        from tzero.tzero_armor import audit_path_rea_resistance
-        audit = audit_path_rea_resistance(target)
-        if not audit.get("success", True):
-            return f"❌ Audit failed: {audit.get('error', 'Unknown error')}"
-
-        report = [
-            f"### 🛡️ AI Reverse-Engineering Resistance Audit (TDQS-REA)",
-            f"- **Target:** `{target}`",
-            f"- **Resistance Score:** `{audit.get('score', 0)} / 100` (`{audit.get('rating', 'UNKNOWN')}`)",
-            f"- **Status:** `{audit.get('status', 'N/A')}`\n",
-            f"#### Active Defenses:",
-        ]
-        for k, v in audit.get("defenses_active", {}).items():
-            report.append(f"- [{'✔' if v else ' '}] **{k}**")
-
-        recs = audit.get("sample_findings") or audit.get("findings", [])
-        if recs:
-            report.append("\n#### Hardening Recommendations:")
-            for r in recs:
-                report.append(f"- ⚠️ {r}")
-
-        return "\n".join(report)
-
     # Register canonical mappings
     _CANONICAL_DISPATCH['execute_codebase_workflow'] = execute_codebase_workflow
     _CANONICAL_DISPATCH['run_codebase_autopilot'] = execute_codebase_workflow
-    _CANONICAL_DISPATCH['armor_against_ai_reverse_engineering'] = armor_against_ai_reverse_engineering
-    _CANONICAL_DISPATCH['armor'] = armor_against_ai_reverse_engineering
-    _CANONICAL_DISPATCH['anti_rea'] = armor_against_ai_reverse_engineering
-    _CANONICAL_DISPATCH['audit_ai_decompilation_resistance'] = audit_ai_decompilation_resistance
-    _CANONICAL_DISPATCH['audit_rea'] = audit_ai_decompilation_resistance
     _CANONICAL_DISPATCH['build_project_context'] = build_project_context
     _CANONICAL_DISPATCH['prune_code_snippet'] = prune_code_snippet
     _CANONICAL_DISPATCH['manage_architecture_rules'] = manage_architecture_rules

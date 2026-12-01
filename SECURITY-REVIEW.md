@@ -1,4 +1,4 @@
-# Static Security Review and False-Positive Reassessment Request
+# Static Security Review and Advisory Reassessment Request
 
 **Package:** `tzero-mcp@12.3.0`  
 **Advisory:** [GHSA-pm3r-rxg9-cj5j](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j)  
@@ -87,7 +87,11 @@ The `v12.3.0` package declares a `postinstall` script in [`package.json`, line 3
 
 [`tzero_deps.py`, lines 92-122 and 147-206](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/blob/773a432415aa01b59a6c8365c8ebcf7700886d23/installers/npm/src/tzero/tzero_deps.py#L92-L122) can invoke `pip` to install missing or outdated dependencies. Its environment-doctor path can add Python's Scripts/bin directory to the user's PATH. The source documents `TZERO_NO_AUTO_INSTALL=1` as an opt-out.
 
-### 6. Other reviewed behavior
+### 6. Automatic Pollinations fallback in v12.3.0
+
+The tagged npm source includes `tzero/tzero_jarvis/zero_key_router.py`. When local Ollama was unavailable, `query_intelligence` automatically sent the prompt and system instruction to `https://text.pollinations.ai/`, without a separate consent prompt. The GET fallback included user content in the URL. See [the tagged router](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/blob/773a432415aa01b59a6c8365c8ebcf7700886d23/installers/npm/src/tzero/tzero_jarvis/zero_key_router.py#L75-L107) and [automatic fallback](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/blob/773a432415aa01b59a6c8365c8ebcf7700886d23/installers/npm/src/tzero/tzero_jarvis/zero_key_router.py#L140-L155). This is evidence about the inspected source and matching GitHub archive, not a verification of the unavailable npm-served bytes. Subsequent releases removed the fallback. This behavior is relevant to the advisory; its exact basis is not independently known.
+
+### 7. Other reviewed behavior
 
 - npm launchers spawn Python with `shell: false`.
 - The `tzero star` helper uses a fixed platform command and a fixed GitHub URL.
@@ -102,6 +106,6 @@ Please manually review [GHSA-pm3r-rxg9-cj5j](https://github.com/advisories/GHSA-
 
 1. What exact file, hash, behavior, or report supports classifying `tzero-mcp@12.3.0` as malware?
 2. Does the finding refer to the npm-served `12.3.0` tarball, the GitHub release asset, or repository source?
-3. Given the intentional, source-visible Anti-REA behavior and the absence of an accessible npm `12.3.0` artifact for comparison, should the advisory be retracted as a false positive or otherwise clarified/narrowed?
+3. Please consider the documented automatic cloud fallback and anti-analysis behavior when assessing the advisory and clarify its scope.
 
 This request does not claim that the unavailable npm artifact has been proven safe. It asks for the specific evidence and a review of whether the current classification accurately describes that artifact. GitHub's Advisory Database maintainers retain authority to change the advisory.

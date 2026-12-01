@@ -42,7 +42,7 @@ class TestBenchmarkSite(unittest.TestCase):
         for legacy in ("v11.15.5", "11.15.5", "v11.11.0", "11.11.0", "12.1.4"):
             self.assertNotIn(legacy, self.html_content)
 
-    def test_version_12_1_0_present_in_key_metadata(self):
+    def test_canonical_version_present_in_key_metadata(self):
         """Verify canonical version is set in title, meta, json-ld, and hero badges."""
         v = CANONICAL_VERSION
         self.assertIn(f"T-Zero v{v}", self.html_content)
@@ -51,7 +51,7 @@ class TestBenchmarkSite(unittest.TestCase):
         self.assertIn(f"app.js?v={v}", self.html_content)
         self.assertIn(f"PyPI v{v}", self.html_content)
         self.assertIn(f"T-ZERO v{v}", self.html_content)
-        self.assertIn("anti_rea_lab.html", self.html_content)
+        self.assertNotIn("anti_rea_lab.html", self.html_content)
 
     def test_six_download_assets_verified_with_sha256(self):
         """Verify all 6 official downloads with valid URLs, sizes, and 64-char SHA-256 hashes."""

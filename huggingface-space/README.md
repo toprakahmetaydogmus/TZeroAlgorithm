@@ -8,12 +8,12 @@ sdk_version: 5.9.1
 app_file: app.py
 pinned: false
 license: agpl-3.0
-short_description: AST Context Architect, Token Reducer & Anti-REA MCP
+short_description: AST Context Architect, Token Reducer and MCP
 ---
 
 # T-Zero: Enterprise AST Context Architect & Token Reducer
 
-Live Hugging Face Space demonstration for **T-Zero (v12.3.4 Sovereign Edition - TDQS 5.0 Anchor Certified)**.
+Live Hugging Face Space demonstration for **T-Zero (v12.3.5 Sovereign Edition - TDQS 5.0 Anchor Certified)**.
 - **Up to 95.8% Context Token Reduction** via Deterministic AST Skeletonization & Symbol Topology
 - **0.0% LLM Performance Loss** (100% Typed Contract Fidelity, zero attention drift)
 - **0% AI Hallucinations** via Pre-Flight Reality-Lock
@@ -23,7 +23,6 @@ Live Hugging Face Space demonstration for **T-Zero (v12.3.4 Sovereign Edition - 
 
 GitHub: [toprakahmetaydogmus/TZeroAlgorithm](https://github.com/toprakahmetaydogmus/TZeroAlgorithm)  
 Product Hunt: [T-Zero Launch](https://www.producthunt.com/products/tzeroalgorithm?launch=tzeroalgorithm)  
-180-Tier Anti-REA Lab: [tzero-indol.vercel.app/anti_rea_lab.html](https://tzero-indol.vercel.app/anti_rea_lab.html)  
 PC-Fixer: [toprakahmetaydogmus/tzero-pc-fixer](https://github.com/toprakahmetaydogmus/tzero-pc-fixer)  
 PyPI: [tzero-mcp](https://pypi.org/project/tzero-mcp/)  
 Developer: Toprak Ahmet Aydoğmuş (Siber Akademi)

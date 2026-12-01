@@ -107,8 +107,8 @@ def sync_release_metadata(target_version: str, check_only: bool = False) -> Dict
     for rel in ("Formula/tzero.rb", "installers/brew/tzero.rb"):
         p = ROOT_DIR / rel
         c1 = _regex_replace(
-            p, r'refs/tags/(?:v|release-)[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz',
-            f'refs/tags/v{target_version}.tar.gz', check_only,
+            p, r'/archive/refs/tags/(?:v|release-)\d+\.\d+\.\d+\.tar\.gz|/releases/download/v\d+\.\d+\.\d+/tzero_mcp-\d+\.\d+\.\d+\.tar\.gz',
+            f'/releases/download/v{target_version}/tzero_mcp-{target_version}.tar.gz', check_only,
         )
         c2 = _regex_replace(p, r'(?m)^(\s*version\s+)"[^"]+"', rf'\1"{target_version}"', check_only)
         results[rel] = c1 or c2
@@ -196,7 +196,7 @@ def sync_release_metadata(target_version: str, check_only: bool = False) -> Dict
     lsp_p = ROOT_DIR / "tzero" / "tzero_lsp.py"
     results["tzero_lsp.py"] = _regex_replace(lsp_p, r'("serverInfo":\s*\{"name":\s*"tzero-lsp",\s*"version":\s*)"[0-9]+\.[0-9]+\.[0-9]+"', rf'\1"{target_version}"', check_only)
 
-    for doc_mod in ("tzero_budget.py", "tzero_debt.py", "tzero_armor.py"):
+    for doc_mod in ("tzero_budget.py", "tzero_debt.py"):
         p = ROOT_DIR / "tzero" / doc_mod
         results[doc_mod] = _regex_replace(p, r'Context Architect v[0-9]+\.[0-9]+\.[0-9]+ Master Edition', f"Context Architect v{target_version} Master Edition", check_only)
 

@@ -38,3 +38,7 @@ This npm package uses a separate Python interpreter. It requires Python dependen
 ## License
 
 AGPL-3.0-only © [Toprak Ahmet Aydoğmuş](https://github.com/toprakahmetaydogmus)
+
+## Security notice
+
+The npm advisory [GHSA-pm3r-rxg9-cj5j](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j) covers version 12.3.0. Follow the advisory if you installed or ran that version. See the [security review](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/blob/main/SECURITY-REVIEW.md) and [privacy documentation](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/blob/main/PRIVACY.md).

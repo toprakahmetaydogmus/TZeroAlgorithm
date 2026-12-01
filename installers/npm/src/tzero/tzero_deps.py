@@ -37,6 +37,7 @@ class Dependency(NamedTuple):
 
 REQUIRED: List[Dependency] = [
     Dependency("requests", "requests", "2.28.0", "AI provider HTTP calls"),
+    Dependency("cryptography", "cryptography", "44", "Authenticated credential backups"),
     Dependency("keyring", "keyring", "23.13.1", "OS credential storage"),
     Dependency("darkdetect", "darkdetect", "0.8.0", "OS theme detection"),
     Dependency("pygments", "pygments", "2.14.0", "syntax highlighting"),

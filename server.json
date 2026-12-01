@@ -7,12 +7,12 @@
     "url": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm",
     "source": "github"
   },
-  "version": "12.3.4",
+  "version": "12.3.5",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "tzero-mcp",
-      "version": "12.3.4",
+      "version": "12.3.5",
       "transport": {
         "type": "stdio"
       }

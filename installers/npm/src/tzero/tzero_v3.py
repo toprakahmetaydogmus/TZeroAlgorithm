@@ -493,7 +493,7 @@ def calculate_token_cost(token_count: int, provider_name: str) -> float:
 # i18n Translations
 TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "en": {
-        "title": "T-Zero Developer Console & Context Architect v12.3.4",
+        "title": "T-Zero Developer Console & Context Architect v12.3.5",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -530,7 +530,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "audit_btn": "🛡️ SECURITY AUDIT"
     },
     "tr": {
-        "title": "T-Zero Developer Console & Context Architect v12.3.4",
+        "title": "T-Zero Developer Console & Context Architect v12.3.5",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -1986,9 +1986,10 @@ class KeyringSecretsEditor:
 
 
 class KeyringSecretsBackupManager:
-    """Backs up and restores credentials securely using PBKDF2-HMAC-SHA256 authenticated encryption."""
+    """Backs up and restores credentials securely using AES-GCM and reads older authenticated backups."""
 
-    MAGIC_HEADER = b"TZB2"
+    MAGIC_HEADER = b"TZB3"
+    LEGACY_AUTH_HEADER = b"TZB2"
     PBKDF2_ROUNDS = 600_000
 
     @classmethod
@@ -2011,7 +2012,10 @@ class KeyringSecretsBackupManager:
     def backup_credentials(cls, filepath: str, cipher_key: str) -> bool:
         try:
             import hashlib
-            import hmac
+            from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+            if not cipher_key:
+                return False
             creds = {}
             for provider in PROVIDERS.keys():
                 secret = keyring.get_password(SERVICE_NAME, provider)
@@ -2020,12 +2024,10 @@ class KeyringSecretsBackupManager:
             
             raw_data = json.dumps(creds).encode("utf-8")
             salt = os.urandom(16)
-            enc_key, mac_key = cls._derive_keys(cipher_key, salt)
-            kstream = cls._keystream(enc_key, len(raw_data))
-            cipher_bytes = bytes([b ^ k for b, k in zip(raw_data, kstream)])
-            tag = hmac.new(mac_key, cls.MAGIC_HEADER + salt + cipher_bytes, hashlib.sha256).digest()
-
-            payload = cls.MAGIC_HEADER + salt + tag + cipher_bytes
+            nonce = os.urandom(12)
+            header = cls.MAGIC_HEADER + salt + nonce
+            key = hashlib.pbkdf2_hmac("sha256", cipher_key.encode("utf-8"), salt, cls.PBKDF2_ROUNDS)
+            payload = header + AESGCM(key).encrypt(nonce, raw_data, header)
             with open(filepath, "wb") as f:
                 f.write(payload)
             return True
@@ -2062,7 +2064,7 @@ class KeyringSecretsBackupManager:
         try:
             with open(filepath, "rb") as f:
                 data = f.read()
-            if not data or data.startswith(cls.MAGIC_HEADER):
+            if not data or data.startswith((cls.MAGIC_HEADER, cls.LEGACY_AUTH_HEADER)):
                 return False
             encrypted = bytearray(data)
             key_bytes = cipher_key.encode("utf-8")
@@ -2074,7 +2076,7 @@ class KeyringSecretsBackupManager:
             if not validated:
                 logger.error("Legacy backup rejected: invalid provider/credential schema")
                 return False
-            logger.warning("Imported legacy unauthenticated backup; please re-export to modern HMAC TZB2 format.")
+            logger.warning("Imported legacy unauthenticated backup; please re-export to authenticated AES-GCM TZB3 format.")
             for provider, secret in validated.items():
                 keyring.set_password(SERVICE_NAME, provider, secret)
             return True
@@ -2083,36 +2085,45 @@ class KeyringSecretsBackupManager:
             return False
 
     @classmethod
-    def restore_credentials(cls, filepath: str, cipher_key: str, allow_legacy: bool = True) -> bool:
+    def restore_credentials(cls, filepath: str, cipher_key: str, allow_legacy: bool = False) -> bool:
         try:
             import hashlib
             import hmac
             with open(filepath, "rb") as f:
                 data = f.read()
 
-            if data.startswith(cls.MAGIC_HEADER) and len(data) >= 52:
-                salt = data[4:20]
-                tag = data[20:52]
-                cipher_bytes = data[52:]
+            if data.startswith(cls.MAGIC_HEADER):
+                from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+                if len(data) < 48:
+                    return False
+                header = data[:32]
+                salt, nonce = header[4:20], header[20:32]
+                key = hashlib.pbkdf2_hmac("sha256", cipher_key.encode("utf-8"), salt, cls.PBKDF2_ROUNDS)
+                raw_data = AESGCM(key).decrypt(nonce, data[32:], header)
+            elif data.startswith(cls.LEGACY_AUTH_HEADER):
+                if len(data) < 52:
+                    return False
+                salt, tag, cipher_bytes = data[4:20], data[20:52], data[52:]
                 enc_key, mac_key = cls._derive_keys(cipher_key, salt)
-                expected_tag = hmac.new(mac_key, cls.MAGIC_HEADER + salt + cipher_bytes, hashlib.sha256).digest()
+                expected_tag = hmac.new(mac_key, cls.LEGACY_AUTH_HEADER + salt + cipher_bytes, hashlib.sha256).digest()
                 if not hmac.compare_digest(tag, expected_tag):
                     logger.error("Authentication failed: invalid passphrase or corrupted backup")
                     return False
-                kstream = cls._keystream(enc_key, len(cipher_bytes))
-                raw_data = bytes([b ^ k for b, k in zip(cipher_bytes, kstream)])
-                validated = cls._validate_credential_map(json.loads(raw_data.decode("utf-8")))
-                if not validated:
-                    logger.error("Backup payload failed schema validation")
-                    return False
-                for provider, secret in validated.items():
-                    keyring.set_password(SERVICE_NAME, provider, secret)
-                return True
-
-            if allow_legacy:
+                raw_data = bytes(b ^ k for b, k in zip(cipher_bytes, cls._keystream(enc_key, len(cipher_bytes))))
+            elif allow_legacy:
                 return cls.import_legacy_credentials(filepath, cipher_key)
-            logger.error("Rejected unauthenticated legacy backup (allow_legacy=False)")
-            return False
+            else:
+                logger.error("Rejected unauthenticated legacy backup (allow_legacy=False)")
+                return False
+
+            validated = cls._validate_credential_map(json.loads(raw_data.decode("utf-8")))
+            if not validated:
+                logger.error("Backup payload failed schema validation")
+                return False
+            for provider, secret in validated.items():
+                keyring.set_password(SERVICE_NAME, provider, secret)
+            return True
         except Exception as e:
             logger.error(f"Restore keyring credentials failed: {e}")
             return False
@@ -3603,18 +3614,16 @@ HorizontalProgressBarGroup = MonthlyStackedBarCard
 
 
 class SecurityHubCard(LuxuryCard):
-    """Siber Akademi security badge & quick audit / Anti-REA launcher card."""
-    def __init__(self, parent, action_cmd=None, armor_cmd=None, **kwargs):
+    """Siber Akademi security badge & quick audit card."""
+    def __init__(self, parent, action_cmd=None, **kwargs):
         super().__init__(parent, radius=18, padding=12, **kwargs)
         tk.Label(self.inner, text="🛡 SİBER AKADEMİ SECURITY", font=("Segoe UI", 9, "bold"), fg=PALETTE.get("accent_cyan", "#3843a0"), bg=self.card_bg).pack(anchor=tk.W)
-        tk.Label(self.inner, text="100% Zero-Leak + 180-Tier Anti-REA Armor", font=("Segoe UI", 7), fg=PALETTE.get("accent_green", "#10b981"), bg=self.card_bg).pack(anchor=tk.W, pady=(1, 6))
+        tk.Label(self.inner, text="Local source and secret checks", font=("Segoe UI", 7), fg=PALETTE.get("accent_green", "#10b981"), bg=self.card_bg).pack(anchor=tk.W, pady=(1, 6))
         btn_row = tk.Frame(self.inner, bg=self.card_bg)
         btn_row.pack(fill=tk.X)
         self.btn = CanvasPillButton(btn_row, text="VIEW REPORT", command=action_cmd, height=28, radius=14, font=("Segoe UI", 7, "bold"), bg_color=PALETTE.get("card_hover", "#e0e7ff"), text_color=PALETTE.get("accent_cyan", "#3843a0"))
         self.btn.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 3))
-        if armor_cmd is not None:
-            self.armor_btn = CanvasPillButton(btn_row, text="🛡️ ANTI-REA", command=armor_cmd, height=28, radius=14, font=("Segoe UI", 7, "bold"), bg_color="#064e3b", text_color="#34d399")
-            self.armor_btn.pack(side=tk.RIGHT, fill=tk.X, expand=True, padx=(3, 0))
+
 
 class GlowingStatusDot(tk.Canvas):
     def __init__(self, parent, size: int = 16, **kwargs):
@@ -5106,23 +5115,6 @@ class AutoReadmeGUI:
     def run_quick_security_audit(self):
         self.open_security_audit_dialog()
 
-    def run_quick_anti_rea_armor(self):
-        """Executes 180-Tier Anti-REA Resistance audit & protection from GUI Security Hub."""
-        target = (self.dir_entry.get().strip() if hasattr(self, "dir_entry") else "") or os.getcwd()
-        try:
-            from tzero.tzero_armor import audit_path_rea_resistance
-            audit = audit_path_rea_resistance(target)
-            score = audit.get("score", 0)
-            rating = audit.get("rating", "UNKNOWN")
-            self.log(f"[ANTI-REA AUDIT] Target: {target} | Score: {score}/100 ({rating})")
-            messagebox.showinfo(
-                "T-Zero 180-Tier Anti-REA Armor",
-                f"Target: {target}\nAI Resistance Score: {score}/100 ({rating})\n"
-                f"Active Defense Matrix: 12 Domains x 15 Sub-Tiers (Crypto Capsule, Opaque CFF, PolyVM, Anti-Debug, Anti-VM, RDTSC).",
-            )
-        except Exception as exc:
-            self.log(f"[ANTI-REA ERROR] {exc}")
-
     def open_security_audit_dialog(self, target_dir: Optional[str] = None):
         """Runs a complete T-Zero 4-Tier Security & AST Architecture Audit (T-001 to T-004)
         and displays an interactive luxury report dialog with filtering and export capabilities."""
@@ -5708,7 +5700,7 @@ class AutoReadmeGUI:
         self.daily_card.grid(row=2, column=1, sticky="nsew", padx=4, pady=4)
 
         # Card 9: Siber Akademi Security Hub Card
-        self.security_card = SecurityHubCard(f, action_cmd=self.run_quick_security_audit, armor_cmd=self.run_quick_anti_rea_armor)
+        self.security_card = SecurityHubCard(f, action_cmd=self.run_quick_security_audit)
         self.security_card.grid(row=2, column=2, columnspan=2, sticky="nsew", padx=4, pady=4)
 
     # --- TAB 7: SETTINGS & SECRETS MANAGEMENT ---
@@ -9569,105 +9561,6 @@ def main():
         run_system_disk_doctor(clean=True, workspace_dir=target_dir)
         sys.exit(0)
 
-    # Fast path for Anti-REA armor / protection
-    if len(sys.argv) > 1 and sys.argv[1].lower() in ("armor", "anti-rea", "--armor", "--anti-rea"):
-        extra_args = sys.argv[2:]
-        if any(flag in ("-h", "--help") for flag in extra_args):
-            print("Usage: tzero armor [TARGET_PATH] [--audit]")
-            print("  Protect source files against AI reverse engineering (180-Tier TDQS-REA Armor).")
-            print("  --audit, -a   Audit AI decompilation resistance without modifying files.")
-            sys.exit(0)
-        target_path = next((a for a in extra_args if not a.startswith("-")), ".")
-        out_path = None
-        for idx_a, a in enumerate(extra_args):
-            if a in ("-o", "--output", "--out") and idx_a + 1 < len(extra_args):
-                out_path = extra_args[idx_a + 1]
-                break
-        if any(flag in ("--audit", "-a") for flag in extra_args):
-            from tzero.tzero_armor import audit_path_rea_resistance
-            audit = audit_path_rea_resistance(target_path)
-            print(json.dumps(audit, indent=2))
-            sys.exit(0 if "error" not in audit else 1)
-        from tzero.tzero_armor import protect_path_with_armor
-        res = protect_path_with_armor(target_path, output_path=out_path)
-        if res.get("success"):
-            print(f"[OK] Applied Anti-REA Armor to: {target_path}")
-            if "score_after" in res:
-                print(f"     AI Resistance Score: {res.get('score_before')}/100 -> {res.get('score_after')}/100 [{res.get('tier_rating', res.get('rating'))}]")
-                print(f"     Verified Tiers Active: {res.get('tiers_active', 0)}/{res.get('tiers_total', 180)} ({res.get('domains_active', 0)}/{res.get('domains_total', 12)} domains)")
-            elif "files_protected" in res:
-                print(f"     Protected {res['files_protected']} files in directory.")
-        else:
-            print(f"[FAIL] Armor protection failed: {res.get('error', 'Unknown error')}", file=sys.stderr)
-        sys.exit(0 if res.get("success") else 1)
-
-    # Fast path for Anti-REA audit
-    if len(sys.argv) > 1 and sys.argv[1].lower() in ("audit-rea", "--audit-rea"):
-        from tzero.tzero_armor import audit_path_rea_resistance
-        target_path = sys.argv[2] if len(sys.argv) > 2 and not sys.argv[2].startswith("-") else "."
-        audit = audit_path_rea_resistance(target_path)
-        if audit.get("error"):
-            print(f"[ERROR] {audit['error']}", file=sys.stderr)
-            sys.exit(1)
-        print("================================================================================")
-        print("  SHIELD AUDIT REPORT: AI REVERSE-ENGINEERING RESISTANCE (TDQS-REA)")
-        print("================================================================================")
-        print(f"Target:       {target_path}")
-        print(f"AI Score:     {audit.get('score', 0)} / 100 [{audit.get('tier_rating', audit.get('rating', 'UNVERIFIED'))}]")
-        if "tiers_total" in audit:
-            print(f"Tier Matrix:  {audit.get('tiers_active', 0)} / {audit.get('tiers_total', 180)} Tiers ({audit.get('domains_active', 0)}/{audit.get('domains_total', 12)} Domains)")
-        print(f"Score Basis:  {audit.get('score_kind', 'static_textual_indicator')}")
-        print(f"Status:       {audit.get('status', 'N/A')}")
-        if audit.get("defenses_active"):
-            print("\nActive Defenses:")
-            for k, v in audit["defenses_active"].items():
-                print(f"  [{'✔' if v else ' '}] {k}")
-        if audit.get("unverified_layers"):
-            print(f"\nUnverified Layers (not measured statically): {', '.join(audit['unverified_layers'])}")
-        recs = audit.get("sample_findings") or audit.get("findings", [])
-        if recs:
-            print("\nRecommendations:")
-            for f in recs:
-                print(f"  • {f}")
-        print("================================================================================")
-        sys.exit(0)
-
-    # Fast path for Anti-REA shield-exe
-    if len(sys.argv) > 1 and sys.argv[1].lower() in ("shield-exe", "--shield-exe"):
-        from tzero.tzero_armor import shield_executable
-        target_path = sys.argv[2] if len(sys.argv) > 2 and not sys.argv[2].startswith("-") else ""
-        if not target_path:
-            print("Usage: tzero shield-exe <path_to_binary.exe>", file=sys.stderr)
-            sys.exit(1)
-        res = shield_executable(target_path)
-        if res.get("shielded"):
-            print(f"[OK] Shielded executable against pyinstxtractor: {res.get('output_path', target_path)}")
-            print(f"     Decoy archive traps injected: {res.get('decoy_traps_injected', 0)}")
-        else:
-            print(f"[INFO] {res.get('reason', 'Already shielded or not a PyInstaller binary.')}")
-        sys.exit(0 if res.get("shielded") else 1)
-
-    # Fast path for Anti-REA radar / gui
-    if len(sys.argv) > 1 and sys.argv[1].lower() in ("radar", "--radar", "anti-rea-gui"):
-        radar_args = sys.argv[2:]
-        if any(a in ("-h", "--help") for a in radar_args):
-            print("Usage: tzero radar [PATH | --audit PATH | --armor PATH]\n"
-                  "Launch Anti-REA Radar GUI or run headless Anti-REA audit/armor on a target path.")
-            sys.exit(0)
-        if radar_args:
-            from tzero.tzero_armor import audit_path_rea_resistance, protect_path_with_armor
-            mode_armor = "--armor" in radar_args
-            target = next((a for a in radar_args if not a.startswith("-")), ".")
-            res = protect_path_with_armor(target) if mode_armor else audit_path_rea_resistance(target)
-            print(json.dumps(res, indent=2))
-            sys.exit(0 if res.get("success", True) else 1)
-        try:
-            from tzero.anti_rea.gui import main as gui_main
-            gui_main()
-        except Exception as e:
-            print(f"Error launching Anti-REA GUI: {e}", file=sys.stderr)
-        sys.exit(0)
-
     parser = argparse.ArgumentParser(
         description="Siber Akademi T-Zero Context Architect - Enterprise Codebase Context Builder & Token Reducer",
         epilog="""
@@ -9723,7 +9616,8 @@ def main():
     parser.add_argument("--deep", action="store_true", help="Run deep offline subsystem self-check with all 9 v11 subsystems (use with --doctor)")
     parser.add_argument("--pipe", nargs="?", const="", default=None, metavar="FILENAME_HINT", help="Read code/diff/schema from stdin, compress tokens, and output to stdout")
     parser.add_argument("--clip", "--copy", nargs="?", const="", default=None, metavar="FILE", help="Prune file AST signatures and copy directly to system clipboard")
-    parser.add_argument("--sync", nargs="?", const=".", default=None, metavar="DIR", help="Synchronize active codebase rules across Cursor, Claude Code, Windsurf & Git hooks")
+    parser.add_argument("--sync", nargs="?", const=".", default=None, metavar="DIR", help="Preview workspace rules for Cursor, Claude Code and Windsurf")
+    parser.add_argument("--apply-sync", action="store_true", help="With --sync, create missing rule files without replacing existing ones")
     parser.add_argument("--cost", nargs="?", const=".", default=None, metavar="DIR", help="Calculate real-time token cost and ROI financial cockpit")
     parser.add_argument("--drift", nargs="?", const=".", default=None, metavar="DIR", help="Analyze quantitative instruction adherence and architectural rule drift")
     parser.add_argument("--init-hooks", nargs="?", const=".", default=None, metavar="REPO_DIR", dest="init_hooks", help="Install zero-leak & token security pre-commit hook into .git/hooks")
@@ -9742,8 +9636,6 @@ def main():
     parser.add_argument("--patch", "--apply-patch", dest="apply_patch", metavar="DIFF_FILE_OR_STR", help="Apply patch with AST-tolerant fuzzy matching (whitespace & line drift agnostic)")
     parser.add_argument("--target", default=None, metavar="TARGET_FILE", help="Target file for --patch (optional if patch specifies file header)")
     parser.add_argument("--fuzzy", action="store_true", default=True, help="Enable fuzzy AST and whitespace matching for patch application (default: True)")
-    parser.add_argument("--armor", "--anti-rea", nargs="?", const=".", default=None, metavar="PATH", dest="armor", help="Apply military-grade Anti-REA armor against AI reverse engineering (morluto/rea)")
-    parser.add_argument("--audit-rea", nargs="?", const=".", default=None, metavar="PATH", dest="audit_rea", help="Audit code or binary for resistance against AI reverse engineering (0-100)")
     parser.add_argument("--telemetry", nargs="?", const=".", default=None, metavar="DIR", help="Show offline SQLite token savings & ROI telemetry report")
     parser.add_argument("--no-fuzzy", dest="fuzzy", action="store_false", help="Disable fuzzy matching and enforce exact line matches only")
     parser.add_argument("--dry-run-patch", action="store_true", help="Validate patch applicability without modifying files on disk")
@@ -9764,7 +9656,7 @@ def main():
                         default="o200k_base", help="BPE encoding for --symbol-context")
     parser.add_argument("--cache-aligned", action="store_true", help="Order context for KV-cache prefix stability (immutable static prefix before dynamic query suffix)")
     parser.add_argument("--commit-msg", action="store_true", help="Generate Conventional Commit message from local AST git diff ($0 local engine)")
-    parser.add_argument("--changelog", nargs="?", const="v12.3.4", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
+    parser.add_argument("--changelog", nargs="?", const="v12.3.5", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
     parser.add_argument("--ci", choices=["github", "gitlab", "pre-commit", "local", "all"], default=None, help="Install CI/CD workflow or run local verification suite")
     parser.add_argument("--local-ci", action="store_true", help="Run comprehensive Local CI & Pre-Push verification battery ($0 quota burn)")
     parser.add_argument("--quick-ci", action="store_true", help="Run fast Local CI smoke checks in seconds")
@@ -9828,7 +9720,7 @@ def main():
     parser.add_argument("--card", "--badge", nargs="?", const="assets/tzero_badge_card.svg", default=None, metavar="FILE", help="Generate viral dark-mode SVG banner card and GitHub README badges")
     parser.add_argument("--showcase", nargs="?", const="tzero_showcase.html", default=None, metavar="FILE", help="Generate interactive split-screen HTML5 comparison showcase slider")
     parser.add_argument("--marketing", "--growth", action="store_true", help="Launch $0-budget viral growth engine and export campaign materials for Reddit, HN, X, and Product Hunt")
-    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.3.4 Master Edition (engine v4.1.0)")
+    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.3.5 Master Edition (engine v4.1.0)")
 
 
     def print_master_tutorial():
@@ -9937,7 +9829,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
     def print_quickstart_guide():
         print("""
 ================================================================================
-⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.3.4 MASTER (engine v4.1.0)
+⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.3.5 MASTER (engine v4.1.0)
 ================================================================================
 🎯 %95'e Varan Token Tasarrufu & Otonom Yapay Zeka Mimari Bağlam Motoru
 
@@ -10147,29 +10039,6 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
         from tzero.tzero_traffic import run_system_disk_doctor
         run_system_disk_doctor(clean=True, workspace_dir=args.dir)
         return
-    elif getattr(args, "armor", None):
-        if getattr(args, "audit", None) is not None:
-            from tzero.tzero_armor import audit_path_rea_resistance
-            audit = audit_path_rea_resistance(args.armor)
-            print(json.dumps(audit, indent=2))
-            return
-        from tzero.tzero_armor import protect_path_with_armor
-        res = protect_path_with_armor(args.armor, output_path=getattr(args, "output", None))
-        if res.get("success"):
-            print(f"[OK] Applied Anti-REA Armor to: {args.armor}")
-            if "score_after" in res:
-                print(f"     AI Resistance Score: {res.get('score_before')}/100 -> {res.get('score_after')}/100 [{res.get('rating')}]")
-            elif "files_protected" in res:
-                print(f"     Protected {res['files_protected']} files in directory.")
-        else:
-            print(f"[FAIL] Armor protection failed: {res.get('error', 'Unknown error')}", file=sys.stderr)
-            sys.exit(1)
-        return
-    elif getattr(args, "audit_rea", None):
-        from tzero.tzero_armor import audit_path_rea_resistance
-        audit = audit_path_rea_resistance(args.audit_rea)
-        print(json.dumps(audit, indent=2))
-        sys.exit(1 if audit.get("error") else 0)
     elif getattr(args, "telemetry", None) is not None:
         from tzero.tzero_telemetry import get_summary, render_report
         ws_dir = args.telemetry if args.telemetry != "." else (getattr(args, "dir", ".") or ".")
@@ -10266,9 +10135,9 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
     elif args.sync is not None:
         from tzero.tzero_sync import WorkspaceSyncManager
         target = args.sync or args.dir
-        res = WorkspaceSyncManager.sync(target)
+        res = WorkspaceSyncManager.sync(target, apply=args.apply_sync)
         WorkspaceSyncManager.render_cli(res)
-        sys.exit(0)
+        sys.exit(0 if res.success else 1)
     elif args.cost is not None:
         from tzero.tzero_cost import TokenCostCalculator
         target = args.cost or args.dir
@@ -10916,7 +10785,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
         if not os.path.exists(app_path):
             app_path = os.path.join(os.getcwd(), "huggingface-space", "app.py")
         print("\033[36m" + "=" * 80)
-        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.3.4)")
+        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.3.5)")
         print("=" * 80 + "\033[0m")
         print("🌐 Official Live Space : https://huggingface.co/spaces/toprakke4/tzero-token-reducer")
         print(f"📁 Local Application   : {app_path}")

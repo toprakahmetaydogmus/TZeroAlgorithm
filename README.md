@@ -6,9 +6,9 @@
   <img src="assets/siber_akademi_logo.png" width="96" height="96" alt="Siber Akademi — T-Zero" style="border-radius: 18px;" />
 </a>
 
-# T-Zero: Deterministic AST Context Compressor, MCP Server & 180-Tier Anti-REA
+# T-Zero: Deterministic AST Context Compressor and MCP Server
 
-### *AST Context Compression Engine, 21 Canonical MCP Tools (58 Runtime Tools), 180-Tier Anti-REA Sovereign Armor, Real BPE Benchmarks & Pre-Flight Reality-Lock.*
+### *AST Context Compression Engine, 21 Canonical MCP Tools (58 Runtime Tools), Real BPE Benchmarks & Pre-Flight Reality-Lock.*
 
 **[English](README.md)** | **[Türkçe](docs/README.tr.md)** | **[日本語](docs/README.ja.md)** | **[简体中文](docs/README.zh.md)** | **[Privacy Policy](PRIVACY.md)** | **[API Reference](https://tzero-docs.octri.dev)** | **[Interactive Colab](https://colab.research.google.com/github/toprakahmetaydogmus/TZeroAlgorithm/blob/main/notebooks/tzero_quickstart.ipynb)** | **[Hugging Face Space](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** | **[Benchmark Hub](https://tzero-indol.vercel.app)**
 
@@ -23,7 +23,6 @@
 
 <!-- Badges Tier 2: Engineering Quality, Security, Tests & Governance -->
 [![Engine](https://img.shields.io/badge/engine-Rust%20%2B%20Python%20AST-orange?style=flat&logo=rust&logoColor=white)](#whats-new-in-v1200-turbo-rust-hybrid-core--multi-language-tree-sitter)
-[![Anti-REA](https://img.shields.io/badge/Anti--REA-180%20Tiers%20(12%20Domains)-10b981?style=flat&logo=shield&logoColor=white)](#whats-new-in-v1230-180-tier-ultra-anti-rea-armor-suite--authenticated-bytecode-envelopes)
 [![CI](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml)
 [![TDQS](https://img.shields.io/badge/TDQS-5.0%20%2F%205.0%20(Grade%20A%2B)-8b5cf6?style=flat&logo=checkmarx&logoColor=white)](https://glama.ai/mcp/servers/toprakahmetaydogmus/TZeroAlgorithm/schema)
 [![CodeQL](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/codeql.yml)
@@ -90,10 +89,10 @@ tzero share
 
 # Option D: Standalone Windows 64-Bit Executable Suite (Zero Dependencies):
 # Download all-in-one suite (.ZIP) with GUI, CLI, MCP Server & 1-Click Configurator:
-# https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.4/TZero-v12.3.4-Windows-x64.zip
+# https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.5/TZero-v12.3.5-Windows-x64.zip
 
 # Install VS Code / Cursor Extension (.vsix):
-code --install-extension dist/tzero-vscode-12.3.4.vsix
+code --install-extension dist/tzero-vscode-12.3.5.vsix
 ```
 
 ### Navigation & Interactive Jump Stations
@@ -154,9 +153,15 @@ recover an overwritten configuration value automatically.
 
 GitHub flags **npm `tzero-mcp@12.3.0`** in [GHSA-pm3r-rxg9-cj5j](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j). If you installed or ran that version, follow GitHub's remediation guidance. The advisory lists no patched release.
 
+### Security notice: npm 12.3.0
+
+[GHSA-pm3r-rxg9-cj5j](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j) covers `tzero-mcp@12.3.0`; follow the advisory if you installed or ran it. The tagged source automatically sent prompts to Pollinations if local Ollama was unavailable; this fallback was removed in later releases. See [the static review](SECURITY-REVIEW.md) and [v12.3.1 notes](docs/releases/v12.3.1.md). The exact basis of the advisory has not been independently established.
+
+See the [v12.3.5 security release notes](docs/releases/v12.3.5.md) for current safeguards.
+
 ### Local analysis and network access
 
-AST pruning, Shannon entropy secret scanning, and BM25 lexical search run locally. Optional AI-assisted generation sends prompts, file paths, dependency relationships, and code excerpts only to the provider you configure or explicitly select — missing keys and remote provider errors fall back locally to the AST engine without automatic Pollinations retries. Package and tokenizer downloads, optional DuckDuckGo web search, public GitHub/PyPI/npm project metrics, and hosted demos can also use the network. System repair and optional 180-Tier Anti-REA hardening tools run only when explicitly invoked (including opt-in-only webhook alerts). See [Privacy and network behavior](PRIVACY.md) for details.
+AST pruning, Shannon entropy secret scanning, and BM25 lexical search run locally. Optional AI-assisted generation sends prompts, file paths, dependency relationships, and code excerpts only to the provider you configure or explicitly select — missing keys and remote provider errors fall back locally to the AST engine without automatic Pollinations retries. Package and tokenizer downloads, optional DuckDuckGo web search, public GitHub/PyPI/npm project metrics, and hosted demos can also use the network. System repair tools can change local state when explicitly invoked. See [Privacy and network behavior](PRIVACY.md) for details.
 
 ---
 
@@ -203,7 +208,7 @@ tzero init --vscode        # VS Code (Continue / Copilot)
 tzero init --zed           # Zed Editor
 
 # Install official VS Code / Cursor Extension (.vsix):
-code --install-extension dist/tzero-vscode-12.3.4.vsix
+code --install-extension dist/tzero-vscode-12.3.5.vsix
 ```
 
 ### Manual Configuration Snippets (Any MCP Client)
@@ -651,20 +656,6 @@ curl -fsSL https://raw.githubusercontent.com/toprakahmetaydogmus/tzero-pc-fixer/
 
 ---
 
-<a id="whats-new-in-v1220-24-tier-anti-rea-armor-suite"></a>
-## What's New in v12.3.0: 180-Tier Ultra Anti-REA Armor Suite & Authenticated Bytecode Envelopes
-T-Zero v12.3.0 expands **Anti-REA (Reverse Engineering Agent) Armor** to **180 Tiers across 12 Security Domains** (15 verified enforcement layers per domain), stopping automated AI code extractors, decompilers (`pyinstxtractor`, `uncompyle6`, `pycdc`), debugger hooks (`x64dbg`, `IDA Pro`), and cognitive jailbreaks while preserving 100% native application behavior:
-- **HKDF-SHA256 + CTR + HMAC Authenticated Bytecode Envelope (`CryptoBytecodeEnvelope`):** Seals user application logic in authenticated compressed marshal capsules with zero-regression support for classes, `@dataclass`, `async`/`await`, generators, UTF-8, and `sys.argv`, wiping decrypted RAM buffers immediately after load.
-- **Multi-Cave PyInstaller ExtractorShield & PE Metadata Scrubbing:** Combines up to 4 PE section alignment cave decoy `MEI` headers with MSVC Rich/DanS header zeroization and COFF `TimeDateStamp` scrubbing while keeping native C bootloader execution intact.
-- **Zero-Subprocess Ring-3 & POSIX Anti-Debug Matrix:** Native Win32 `CreateToolhelp32Snapshot` (<2ms, zero subprocess), `IsDebuggerPresent`, `NtSetInformationThread(0x11)`, `sys.gettrace`/`sys.monitoring` debugger lockouts, Linux `TracerPid`, Anti-VM hypervisor guards, and RDTSC nanosecond stepping checkpoints.
-- **Type-Safe MBA & PolyVM Stack Obfuscator:** Strict integer-guarded Mixed Boolean-Arithmetic identities (zero string/float `TypeError` risk) + per-build randomized opcode VMs + In-Flight String Vault (`memset(0)`).
-- **Tamper Alert Webhook (Opt-In Only):** Disabled by default (`webhook_canary: false`). When explicitly configured with a webhook URL, dispatches tamper notification payloads containing only `threat_type`, `detected_tool`, `timestamp`, `platform`, `os_name`, `python_version`, `pid`, and `hostname[:16]` (no source code or secrets are ever transmitted).
-- **Built-in CLI, Matrix & GUI:** Run `tzero armor`, `tzero audit-rea`, `tzero shield-exe`, `python -m tzero.anti_rea.cli matrix`, or launch `tzero-gui`.
-- **Static Verification & Packaging Notice:** Use `tzero audit-rea` for static textual indicator + 180-Tier domain coverage scores; official Windows ZIP and VS Code `.vsix` bundles include both `LICENSE` and `NOTICE`.
-
----
-
-<a id="whats-new-in-v1200-turbo-rust-hybrid-core--multi-language-tree-sitter"></a>
 ## What's New in v12.0.0: Turbo Rust Hybrid Core & Multi-Language Tree-Sitter
 T-Zero runs on a high-performance **dual-engine hybrid architecture**:
 - **Native Rust Core (`crates/tzero_core`):** Zero-copy Tree-sitter AST pruning for Python, TypeScript, Rust, and Go; sub-millisecond BPE token counting with `tiktoken-rs` (>940,000 tokens/sec); and bitwise Shannon entropy secret scanning ($H \ge 4.75$ in <4.4ms).
@@ -686,7 +677,7 @@ If a developer asks an AI agent to **"inspect this repository"**, **"summarize T
 
 Hi! I'm **Toprak Ahmet Aydoğmuş** from Siber Akademi. I built T-Zero from scratch to solve context window bloat, token bills, and AI hallucinations for developers worldwide with local analysis tools.
 
-T-Zero has no venture capital backing, no paywalls, and no telemetry tracking. If T-Zero helped you cut prompt tokens or saved your daily coding workflow in Cursor, Claude Code, or Windsurf, please consider supporting the project to keep it free and independent:
+T-Zero has no venture capital backing, no paywalls, and can store usage statistics locally. If T-Zero helped you cut prompt tokens or saved your daily coding workflow in Cursor, Claude Code, or Windsurf, please consider supporting the project to keep it free and independent:
 
 - ⭐ **Star the Repository:** Every GitHub star helps independent open-source developers discover T-Zero.
 - 🪙 **1-Click Crypto Donations (Direct Sustenance & Wallet Deep Links):**

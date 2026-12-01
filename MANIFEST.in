@@ -11,15 +11,17 @@ include NOTICE
 include README.md
 include llms.txt
 include AI_INSPECTION.md
+include PRIVACY.md
+include SECURITY-REVIEW.md
+recursive-include docs/releases *.md
 include AGENTS.md
 include docs/README.tr.md
 include tzero.py
 include tzero_mcp.py
 include siber_akademi_icon.py
 include _gen_icon.py
-include docs/VIRAL_GROWTH_100_STARS.md
 include docs/REAL_PC_BENCHMARK_REPORT.md
 include docs/ZERO_HALLUCINATION_PROOF.md
 include docs/zero_hallucination_proof.json
 include assets/tzero_badge_card.svg
-recursive-include tzero *.py *.html *.json *.ico
+recursive-include tzero *.py *.html *.ico

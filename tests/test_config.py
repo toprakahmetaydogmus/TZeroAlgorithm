@@ -138,6 +138,33 @@ class TestKeyringSecretsBackupManager(unittest.TestCase):
         finally:
             KeyringSecretsBackupManager.PBKDF2_ROUNDS = saved_rounds
 
+    def test_reads_authenticated_tzb2_and_rejects_modified_tzb3(self):
+        import hashlib
+        import hmac
+        from pathlib import Path
+
+        manager = KeyringSecretsBackupManager
+        filepath = Path(self.backup_path)
+        password = "backup-test-passphrase"
+        salt = bytes(range(16))
+        material = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 600_000, dklen=64)
+        payload = b'{"OpenAI":"fixture-value"}'
+        block = hashlib.sha256(material[:32] + bytes(4)).digest()
+        encrypted = bytes(p ^ k for p, k in zip(payload, block))
+        auth = hmac.digest(material[32:], b"TZB2" + salt + encrypted, "sha256")
+        filepath.write_bytes(b"TZB2" + salt + auth + encrypted)
+        with unittest.mock.patch("keyring.set_password") as setter:
+            self.assertTrue(manager.restore_credentials(str(filepath), password))
+            setter.assert_called_once()
+            setter.reset_mock()
+            with unittest.mock.patch("keyring.get_password", return_value="fixture-value"):
+                self.assertTrue(manager.backup_credentials(str(filepath), password))
+            current = filepath.read_bytes()
+            self.assertTrue(current.startswith(b"TZB3"))
+            filepath.write_bytes(current[:-1] + bytes([current[-1] ^ 1]))
+            self.assertFalse(manager.restore_credentials(str(filepath), password, allow_legacy=True))
+            setter.assert_not_called()
+
     def test_legacy_xor_fallback_restore(self):
         import json
         import unittest.mock
@@ -153,7 +180,8 @@ class TestKeyringSecretsBackupManager(unittest.TestCase):
 
         restored = {}
         with unittest.mock.patch("keyring.set_password", side_effect=lambda s, p, v: restored.__setitem__(p, v)):
-            ok = KeyringSecretsBackupManager.restore_credentials(self.backup_path, passphrase)
+            self.assertFalse(KeyringSecretsBackupManager.restore_credentials(self.backup_path, passphrase))
+            ok = KeyringSecretsBackupManager.restore_credentials(self.backup_path, passphrase, allow_legacy=True)
             self.assertTrue(ok)
             self.assertEqual(restored, {"NVIDIA NIM": "nv-secret-12345"})
 
