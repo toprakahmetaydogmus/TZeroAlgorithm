@@ -2,7 +2,8 @@
   "git": {
     "deploymentEnabled": {
       "main": false,
-      "fix/security-review": false
+      "fix/security-review": false,
+      "fix/gui-responsiveness": false
     }
   }
 }

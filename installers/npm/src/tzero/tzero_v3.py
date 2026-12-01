@@ -109,6 +109,7 @@ if tzero_deps is not None and not tzero_deps.ensure_dependencies():
 import keyring
 import requests
 import threading
+from queue import Empty, SimpleQueue
 import subprocess
 import webbrowser
 from typing import Dict, List, Any, Tuple, Optional, Set, Callable
@@ -218,19 +219,19 @@ THEME_PALETTES = {
         "error": "#f43f5e"
     },
     "Luxury Dashboard": {
-        "bg_start": "#f3f1eb",
-        "card_bg": "#fffdf8",
-        "card_border": "#e5dfd3",
-        "card_shadow": "#ded7ca",
-        "card_hover": "#f4efe5",
+        "bg_start": "#f3f5f9",
+        "card_bg": "#ffffff",
+        "card_border": "#dce3ee",
+        "card_shadow": "#e3e9f2",
+        "card_hover": "#eef2f9",
         "sidebar_bg": "#18243b",
         "sidebar_fg": "#f8f5ef",
-        "sidebar_muted": "#c8b895",
+        "sidebar_muted": "#bac8dc",
         "sidebar_hover": "#26344d",
         "sidebar_active": "#2d3d57",
         "text_main": "#202633",
         "text_muted": "#687180",
-        "accent_cyan": "#80643a",
+        "accent_cyan": "#2d5ca6",
         "accent_green": "#237d6b",
         "accent_purple": "#7864a6",
         "accent_coral": "#c6784b",
@@ -605,80 +606,6 @@ def validate_directory(path: str) -> bool:
         return False
     expanded = os.path.expanduser(os.path.expandvars(path.strip()))
     return os.path.exists(expanded) and os.path.isdir(expanded)
-
-
-class ToastNotification(tk.Toplevel):
-    """Sleek animated glassmorphism toast notification."""
-    def __init__(self, master, title, message, n_type='info'):
-        super().__init__(master)
-        self.overrideredirect(True)
-        self.attributes('-alpha', 0.0)
-        self.attributes('-topmost', True)
-        
-        bg_color = PALETTE['card_bg']
-        accent = PALETTE['accent_cyan']
-        if n_type == 'error': accent = '#ef4444'
-        elif n_type == 'success': accent = '#10b981'
-        elif n_type == 'warning': accent = '#f59e0b'
-        
-        self.configure(bg=bg_color, highlightthickness=1, highlightbackground=accent)
-        
-        lbl_title = tk.Label(self, text=title, bg=bg_color, fg=accent, font=('Segoe UI', 10, 'bold'))
-        lbl_title.pack(anchor='w', padx=16, pady=(12, 2))
-        
-        lbl_msg = tk.Label(self, text=message, bg=bg_color, fg=PALETTE['text_fg'], font=('Segoe UI', 9), justify='left')
-        lbl_msg.pack(anchor='w', padx=16, pady=(0, 12))
-        
-        self.update_idletasks()
-        w = self.winfo_reqwidth()
-        h = self.winfo_reqheight()
-        
-        # Position top right of the master window
-        x = master.winfo_rootx() + master.winfo_width() - w - 24
-        y = master.winfo_rooty() + 24
-        
-        self.geometry(f'{w}x{h}+{x}+{y}')
-        
-        self.alpha = 0.0
-        self.fade_in()
-        self.after(4000, self.fade_out)
-        
-    def fade_in(self):
-        self.alpha += 0.1
-        if self.alpha <= 0.95:
-            self.attributes('-alpha', self.alpha)
-            self.after(16, self.fade_in)
-            
-    def fade_out(self):
-        self.alpha -= 0.1
-        if self.alpha > 0:
-            self.attributes('-alpha', self.alpha)
-            self.after(16, self.fade_out)
-        else:
-            self.destroy()
-
-def _custom_showinfo(title, msg, **kwargs):
-    from tkinter import _default_root
-    r = _default_root
-    if not r: return
-    ToastNotification(r, title, msg, 'success')
-
-def _custom_showerror(title, msg, **kwargs):
-    from tkinter import _default_root
-    r = _default_root
-    if not r: return
-    ToastNotification(r, title, msg, 'error')
-
-def _custom_showwarning(title, msg, **kwargs):
-    from tkinter import _default_root
-    r = _default_root
-    if not r: return
-    ToastNotification(r, title, msg, 'warning')
-
-# Hook into standard messagebox
-messagebox.showinfo = _custom_showinfo
-messagebox.showerror = _custom_showerror
-messagebox.showwarning = _custom_showwarning
 
 
 class ConfigManager:
@@ -3473,6 +3400,11 @@ class WideSplineChartCard(LuxuryCard):
         self.anim_task = None
         self.c.bind("<Configure>", self._start_anim)
 
+        leg = tk.Frame(self.inner, bg=self.card_bg)
+        leg.pack(pady=(4, 0))
+        tk.Label(leg, text="● Original AST Tokens", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("accent_purple", "#6366f1"), bg=self.card_bg).pack(side=tk.LEFT, padx=10)
+        tk.Label(leg, text="● T-Zero Compressed Prompt", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("accent_coral", "#f97316"), bg=self.card_bg).pack(side=tk.LEFT, padx=10)
+
     def _start_anim(self, event=None):
         self.anim_progress = 0.0
         if self.anim_task:
@@ -3488,10 +3420,6 @@ class WideSplineChartCard(LuxuryCard):
             self._draw()
             self.anim_task = self.after(20, self._animate)
 
-        leg = tk.Frame(self.inner, bg=self.card_bg)
-        leg.pack(pady=(4, 0))
-        tk.Label(leg, text="● Original AST Tokens", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("accent_purple", "#6366f1"), bg=self.card_bg).pack(side=tk.LEFT, padx=10)
-        tk.Label(leg, text="● T-Zero Compressed Prompt", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("accent_coral", "#f97316"), bg=self.card_bg).pack(side=tk.LEFT, padx=10)
 
     def _draw(self, event=None):
         w = max(20, self.c.winfo_width())
@@ -4491,6 +4419,10 @@ class AdvancedTokenDistributionChart(tk.Canvas):
             self.create_text(w - 6, y + 7, text=f"{size_str} ({pct:.0f}%)", fill=PALETTE["text_muted"], font=("Segoe UI", 7, "bold"), anchor="e")
 
 
+def _run_desktop_git(args, **kwargs):
+    return subprocess.run(args, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), **kwargs)
+
+
 class CustomChangelogManager:
     """Safely retrieves git log history and repository diffs asynchronously."""
     def __init__(self, target_dir: str):
@@ -4502,7 +4434,7 @@ class CustomChangelogManager:
                 callback([])
                 return
             try:
-                res = subprocess.run(
+                res = _run_desktop_git(
                     ["git", "rev-parse", "--is-inside-work-tree"], 
                     cwd=self.target_dir, 
                     capture_output=True, 
@@ -4513,7 +4445,7 @@ class CustomChangelogManager:
                     callback([])
                     return
 
-                res = subprocess.run(
+                res = _run_desktop_git(
                     ["git", "log", "-n", "15", "--pretty=format:%s (%an)"], 
                     cwd=self.target_dir, 
                     capture_output=True, 
@@ -4547,7 +4479,7 @@ class CustomChangelogManager:
     def get_git_diff_async(self, callback: Callable) -> None:
         def run_thread():
             try:
-                res = subprocess.run(
+                res = _run_desktop_git(
                     ["git", "diff", "HEAD"], 
                     cwd=self.target_dir, 
                     capture_output=True, 
@@ -4650,6 +4582,9 @@ class AutoReadmeGUI:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.lang = "en"
+        self._ui_thread = threading.get_ident()
+        self._ui_callbacks = SimpleQueue()
+        self.root.after(25, self._drain_ui_callbacks)
         
         # State parameters
         self.scanned_files: List[str] = []
@@ -4723,66 +4658,35 @@ class AutoReadmeGUI:
         self.load_saved_credentials()
         self.setup_keyboard_shortcuts()
         self.start_system_telemetry()
-        self.start_community_stats_refresh()
-        if "unittest" not in sys.modules:
-            self.safe_after(1200, self.check_and_show_startup_popups)
 
     def _attach_tooltip(self, widget, text: str):
-        """Attach a sleek floating English tooltip on mouse hover."""
-        if not TK_AVAILABLE or widget is None:
-            return
-        tip_win = {"w": None}
+        """Show toolbar hints in the status strip without creating a window."""
+        def show_hint(_event):
+            if hasattr(self, "status_hint_lbl"):
+                self.status_hint_lbl.configure(text=text)
 
-        def show_tip(_event=None):
-            try:
-                if tip_win["w"] or not widget.winfo_exists():
-                    return
-                tw = tk.Toplevel(widget)
-                tw.overrideredirect(True)
-                tw.attributes("-topmost", True)
-                x = widget.winfo_rootx() + widget.winfo_width() + 8
-                y = widget.winfo_rooty() + max(0, (widget.winfo_height() - 24) // 2)
-                tw.geometry(f"+{x}+{y}")
-                lbl = tk.Label(
-                    tw,
-                    text=text,
-                    bg=PALETTE.get("card_bg", "#0f172a"),
-                    fg=PALETTE.get("text_main", "#f8fafc"),
-                    font=("Segoe UI", 8, "bold"),
-                    padx=9,
-                    pady=4,
-                    highlightthickness=1,
-                    highlightbackground=PALETTE.get("accent_cyan", "#38bdf8"),
-                )
-                lbl.pack()
-                tip_win["w"] = tw
-            except Exception:
-                pass
+        def clear_hint(_event):
+            if hasattr(self, "status_hint_lbl"):
+                self.status_hint_lbl.configure(text="")
 
-        def hide_tip(_event=None):
-            tw = tip_win.get("w")
-            tip_win["w"] = None
-            if tw is not None:
-                try:
-                    tw.destroy()
-                except Exception:
-                    pass
+        widget.bind("<Enter>", show_hint, add="+")
+        widget.bind("<Leave>", clear_hint, add="+")
+        widget.bind("<ButtonPress>", clear_hint, add="+")
 
-        try:
-            widget.bind("<Enter>", show_tip, add="+")
-            widget.bind("<Leave>", hide_tip, add="+")
-            widget.bind("<ButtonPress>", hide_tip, add="+")
-        except Exception:
-            pass
-        
     def safe_after(self, ms: int, func, *args):
-        """Thread-safe and lifecycle-safe wrapper around root.after."""
-        try:
-            if hasattr(self, "root") and self.root and self.root.winfo_exists():
-                return self.root.after(ms, func, *args)
-        except Exception:
-            pass
-        return None
+        if getattr(self, "_ui_thread", threading.get_ident()) != threading.get_ident():
+            self._ui_callbacks.put((ms, func, args))
+            return None
+        return self.root.after(ms, func, *args)
+
+    def _drain_ui_callbacks(self):
+        self.root.after(25, self._drain_ui_callbacks)
+        for _ in range(32):
+            try:
+                ms, callback, args = self._ui_callbacks.get_nowait()
+            except Empty:
+                break
+            self.root.after(ms, callback, *args)
 
     def setup_keyboard_shortcuts(self):
         self.root.bind("<Control-s>", lambda e: self.run_scanner())
@@ -4814,7 +4718,7 @@ class AutoReadmeGUI:
 
         # 7 Tabs with sleek icons
         self.tabs = ["overview_tab", "selector_tab", "changelog_tab", "generate_tab", "template_tab", "graph_tab", "settings_tab"]
-        self.tab_icons = ["🏠", "📂", "🔀", "🚀", "🧪", "📊", "⚙️"]
+        self.tab_icons = ["⌂", "▤", "⑂", "▷", "◇", "▥", "⚙"]
         self.tab_buttons: List[tk.Label] = []
         self.tab_containers: List[tk.Frame] = []
         self.nav_indicators: List[tk.Frame] = []
@@ -4870,7 +4774,7 @@ class AutoReadmeGUI:
 
         # 2. TOP HEADER BAR
         self.header = GlassCard(self.bg_canvas)
-        self.header.place(x=82, y=8, relwidth=1.0, width=-92, height=48)
+        self.header.place(x=82, y=8, relwidth=1.0, width=-92, height=54)
 
         title_frame = tk.Frame(self.header, bg=PALETTE["card_bg"])
         title_frame.pack(side=tk.LEFT, fill=tk.Y, padx=14, pady=2)
@@ -4878,7 +4782,7 @@ class AutoReadmeGUI:
         title_row = tk.Frame(title_frame, bg=PALETTE["card_bg"])
         title_row.pack(anchor=tk.W)
 
-        self.title_lbl = tk.Label(title_row, text=get_text("title", self.lang), font=("Segoe UI", 11, "bold"), fg=PALETTE.get("accent_cyan", "#3843a0"), bg=PALETTE["card_bg"])
+        self.title_lbl = tk.Label(title_row, text=get_text("title", self.lang), font=("Segoe UI", 12, "bold"), fg=PALETTE.get("accent_cyan", "#3843a0"), bg=PALETTE["card_bg"])
         self.title_lbl.pack(side=tk.LEFT)
 
         self.status_dot = GlowingStatusDot(title_row)
@@ -4973,7 +4877,7 @@ class AutoReadmeGUI:
 
         self.star_header_btn = CanvasPillButton(
             header_controls,
-            text=f"★ STAR ({self.community_stats['stars']}★)",
+            text="★ STAR ON GITHUB",
             command=self.open_star_action,
             height=28,
             radius=14,
@@ -4986,7 +4890,7 @@ class AutoReadmeGUI:
 
         # 3. MAIN CONTENT FRAME
         self.content = tk.Frame(self.bg_canvas, bg=PALETTE["bg_start"], bd=0)
-        self.content.place(x=82, y=62, relwidth=1.0, width=-92, relheight=1.0, height=-94)
+        self.content.place(x=82, y=68, relwidth=1.0, width=-92, relheight=1.0, height=-100)
 
         self.tab_frames = [tk.Frame(self.content, bg=PALETTE["bg_start"]) for _ in range(7)]
         self.setup_tab_setup()
@@ -5004,9 +4908,14 @@ class AutoReadmeGUI:
         s_pill_bot = tk.Frame(self.status_bar, bg=PALETTE["card_bg"], highlightthickness=1, highlightbackground=PALETTE["card_border"])
         s_pill_bot.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
-        tk.Label(s_pill_bot, text="📋 SYSTEM LOG:", font=("Segoe UI", 7, "bold"), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT, padx=(8, 4), pady=2)
-        self.status_bar_lbl = tk.Label(s_pill_bot, text="[ONLINE] Siber Akademi T-Zero Context builder loaded.", font=("Consolas", 7), fg=PALETTE.get("accent_cyan", "#3843a0"), bg=PALETTE["card_bg"])
+        tk.Label(s_pill_bot, text="STATUS", font=("Segoe UI", 7, "bold"), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT, padx=(8, 4), pady=2)
+        self.status_bar_lbl = tk.Label(s_pill_bot, text="Ready", font=("Segoe UI", 9), fg=PALETTE.get("accent_cyan", "#3843a0"), bg=PALETTE["card_bg"])
         self.status_bar_lbl.pack(side=tk.LEFT, pady=2)
+        self.status_hint_lbl = tk.Label(
+            s_pill_bot, bg=PALETTE["card_bg"], fg=PALETTE["text_muted"],
+            font=("Segoe UI", 8), anchor="e",
+        )
+        self.status_hint_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=8)
 
         self.status_toggle_lbl = tk.Label(s_pill_bot, text="▲ Show Console", font=("Segoe UI", 7, "bold"), fg=PALETTE.get("accent_purple", "#6366f1"), bg=PALETTE["card_bg"], cursor="hand2")
         self.status_toggle_lbl.pack(side=tk.RIGHT, padx=8, pady=2)
@@ -5079,38 +4988,65 @@ class AutoReadmeGUI:
         self.show_toast(f"Sound effects {'enabled' if SFX_ENABLED else 'disabled'}", "info")
 
     def show_toast(self, message: str, kind: str = "info", duration_ms: int = 2500):
-        try:
-            border_col = PALETTE["success"] if kind == "success" else (PALETTE["error"] if kind == "error" else PALETTE["accent_cyan"])
-            toast = tk.Frame(self.bg_canvas, bg=PALETTE["card_bg"], highlightthickness=1, highlightbackground=border_col, bd=0)
-            icon = "✔" if kind == "success" else ("⚠" if kind == "error" else "✦")
-            
-            tk.Label(toast, text=icon, font=("Segoe UI", 11, "bold"), fg=border_col, bg=PALETTE["card_bg"]).pack(side=tk.LEFT, padx=(12, 6), pady=6)
-            tk.Label(toast, text=message, font=("Segoe UI", 9, "bold"), fg=PALETTE["text_main"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT, padx=(0, 16), pady=6)
-            toast.place(relx=0.68, rely=0.79, relwidth=0.30, height=38)
-            
-            def fade():
-                try:
-                    toast.destroy()
-                except Exception:
-                    pass
-            self.root.after(duration_ms, fade)
-        except Exception:
-            pass
+        """Show one status message inside the application."""
+        if not hasattr(self, "status_bar_lbl"):
+            return
+        label = self.status_bar_lbl
+        previous = getattr(self, "_status_reset", None)
+        if previous:
+            self.root.after_cancel(previous)
+        color = {"success": PALETTE["success"], "error": PALETTE["error"],
+                 "warning": PALETTE["accent_coral"]}.get(kind, PALETTE["text_main"])
+        label.configure(text=message.splitlines()[0] if message else "", fg=color)
+
+        def reset():
+            self._status_reset = None
+            if label.winfo_exists():
+                label.configure(text="Ready", fg=PALETTE["text_main"])
+        self._status_reset = self.root.after(duration_ms, reset)
+
+    def _show_info(self, title, message, **kwargs):
+        self._show_notice(title, message, "info")
+
+    def _show_warning(self, title, message, **kwargs):
+        self._show_notice(title, message, "warning")
+
+    def _show_error(self, title, message, **kwargs):
+        self._show_notice(title, message, "error")
+
+    def _show_notice(self, title, message, kind):
+        self.show_toast(f"{title} · {message}", kind, 8000)
+        if "\n" in str(message):
+            self.log(f"{title}: {message}")
 
     def open_web_console(self):
+        """Start a loopback-only server once and open its actual address."""
         play_sfx("click")
         try:
-            from tzero.tzero_dashboard import start_dashboard_server, DASHBOARD_PORT
-            if not getattr(self, "_web_server_started", False):
-                try:
-                    threading.Thread(target=lambda: start_dashboard_server(DASHBOARD_PORT, open_browser=False), daemon=True).start()
-                    self._web_server_started = True
-                except Exception:
-                    pass
-            webbrowser.open(f"http://localhost:{DASHBOARD_PORT}")
-            self.show_toast("T-Zero Web Console & Superdesign opened", "success")
-        except Exception:
-            webbrowser.open("http://localhost:8421")
+            server = getattr(self, "_web_server", None)
+            if server is None:
+                from tzero.tzero_dashboard import start_dashboard_server, DASHBOARD_PORT
+                server = start_dashboard_server(DASHBOARD_PORT, open_browser=False)
+                self._web_server = server
+                threading.Thread(target=server.serve_forever, daemon=True).start()
+
+                def close_server(event):
+                    if event.widget is self.root and getattr(self, "_web_server", None) is server:
+                        self._web_server = None
+                        def shutdown():
+                            server.shutdown()
+                            server.server_close()
+                        threading.Thread(target=shutdown, daemon=True).start()
+
+                self.root.bind("<Destroy>", close_server, add="+")
+            url = f"http://127.0.0.1:{server.server_address[1]}/"
+            if webbrowser.open(url):
+                self.show_toast("T-Zero Web Console opened", "success")
+            else:
+                self.show_toast(f"Open {url} in your browser", "info", 6000)
+        except Exception as exc:
+            self.log(f"Web Console could not start: {exc}")
+            self.show_toast(f"Web Console could not start: {exc}", "error", 6000)
 
     def run_quick_security_audit(self):
         self.open_security_audit_dialog()
@@ -5123,6 +5059,20 @@ class AutoReadmeGUI:
         if not target or not os.path.exists(target):
             target = os.getcwd()
 
+        self.show_toast("Scanning workspace for security findings...", "info")
+
+        def worker():
+            try:
+                result = self._collect_security_audit(target)
+                self.safe_after(0, self._show_security_audit_results, target, result)
+            except Exception as exc:
+                message = str(exc)
+                self.safe_after(0, lambda: self.show_toast(f"Security audit failed: {message}", "error", 6000))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _collect_security_audit(self, target):
+        """Collect findings away from Tk's event loop."""
         key_patterns = [
             (re.compile(r"""(?i)(?:api_key|apikey|secret|password|auth_token)\s*=\s*['\"][A-Za-z0-9_\-\.]{16,}['\"]"""), "Hardcoded Secret / API Key"),
             (re.compile(r'sk-[a-zA-Z0-9]{20,}'), "OpenAI API Key Pattern"),
@@ -5202,13 +5152,19 @@ class AutoReadmeGUI:
         except Exception:
             pass
 
+        return (audit_issues, py_files_count, total_scanned_files,
+                total_lines_count, leaks_count, smells_count, arch_violations_count)
+
+    def _show_security_audit_results(self, target, result):
+        (audit_issues, py_files_count, total_scanned_files, total_lines_count,
+         leaks_count, smells_count, arch_violations_count) = result
         # Audio and status feedback
         if leaks_count > 0:
             play_sfx("error")
             self.show_toast(f"🚨 T-001 ALERT: {leaks_count} leak(s) detected!", "error", 5000)
         else:
             play_sfx("success")
-            self.show_toast(f"✅ 100% Zero-Leak Security Clean! ({total_scanned_files} files scanned)", "success", 4000)
+            self.show_toast(f"No matching secret patterns found ({total_scanned_files} files scanned)", "success", 4000)
 
         self.log(f"T-Zero Security Audit: {total_scanned_files} files scanned, {leaks_count} secrets, {arch_violations_count} arch violations, {smells_count} AST smells.")
 
@@ -5449,8 +5405,6 @@ class AutoReadmeGUI:
             self.search_entry.insert(0, old_search)
         if self.has_scanned:
             self.rebuild_selector_tree()
-            if old_search:
-                self.filter_files_tree()
             if old_preview and self.tree.exists(old_preview):
                 self.tree.selection_set(old_preview)
                 self.on_file_select_changed(None)
@@ -5519,7 +5473,7 @@ class AutoReadmeGUI:
         if self.active_tab_index == 1 and self.scanned_files:
             self.search_entry.delete(0, tk.END)
             self.search_entry.insert(0, self.header_search_entry.get())
-            self.filter_files_tree()
+            self._schedule_file_search()
 
     def open_global_search(self):
         self.header_search_entry.focus_set()
@@ -5900,10 +5854,10 @@ class AutoReadmeGUI:
             filepath = filedialog.asksaveasfilename(defaultextension=".dat", filetypes=[("Data Files", "*.dat")])
             if filepath:
                 if KeyringSecretsBackupManager.backup_credentials(filepath, key):
-                    messagebox.showinfo("Success", "Credentials backed up securely!")
+                    self._show_info("Success", "Credentials backed up securely!")
                     dialog.destroy()
                 else:
-                    messagebox.showerror("Error", "Backup operation failed.")
+                    self._show_error("Error", "Backup operation failed.")
                     
         def run_restore():
             key = key_entry.get().strip()
@@ -5912,10 +5866,10 @@ class AutoReadmeGUI:
             filepath = filedialog.askopenfilename(filetypes=[("Data Files", "*.dat")])
             if filepath:
                 if KeyringSecretsBackupManager.restore_credentials(filepath, key):
-                    messagebox.showinfo("Success", "Credentials restored securely!")
+                    self._show_info("Success", "Credentials restored securely!")
                     dialog.destroy()
                 else:
-                    messagebox.showerror("Error", "Restore operation failed. Invalid key?")
+                    self._show_error("Error", "Restore operation failed. Invalid key?")
                     
         btn_row = tk.Frame(pad, bg=PALETTE["bg_start"])
         btn_row.pack(fill=tk.X, pady=10)
@@ -5954,7 +5908,7 @@ class AutoReadmeGUI:
                 self.log(f"Saved global scanner thread workers limit: {workers}, tokens limit: {tokens}")
                 dialog.destroy()
             except ValueError:
-                messagebox.showerror("Error", "Values must be integer values!")
+                self._show_error("Error", "Values must be integer values!")
                 
         tk.Button(pad, text="Save configs", bg=PALETTE["success"], fg="#ffffff", relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=save).pack()
 
@@ -5998,7 +5952,7 @@ class AutoReadmeGUI:
                 self.log(f"Cleared credentials for {provider} from keyring.")
                 refresh_secrets_tree()
             except Exception as e:
-                messagebox.showerror("Error", f"Failed: {e}")
+                self._show_error("Error", f"Failed: {e}")
                 
         tk.Button(row, text="❌ Clear Selected Key", bg=PALETTE["card_border"], fg=PALETTE["error"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=delete_secret).pack(fill=tk.X)
 
@@ -6012,7 +5966,7 @@ class AutoReadmeGUI:
         profile["ignored_folders"] = preset["ignored"]
         _config_mgr.save()
         self.log(f"Applied scan layout preset parameters: {name}")
-        messagebox.showinfo("Success", f"Preset applied:\n{name}")
+        self._show_info("Success", f"Preset applied:\n{name}")
 
     def import_profile_json(self):
         filepath = filedialog.askopenfilename(filetypes=[("JSON Files", "*.json")])
@@ -6026,9 +5980,9 @@ class AutoReadmeGUI:
             self.refresh_profile_listbox()
             self.load_saved_credentials()
             self.log(f"Imported settings profile from {filepath}")
-            messagebox.showinfo("Success", f"Successfully imported settings profile: {profile_name}")
+            self._show_info("Success", f"Successfully imported settings profile: {profile_name}")
         else:
-            messagebox.showerror("Error", "Invalid profile structure!")
+            self._show_error("Error", "Invalid profile structure!")
 
     def export_profile_json(self):
         filepath = filedialog.asksaveasfilename(defaultextension=".json", filetypes=[("JSON Files", "*.json")])
@@ -6037,9 +5991,9 @@ class AutoReadmeGUI:
         profile = _config_mgr.get_profile()
         if ProfileImporterExporter.export_profile(profile, filepath):
             self.log(f"Exported settings profile details: {filepath}")
-            messagebox.showinfo("Success", f"Profile exported successfully to:\n{filepath}")
+            self._show_info("Success", f"Profile exported successfully to:\n{filepath}")
         else:
-            messagebox.showerror("Error", "Failed to export profile.")
+            self._show_error("Error", "Failed to export profile.")
 
     def open_ignored_folders_dialog(self):
         dialog = tk.Toplevel(self.root)
@@ -6127,7 +6081,7 @@ class AutoReadmeGUI:
             return
         val = self.profile_listbox.get(sel[0]).replace(" [Active]", "").strip()
         if val == "default":
-            messagebox.showwarning("Warning", "Cannot delete the default profile.")
+            self._show_warning("Warning", "Cannot delete the default profile.")
             return
         if _config_mgr.delete_profile(val):
             self.refresh_profile_listbox()
@@ -6184,7 +6138,7 @@ class AutoReadmeGUI:
                         r_chat = requests.post(chat_url, json=chat_payload, headers=headers, timeout=8)
                         if r_chat.status_code == 200:
                             self.safe_after(0, lambda: self.status_dot.set_status("green"))
-                            self.safe_after(0, lambda: messagebox.showinfo("Success", get_text("ping_success", self.lang)))
+                            self.safe_after(0, lambda: self._show_info("Success", get_text("ping_success", self.lang)))
                         elif r_chat.status_code == 401:
                             self.safe_after(0, lambda: self.status_dot.set_status("red"))
                             warn_msg = (
@@ -6195,7 +6149,7 @@ class AutoReadmeGUI:
                                 f"3. Generate a new active API key at https://build.nvidia.com and enter it in the Settings tab.\n\n"
                                 f"⚡ With the T-Zero Local Offline AST Engine, full context generation works 100% free even without an API key!"
                             )
-                            self.safe_after(0, lambda: messagebox.showwarning("Authorization Error (401)", warn_msg))
+                            self.safe_after(0, lambda: self._show_warning("Authorization Error (401)", warn_msg))
                         elif r_chat.status_code == 403:
                             self.safe_after(0, lambda: self.status_dot.set_status("yellow"))
                             warn_msg = (
@@ -6205,26 +6159,26 @@ class AutoReadmeGUI:
                                 f"1. Create a new API key at https://build.nvidia.com with 'Public API Endpoints' permission enabled.\n"
                                 f"2. Or run T-Zero in Local Offline AST Mode to synthesize 100% complete context without any API key!"
                             )
-                            self.safe_after(0, lambda: messagebox.showwarning("Partial Permission (403)", warn_msg))
+                            self.safe_after(0, lambda: self._show_warning("Partial Permission (403)", warn_msg))
                         elif r_chat.status_code == 410:
                             self.safe_after(0, lambda: self.status_dot.set_status("yellow"))
-                            self.safe_after(0, lambda: messagebox.showwarning(
+                            self.safe_after(0, lambda: self._show_warning(
                                 "Model End of Life (410)",
                                 f"Model '{target_model}' has reached End of Life. Please select 'deepseek-ai/deepseek-v4.1-flash' from the dropdown."
                             ))
                         else:
                             self.safe_after(0, lambda: self.status_dot.set_status("yellow"))
-                            self.safe_after(0, lambda: messagebox.showwarning("API Response", f"Remote API status: {r_chat.status_code}\n{r_chat.text[:200]}"))
+                            self.safe_after(0, lambda: self._show_warning("API Response", f"Remote API status: {r_chat.status_code}\n{r_chat.text[:200]}"))
                     except Exception:
                         self.safe_after(0, lambda: self.status_dot.set_status("green"))
-                        self.safe_after(0, lambda: messagebox.showinfo("Success", get_text("ping_success", self.lang)))
+                        self.safe_after(0, lambda: self._show_info("Success", get_text("ping_success", self.lang)))
                 else:
                     self.safe_after(0, lambda: self.status_dot.set_status("red"))
-                    self.safe_after(0, lambda: messagebox.showerror("Failure", f"Code: {r.status_code}\n{r.text}"))
+                    self.safe_after(0, lambda: self._show_error("Failure", f"Code: {r.status_code}\n{r.text}"))
             except Exception as e:
                 err_msg = str(e)
                 self.safe_after(0, lambda: self.status_dot.set_status("red"))
-                self.safe_after(0, lambda msg=err_msg: messagebox.showerror("Exception", msg))
+                self.safe_after(0, lambda msg=err_msg: self._show_error("Exception", msg))
         threading.Thread(target=run, daemon=True).start()
 
     def browse_dir(self):
@@ -6241,29 +6195,31 @@ class AutoReadmeGUI:
 
     def run_scanner(self):
         target = self.dir_entry.get().strip()
-        if not target or not os.path.exists(target):
-            messagebox.showerror("Error", "Workspace path does not exist!")
+        if not os.path.isdir(target):
+            self._show_error("Error", "Choose an existing workspace folder.")
             return
             
+        if getattr(self, "_scan_running", False):
+            return
+        self._scan_running = True
         self.scan_btn.config(state=tk.DISABLED, text="Scanning...")
         self.log(f"Crawling directory signatures: {target}")
         
-        provider = self.provider_var.get()
-        key = self.api_key_entry.get().strip()
-        if key:
-            _config_mgr.set_credential(provider, key)
-            
         def run_thread():
             try:
                 files, sizes, snippets = self.scanner.scan_directory(target)
-                self.safe_after(0, lambda: self.on_scan_finish(files, sizes, snippets))
-            except Exception as e:
-                err_msg = str(e)
-                self.safe_after(0, lambda msg=err_msg: messagebox.showerror("Error", msg))
-                self.safe_after(0, lambda: self.scan_btn.config(state=tk.NORMAL, text=get_text("scan_btn", self.lang)))
+                self.safe_after(0, self.on_scan_finish, files, sizes, snippets)
+            except Exception as exc:
+                self.safe_after(0, self._on_scan_error, str(exc))
         threading.Thread(target=run_thread, daemon=True).start()
 
+    def _on_scan_error(self, message):
+        self._scan_running = False
+        self.scan_btn.config(state=tk.NORMAL, text=get_text("scan_btn", self.lang))
+        self._show_error("Workspace scan failed", message)
+
     def on_scan_finish(self, files, sizes, snippets):
+        self._scan_running = False
         self.has_scanned = True
         self.scanned_files = files
         self.file_sizes = sizes
@@ -6274,9 +6230,6 @@ class AutoReadmeGUI:
         
         self.rebuild_selector_tree()
         self.scan_btn.config(state=tk.NORMAL, text=get_text("scan_btn", self.lang))
-        if self.search_entry.get().strip():
-            self.filter_files_tree()
-        
         # Update live KPI chips & circular gauge from reference design
         total_tok = sum(len(v) for v in snippets.values()) // 4
         scanned_n = len(files)
@@ -6295,9 +6248,6 @@ class AutoReadmeGUI:
         executable_dir = os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else None
         if not self.dir_entry.get().strip():
             self.dir_entry.insert(0, resolve_default_workspace(executable_dir=executable_dir))
-        target = self.dir_entry.get().strip()
-        if target and os.path.isdir(target) and not getattr(self, "has_scanned", False) and "unittest" not in sys.modules:
-            self.safe_after(250, self.run_scanner)
 
     def show_shortcuts_modal(self):
         dialog = tk.Toplevel(self.root)
@@ -6406,7 +6356,7 @@ class AutoReadmeGUI:
                 self.root.clipboard_clear()
                 self.root.clipboard_append(val)
                 self.log(f"Copied to clipboard ({label}): {val}")
-                messagebox.showinfo("Copied", f"{label} address copied to clipboard:\n{val}")
+                self._show_info("Copied", f"{label} address copied to clipboard:\n{val}")
             except Exception:
                 pass
 
@@ -6708,7 +6658,7 @@ class AutoReadmeGUI:
         tk.Label(toolbar, text="🔍", font=("Segoe UI", 9, "bold"), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT, padx=(8, 2))
         self.search_entry = apply_entry_focus_glow(tk.Entry(toolbar, bg=PALETTE["bg_start"], fg=PALETTE["text_main"], insertbackground="#ffffff", relief=tk.FLAT, width=15, highlightthickness=1, highlightbackground=PALETTE["card_border"]))
         self.search_entry.pack(side=tk.LEFT, ipady=3)
-        self.search_entry.bind("<KeyRelease>", self.filter_files_tree)
+        self.search_entry.bind("<KeyRelease>", self._schedule_file_search)
         
         self.extensions_btn = apply_modern_hover(tk.Button(toolbar, text="🔍 Filters", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=self.open_extensions_filter_dialog, cursor="hand2"))
         self.extensions_btn.pack(side=tk.LEFT, padx=4)
@@ -6844,7 +6794,7 @@ class AutoReadmeGUI:
                 except Exception as e:
                     self.log(f"AST Refactor failed in {filepath}: {e}")
                     
-            messagebox.showinfo("Success", f"AST refactored successfully in {modified_count} python files.")
+            self._show_info("Success", f"AST refactored successfully in {modified_count} python files.")
             dialog.destroy()
             self.run_scanner()
             
@@ -7005,7 +6955,7 @@ class AutoReadmeGUI:
             try:
                 rx = re.compile(pattern)
             except Exception as e:
-                messagebox.showerror("Error", f"Invalid regex: {e}")
+                self._show_error("Error", f"Invalid regex: {e}")
                 return
                 
             selected_files = [f for f, v in self.file_checked.items() if v]
@@ -7051,7 +7001,7 @@ class AutoReadmeGUI:
                     self.log(f"Replaced regex pattern in {filepath}")
                 except Exception as e:
                     self.log(f"Failed replacement in {filepath}: {e}")
-            messagebox.showinfo("Success", f"Replaced regex pattern successfully in {len(files_to_modify)} files.")
+            self._show_info("Success", f"Replaced regex pattern successfully in {len(files_to_modify)} files.")
             dialog.destroy()
             self.run_scanner()
             
@@ -7112,39 +7062,17 @@ class AutoReadmeGUI:
         del_btn = tk.Button(pad, text="❌ Delete Selected", bg=PALETTE["card_border"], fg=PALETTE["error"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=delete, cursor="hand2")
         del_btn.pack(fill=tk.X, pady=(5, 0))
 
+    def _schedule_file_search(self, event=None):
+        pending = getattr(self, "_pending_file_search", None)
+        if pending:
+            self.root.after_cancel(pending)
+        self._pending_file_search = self.root.after(150, self.filter_files_tree)
+
     def filter_files_tree(self, event=None):
-        query = self.search_entry.get().strip().lower()
-        if not query:
-            self.rebuild_selector_tree()
-            return
-            
-        for item in self.tree.get_children():
-            self.tree.delete(item)
-            
-        inserted_dirs = {}
-        for filepath in self.scanned_files:
-            if query not in filepath.lower():
-                continue
-            parts = filepath.replace("\\", "/").split("/")
-            parent = ""
-            for i in range(len(parts) - 1):
-                dir_path = "/".join(parts[:i+1])
-                dir_name = parts[i]
-                if dir_path not in inserted_dirs:
-                    display = f"☑ 📁 {dir_name}"
-                    iid = self.tree.insert(parent, "end", iid=f"dir:{dir_path}", text=display, open=True)
-                    inserted_dirs[dir_path] = iid
-                parent = inserted_dirs[dir_path]
-                
-            fname = parts[-1]
-            sz_kb = self.file_sizes.get(filepath, 0) / 1024
-            checked = self.file_checked.get(filepath, True)
-            glyph = "☑" if checked else "☐"
-            status_txt = "Included" if checked else "Excluded"
-            
-            self.tree.insert(parent, "end", iid=filepath, text=f"{glyph} 📄 {fname}", values=(f"{sz_kb:.1f} KB", status_txt))
-        self._update_tree_empty_state()
-        self.update_parent_states()
+        if getattr(self, "_pending_file_search", None):
+            self.root.after_cancel(self._pending_file_search)
+            self._pending_file_search = None
+        self.rebuild_selector_tree()
 
     def on_file_select_changed(self, event):
         selected_items = self.tree.selection()
@@ -7186,7 +7114,7 @@ class AutoReadmeGUI:
             with open(full_path, "w", encoding="utf-8") as f:
                 f.write(content)
             self.log(f"Saved modified file changes directly: {self.active_preview_file}")
-            messagebox.showinfo("Saved", f"Successfully saved file edits:\n{self.active_preview_file}")
+            self._show_info("Saved", f"Successfully saved file edits:\n{self.active_preview_file}")
             
             sz = os.path.getsize(full_path)
             self.file_sizes[self.active_preview_file] = sz
@@ -7197,7 +7125,7 @@ class AutoReadmeGUI:
             
             self.update_selector_stats()
         except Exception as e:
-            messagebox.showerror("Error", f"Failed to save file edits: {e}")
+            self._show_error("Error", f"Failed to save file edits: {e}")
 
     def apply_smart_selection_heuristic(self):
         code_exts = {".py", ".js", ".ts", ".rs", ".go", ".cpp", ".c", ".h", ".jsx", ".tsx", ".sh", ".bat"}
@@ -7209,33 +7137,50 @@ class AutoReadmeGUI:
                 self.file_checked[f] = False
 
     def rebuild_selector_tree(self):
-        for item in self.tree.get_children():
-            self.tree.delete(item)
-            
-        inserted_dirs = {}
-        for filepath in self.scanned_files:
-            parts = filepath.replace("\\", "/").split("/")
-            parent = ""
-            for i in range(len(parts) - 1):
-                dir_path = "/".join(parts[:i+1])
-                dir_name = parts[i]
-                if dir_path not in inserted_dirs:
-                    display = f"☑ 📁 {dir_name}"
-                    iid = self.tree.insert(parent, "end", iid=f"dir:{dir_path}", text=display, open=True)
-                    inserted_dirs[dir_path] = iid
-                parent = inserted_dirs[dir_path]
-                
-            fname = parts[-1]
-            sz_kb = self.file_sizes.get(filepath, 0) / 1024
-            checked = self.file_checked.get(filepath, True)
-            glyph = "☑" if checked else "☐"
-            status_txt = "Included" if checked else "Excluded"
-            
-            self.tree.insert(parent, "end", iid=filepath, text=f"{glyph} 📄 {fname}", values=(f"{sz_kb:.1f} KB", status_txt))
-            
-        self._update_tree_empty_state()
-        self.update_selector_stats()
-        self.update_parent_states()
+        tree = self.tree
+        query = self.search_entry.get().strip().casefold()
+        paths = [path for path in self.scanned_files if query in path.casefold()]
+        remaining = iter(paths)
+        self._selector_render = remaining
+        selected = tree.selection()
+        tree.delete(*tree.get_children())
+        directories = {}
+
+        def insert_batch():
+            if self._selector_render is not remaining or self.tree is not tree:
+                return
+
+            for _ in range(200):
+                filepath = next(remaining, None)
+                if filepath is None:
+                    self._update_tree_empty_state()
+                    self.update_selector_stats()
+                    self.update_parent_states()
+                    if selected and tree.exists(selected[0]):
+                        tree.selection_set(selected[0])
+                    return
+                parts = filepath.replace("\\", "/").split("/")
+                parent = ""
+                directory = ""
+                for name in parts[:-1]:
+                    directory = f"{directory}/{name}" if directory else name
+                    if directory not in directories:
+                        directories[directory] = tree.insert(
+                            parent, "end", iid=f"dir:{directory}", text=f"☑ 📁 {name}", open=True,
+                        )
+                    parent = directories[directory]
+
+                size_kb = self.file_sizes.get(filepath, 0) / 1024
+                checked = self.file_checked.get(filepath, True)
+                glyph = "☑" if checked else "☐"
+                status = "Included" if checked else "Excluded"
+                tree.insert(parent, "end", iid=filepath, text=f"{glyph} 📄 {parts[-1]}",
+                            values=(f"{size_kb:.1f} KB", status))
+
+            self.tree_empty_lbl.place_forget()
+            self.root.after(1, insert_batch)
+
+        insert_batch()
 
     def _update_tree_empty_state(self):
         if not hasattr(self, "tree_empty_lbl"):
@@ -7486,7 +7431,7 @@ class AutoReadmeGUI:
         
         def check_status():
             try:
-                res = subprocess.run(["git", "status", "--porcelain"], cwd=target, capture_output=True, text=True, timeout=5)
+                res = _run_desktop_git(["git", "status", "--porcelain"], cwd=target, capture_output=True, text=True, timeout=5)
                 lines = res.stdout.strip().splitlines()
                 if lines and lines != [""]:
                     status_lbl.config(text=f"Detected {len(lines)} uncommitted changes.")
@@ -7500,17 +7445,17 @@ class AutoReadmeGUI:
         def run_commit():
             msg = msg_entry.get().strip()
             if not msg:
-                messagebox.showwarning("Warning", "Commit message cannot be empty!")
+                self._show_warning("Warning", "Commit message cannot be empty!")
                 return
             try:
-                subprocess.run(["git", "add", "."], cwd=target, check=True)
-                res = subprocess.run(["git", "commit", "-m", msg], cwd=target, capture_output=True, text=True)
+                _run_desktop_git(["git", "add", "."], cwd=target, check=True)
+                res = _run_desktop_git(["git", "commit", "-m", msg], cwd=target, capture_output=True, text=True)
                 self.log(res.stdout or res.stderr)
-                messagebox.showinfo("Success", "Successfully staged and committed workspace changes!")
+                self._show_info("Success", "Successfully staged and committed workspace changes!")
                 dialog.destroy()
                 self.sync_git_commits()
             except Exception as e:
-                messagebox.showerror("Error", f"Failed to commit: {e}")
+                self._show_error("Error", f"Failed to commit: {e}")
                 
         btn_row = tk.Frame(pad, bg=PALETTE["bg_start"])
         btn_row.pack(fill=tk.X)
@@ -7539,12 +7484,12 @@ class AutoReadmeGUI:
             name = entry.get().strip()
             if name:
                 try:
-                    res = subprocess.run(["git", "checkout", "-b", name], cwd=target, capture_output=True, text=True, timeout=10)
+                    res = _run_desktop_git(["git", "checkout", "-b", name], cwd=target, capture_output=True, text=True, timeout=10)
                     self.log(res.stdout or res.stderr)
                     self.sync_git_commits()
                     dialog.destroy()
                 except Exception as e:
-                    messagebox.showerror("Error", f"Failed to create branch: {e}")
+                    self._show_error("Error", f"Failed to create branch: {e}")
                     
         tk.Button(pad, text="Create Branch", bg=PALETTE["success"], fg="#ffffff", relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=save).pack()
 
@@ -7568,7 +7513,7 @@ class AutoReadmeGUI:
         text.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
         
         try:
-            res = subprocess.run(["git", "status", "--short"], cwd=target, capture_output=True, text=True, timeout=5)
+            res = _run_desktop_git(["git", "status", "--short"], cwd=target, capture_output=True, text=True, timeout=5)
             text.insert(tk.END, res.stdout or "No modifications detected in status.")
         except Exception as e:
             text.insert(tk.END, f"Error: {e}")
@@ -7581,14 +7526,15 @@ class AutoReadmeGUI:
         if not target or not branch:
             return
             
+        self.log(f"Switching to branch {branch}...")
         def checkout():
-            self.log(f"Executing branch switch checkout: git checkout {branch}...")
             try:
-                res = subprocess.run(["git", "checkout", branch], cwd=target, capture_output=True, text=True, timeout=10)
-                self.log(res.stdout or res.stderr)
-                self.sync_git_commits()
-            except Exception as e:
-                self.log(f"Branch switch exception: {e}")
+                res = _run_desktop_git(["git", "checkout", branch], cwd=target, capture_output=True, text=True, timeout=10)
+                self.safe_after(0, self.log, res.stdout or res.stderr)
+                if res.returncode == 0:
+                    self.safe_after(0, self.sync_git_commits)
+            except Exception as exc:
+                self.safe_after(0, self.log, f"Branch switch failed: {exc}")
         threading.Thread(target=checkout, daemon=True).start()
 
     def sync_git_commits(self):
@@ -7604,7 +7550,7 @@ class AutoReadmeGUI:
         
         def load_branches():
             try:
-                res = subprocess.run(["git", "branch", "-a"], cwd=target, capture_output=True, text=True, timeout=5)
+                res = _run_desktop_git(["git", "branch", "-a"], cwd=target, capture_output=True, text=True, timeout=5)
                 branches = []
                 active = ""
                 for line in res.stdout.splitlines():
@@ -7613,9 +7559,9 @@ class AutoReadmeGUI:
                         active = clean
                     if clean:
                         branches.append(clean)
-                self.root.after(0, lambda: self.branch_combo.config(values=branches))
+                self.safe_after(0, lambda: self.branch_combo.config(values=branches))
                 if active:
-                    self.root.after(0, lambda: self.branch_combo.set(active))
+                    self.safe_after(0, lambda: self.branch_combo.set(active))
             except Exception:
                 pass
         threading.Thread(target=load_branches, daemon=True).start()
@@ -7624,8 +7570,7 @@ class AutoReadmeGUI:
         
         def on_commits_loaded(commits):
             try:
-                if hasattr(self, "root") and self.root and self.root.winfo_exists():
-                    self.root.after(0, lambda: self._render_commits_sync(commits))
+                self.safe_after(0, self._render_commits_sync, commits)
             except Exception:
                 pass
             
@@ -7674,7 +7619,7 @@ class AutoReadmeGUI:
         manager = CustomChangelogManager(target)
         
         def on_diff_loaded(diff_text):
-            self.root.after(0, lambda: self._render_diff_sync(diff_text))
+            self.safe_after(0, self._render_diff_sync, diff_text)
             
         manager.get_git_diff_async(on_diff_loaded)
 
@@ -7798,7 +7743,7 @@ class AutoReadmeGUI:
     def run_local_dry_run(self):
         selected_files = [f for f, v in self.file_checked.items() if v]
         if not selected_files:
-            messagebox.showwarning("Warning", "Please select at least one file for dry-run!")
+            self._show_warning("Warning", "Please select at least one file for dry-run!")
             return
             
         d = self.dir_entry.get().strip() or os.getcwd()
@@ -7821,12 +7766,12 @@ class AutoReadmeGUI:
         url = self.api_url_entry.get().strip()
         key = self.api_key_entry.get().strip()
         if not url:
-            messagebox.showerror("Error", "API Base URL is required!")
+            self._show_error("Error", "API Base URL is required!")
             return
             
         selected_files = [f for f, v in self.file_checked.items() if v]
         if not selected_files:
-            messagebox.showwarning("Warning", "Please check at least one codebase file first!")
+            self._show_warning("Warning", "Please check at least one codebase file first!")
             return
             
         self.cancel_event.clear()
@@ -7993,7 +7938,7 @@ Custom Requirements:
             detail += "\n\n💡 Tip: NVIDIA NIM API key authorization failed (403 Forbidden). Please generate a valid API key at https://build.nvidia.com and enter it under Settings > API Keys."
         elif "410" in err_str or "end of life" in err_str:
             detail += "\n\n💡 Tip: This model has reached End of Life. Please select the latest 'deepseek-ai/deepseek-v4.1-flash' model from the dropdown."
-        messagebox.showerror("Error", detail)
+        self._show_error("Error", detail)
 
     def copy_clipboard(self):
         txt = self.preview_text.get("1.0", tk.END).strip()
@@ -8022,7 +7967,7 @@ Custom Requirements:
             self.log(f"README.md saved to: {p}")
         except Exception as e:
             play_sfx("error")
-            messagebox.showerror("Error", str(e))
+            self._show_error("Error", str(e))
 
     def export_agents_md(self):
         play_sfx("click")
@@ -8051,7 +7996,7 @@ Custom Requirements:
             self.log(f"AGENTS.md blueprint exported: {out_path}")
         except Exception as e:
             play_sfx("error")
-            messagebox.showerror("Error", f"Failed saving AGENTS.md: {e}")
+            self._show_error("Error", f"Failed saving AGENTS.md: {e}")
 
     def export_architecture_md(self):
         play_sfx("click")
@@ -8128,7 +8073,7 @@ Custom Requirements:
 
     def _on_arch_export_error(self, err_msg: str):
         play_sfx("error")
-        messagebox.showerror("Error", f"Failed saving ARCHITECTURE.md: {err_msg}")
+        self._show_error("Error", f"Failed saving ARCHITECTURE.md: {err_msg}")
         self.gen_status_lbl.config(text="Architecture export failed.")
 
     def export_repo_map(self):
@@ -8162,7 +8107,7 @@ Custom Requirements:
             self.log(f"REPO_MAP.txt exported: {out_path}")
         except Exception as e:
             play_sfx("error")
-            messagebox.showerror("Error", f"Failed saving REPO_MAP.txt: {e}")
+            self._show_error("Error", f"Failed saving REPO_MAP.txt: {e}")
 
     def export_html_preview(self):
         play_sfx("click")
@@ -8183,7 +8128,7 @@ Custom Requirements:
             webbrowser.open(os.path.abspath(out_path))
         except Exception as e:
             play_sfx("error")
-            messagebox.showerror("Error", f"Failed opening HTML preview: {e}")
+            self._show_error("Error", f"Failed opening HTML preview: {e}")
 
     # --- TAB 5: PROMPT WORKBENCH PLAYGROUND ---
     def setup_tab_template(self):
@@ -8276,7 +8221,7 @@ Custom Requirements:
     def save_template(self):
         self.template_engine.template_content = self.tmpl_text.get("1.0", tk.END)
         self.log("Custom template layouts saved.")
-        messagebox.showinfo("Success", "Template updated successfully!")
+        self._show_info("Success", "Template updated successfully!")
 
     def reset_template(self):
         self.tmpl_text.delete("1.0", tk.END)
@@ -8497,59 +8442,11 @@ Custom Requirements:
                 file_node = self.ast_tree.insert("", "end", text=f"📄 {os.path.basename(filepath)} (AST Fail)")
 
     def start_system_telemetry(self):
-        def telemetry():
-            while True:
-                time.sleep(2)
-                cpu = random.uniform(5.0, 30.0)
-                mem = random.uniform(20.0, 45.0)
-                try:
-                    self.root.after(0, lambda c=cpu, m=mem: self.perf_chart.update_values(c, m))
-                except Exception:
-                    break
-        threading.Thread(target=telemetry, daemon=True).start()
-
-    def _apply_live_community_stats(self, stats: Dict[str, Any]):
-        """Apply live GitHub star and registry download counts to header & open dialog."""
-        if not stats:
-            return
-        self.community_stats = stats
-        stars = int(stats.get("stars", 111))
-        target_stars = int(stats.get("target_stars", 250))
-        pct_ratio = max(0.05, min(1.0, stars / max(1, target_stars)))
-        pct_int = int(round(pct_ratio * 100))
-        dl_label = str(stats.get("downloads_label", "22,900+"))
-        saved_label = str(stats.get("saved_tokens_label", "1,120,000+"))
-
-        try:
-            if hasattr(self, "star_header_btn") and self.star_header_btn.winfo_exists():
-                self.star_header_btn.set_text(f"★ STAR ({stars}★)")
-        except Exception:
-            pass
-
-        w = getattr(self, "_star_dialog_widgets", {}) or {}
-        dlg = w.get("dialog")
-        try:
-            if dlg and dlg.winfo_exists():
-                if not w.get("first_launch"):
-                    w["hdr_lbl"].config(text=f"⭐ {target_stars} STARS GOAL: JOIN THE COMMUNITY!")
-                w["stats_lbl"].config(
-                    text=f"🚀 {dl_label} Downloads (PyPI & npm)   |   ⚡ {saved_label} Tokens Saved\n⭐ Current Stars: {stars} / {target_stars} Goal  (Progress: {pct_int}%)"
-                )
-                w["bar_fill"].place_configure(relwidth=pct_ratio)
-                w["msg_lbl"].config(text=w["build_msg"](stars, target_stars))
-        except Exception:
-            pass
-
-    def start_community_stats_refresh(self):
-        """Fetch live GitHub star count and download stats asynchronously without blocking UI."""
-        def _worker():
-            try:
-                from tzero.tzero_growth import get_live_community_stats
-                stats = get_live_community_stats(timeout=3.0, force_refresh=True, include_downloads=True)
-                self.safe_after(0, lambda s=stats: self._apply_live_community_stats(s))
-            except Exception:
-                pass
-        threading.Thread(target=_worker, daemon=True).start()
+        def refresh():
+            if self.perf_chart.winfo_viewable():
+                self.perf_chart.update_values(random.uniform(5.0, 30.0), random.uniform(20.0, 45.0))
+            self.root.after(2000, refresh)
+        self.root.after(2000, refresh)
 
 
 # --- 14. STARTUP ORCHESTRATION & CLI WIZARD ---
