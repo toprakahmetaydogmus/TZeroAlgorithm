@@ -12,11 +12,17 @@ concurrency:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      verify_only:
+        description: 'Verify the version already submitted to npm without publishing again'
+        type: boolean
+        default: false
 
 jobs:
   npm-publish:
     name: Publish tzero-mcp to npm
     runs-on: ubuntu-24.04
+    timeout-minutes: 7
     permissions:
       id-token: write
       contents: read
@@ -34,19 +40,23 @@ jobs:
       - name: Publish package to npm
         env:
           NPM_TOKEN_INPUT: ${{ secrets.NPM_TOKEN }}
+          VERIFY_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_only }}
         run: |
           stage="$RUNNER_TEMP/tzero-npm-publish"
           python3 scripts/stage_npm_package.py "$stage"
           cd "$stage"
           PACKAGE_VERSION=$(node -p "require('./package.json').version")
-          REMOTE_VERSION=$(npm view "tzero-mcp@$PACKAGE_VERSION" version --prefer-online 2>/dev/null || true)
-          echo "Package version: $PACKAGE_VERSION | Remote version: $REMOTE_VERSION"
-          if [ "$PACKAGE_VERSION" = "$REMOTE_VERSION" ]; then
-            echo "Version $PACKAGE_VERSION is already published on npm. Skipping."
-            exit 0
-          fi
+          package_spec="tzero-mcp@$PACKAGE_VERSION"
+          tarball="https://registry.npmjs.org/tzero-mcp/-/tzero-mcp-$PACKAGE_VERSION.tgz"
+          public_version() {
+            npm view "$package_spec" version --prefer-online --fetch-retries=0 --fetch-timeout=8000 2>/dev/null || true
+          }
 
-          if [ -n "$NPM_TOKEN_INPUT" ]; then
+          if [ "$VERIFY_ONLY" = "true" ]; then
+            echo "Verification-only run for $PACKAGE_VERSION."
+          elif [ "$(public_version)" = "$PACKAGE_VERSION" ]; then
+            echo "Version $PACKAGE_VERSION exists on npm. Checking its tarball."
+          elif [ -n "$NPM_TOKEN_INPUT" ]; then
             echo "Publishing to npm registry using NPM_TOKEN..."
             NODE_AUTH_TOKEN="$NPM_TOKEN_INPUT" npm publish --access public --ignore-scripts || exit 1
           elif [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
@@ -57,11 +67,16 @@ jobs:
             exit 1
           fi
 
-          for attempt in 1 2 3; do
-            if [ "$(npm view "tzero-mcp@$PACKAGE_VERSION" version --prefer-online 2>/dev/null)" = "$PACKAGE_VERSION" ]; then
+          for attempt in $(seq 1 18); do
+            if [ "$(public_version)" = "$PACKAGE_VERSION" ] &&
+               curl --silent --fail --head --max-time 8 "$tarball" > /dev/null; then
+              echo "Verified npm version $PACKAGE_VERSION and public tarball."
               exit 0
             fi
-            sleep 5
+            if [ "$attempt" -lt 18 ]; then
+              echo "Waiting for npm's public registry (attempt $attempt/18)."
+              sleep 10
+            fi
           done
           echo "::error::Published version $PACKAGE_VERSION could not be verified in the public registry."
           exit 1
