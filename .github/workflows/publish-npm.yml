@@ -48,10 +48,10 @@ jobs:
 
           if [ -n "$NPM_TOKEN_INPUT" ]; then
             echo "Publishing to npm registry using NPM_TOKEN..."
-            NODE_AUTH_TOKEN="$NPM_TOKEN_INPUT" npm publish --ignore-scripts --access public || exit 1
+            NODE_AUTH_TOKEN="$NPM_TOKEN_INPUT" npm publish --access public --ignore-scripts || exit 1
           elif [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
             echo "Publishing to npm registry using GitHub Trusted Publishing (OIDC)..."
-            npm publish --ignore-scripts --provenance --access public || exit 1
+            npm publish --provenance --access public --ignore-scripts || exit 1
           else
             echo "::error::Neither NPM_TOKEN nor GitHub OIDC Trusted Publishing is available."
             exit 1
