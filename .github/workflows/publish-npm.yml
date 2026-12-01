@@ -35,9 +35,11 @@ jobs:
         env:
           NPM_TOKEN_INPUT: ${{ secrets.NPM_TOKEN }}
         run: |
-          cd installers/npm
+          stage="$RUNNER_TEMP/tzero-npm-publish"
+          python3 scripts/stage_npm_package.py "$stage"
+          cd "$stage"
           PACKAGE_VERSION=$(node -p "require('./package.json').version")
-          REMOTE_VERSION=$(npm view tzero-mcp version 2>/dev/null || echo "0.0.0")
+          REMOTE_VERSION=$(npm view "tzero-mcp@$PACKAGE_VERSION" version --prefer-online 2>/dev/null || true)
           echo "Package version: $PACKAGE_VERSION | Remote version: $REMOTE_VERSION"
           if [ "$PACKAGE_VERSION" = "$REMOTE_VERSION" ]; then
             echo "Version $PACKAGE_VERSION is already published on npm. Skipping."
@@ -46,11 +48,20 @@ jobs:
 
           if [ -n "$NPM_TOKEN_INPUT" ]; then
             echo "Publishing to npm registry using NPM_TOKEN..."
-            NODE_AUTH_TOKEN="$NPM_TOKEN_INPUT" npm publish --access public || exit 1
+            NODE_AUTH_TOKEN="$NPM_TOKEN_INPUT" npm publish --ignore-scripts --access public || exit 1
           elif [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
             echo "Publishing to npm registry using GitHub Trusted Publishing (OIDC)..."
-            npm publish --provenance --access public || exit 1
+            npm publish --ignore-scripts --provenance --access public || exit 1
           else
             echo "::error::Neither NPM_TOKEN nor GitHub OIDC Trusted Publishing is available."
             exit 1
           fi
+
+          for attempt in 1 2 3; do
+            if [ "$(npm view "tzero-mcp@$PACKAGE_VERSION" version --prefer-online 2>/dev/null)" = "$PACKAGE_VERSION" ]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Published version $PACKAGE_VERSION could not be verified in the public registry."
+          exit 1

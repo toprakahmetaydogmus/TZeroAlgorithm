@@ -4658,7 +4658,6 @@ class AutoReadmeGUI:
         self.load_saved_credentials()
         self.setup_keyboard_shortcuts()
         self.start_system_telemetry()
-        self.start_community_stats_refresh()
 
     def _attach_tooltip(self, widget, text: str):
         """Show toolbar hints in the status strip without creating a window."""
@@ -4878,7 +4877,7 @@ class AutoReadmeGUI:
 
         self.star_header_btn = CanvasPillButton(
             header_controls,
-            text=f"★ STAR ({self.community_stats['stars']}★)",
+            text="★ STAR ON GITHUB",
             command=self.open_star_action,
             height=28,
             radius=14,
@@ -8448,49 +8447,6 @@ Custom Requirements:
                 self.perf_chart.update_values(random.uniform(5.0, 30.0), random.uniform(20.0, 45.0))
             self.root.after(2000, refresh)
         self.root.after(2000, refresh)
-
-    def _apply_live_community_stats(self, stats: Dict[str, Any]):
-        """Apply live GitHub star and registry download counts to header & open dialog."""
-        if not stats:
-            return
-        self.community_stats = stats
-        stars = int(stats.get("stars", 111))
-        target_stars = int(stats.get("target_stars", 250))
-        pct_ratio = max(0.05, min(1.0, stars / max(1, target_stars)))
-        pct_int = int(round(pct_ratio * 100))
-        dl_label = str(stats.get("downloads_label", "22,900+"))
-        saved_label = str(stats.get("saved_tokens_label", "1,120,000+"))
-
-        try:
-            if hasattr(self, "star_header_btn") and self.star_header_btn.winfo_exists():
-                self.star_header_btn.set_text(f"★ STAR ({stars}★)")
-        except Exception:
-            pass
-
-        w = getattr(self, "_star_dialog_widgets", {}) or {}
-        dlg = w.get("dialog")
-        try:
-            if dlg and dlg.winfo_exists():
-                if not w.get("first_launch"):
-                    w["hdr_lbl"].config(text=f"⭐ {target_stars} STARS GOAL: JOIN THE COMMUNITY!")
-                w["stats_lbl"].config(
-                    text=f"🚀 {dl_label} Downloads (PyPI & npm)   |   ⚡ {saved_label} Tokens Saved\n⭐ Current Stars: {stars} / {target_stars} Goal  (Progress: {pct_int}%)"
-                )
-                w["bar_fill"].place_configure(relwidth=pct_ratio)
-                w["msg_lbl"].config(text=w["build_msg"](stars, target_stars))
-        except Exception:
-            pass
-
-    def start_community_stats_refresh(self):
-        """Fetch live GitHub star count and download stats asynchronously without blocking UI."""
-        def _worker():
-            try:
-                from tzero.tzero_growth import get_live_community_stats
-                stats = get_live_community_stats(timeout=3.0, force_refresh=True, include_downloads=True)
-                self.safe_after(0, lambda s=stats: self._apply_live_community_stats(s))
-            except Exception:
-                pass
-        threading.Thread(target=_worker, daemon=True).start()
 
 
 # --- 14. STARTUP ORCHESTRATION & CLI WIZARD ---

@@ -16,7 +16,13 @@ class TestGUIInstantiation(unittest.TestCase):
         
         try:
             from tzero.tzero_v3 import AutoReadmeGUI
-            app = AutoReadmeGUI(root)
+            from unittest.mock import patch
+            with patch("tzero.tzero_growth.get_live_community_stats") as live_stats, \
+                 patch("threading.Thread") as worker:
+                app = AutoReadmeGUI(root)
+                root.update()
+                worker.assert_not_called()
+                live_stats.assert_not_called()
             self.assertIsNotNone(app)
             self.assertIsNotNone(app.console_text)
             self.assertIn("Choose a workspace folder", app.tree_empty_lbl.cget("text"))
@@ -24,7 +30,6 @@ class TestGUIInstantiation(unittest.TestCase):
             self.assertTrue(root.bind("<Control-k>"))
 
             # Passive hints and notices stay inside the main Tk window.
-            from unittest.mock import patch
             with patch("tkinter.Toplevel", side_effect=AssertionError("unexpected popup")):
                 app.tab_buttons[1].event_generate("<Enter>")
                 app._show_warning("Scan", "Choose a directory")
