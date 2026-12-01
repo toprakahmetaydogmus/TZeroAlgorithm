@@ -23,6 +23,31 @@ class TestGUIInstantiation(unittest.TestCase):
             self.assertEqual(app.header_search_entry.get(), "Search files...")
             self.assertTrue(root.bind("<Control-k>"))
 
+            # Passive hints and notices stay inside the main Tk window.
+            from unittest.mock import patch
+            with patch("tkinter.Toplevel", side_effect=AssertionError("unexpected popup")):
+                app.tab_buttons[1].event_generate("<Enter>")
+                app._show_warning("Scan", "Choose a directory")
+                app.show_toast("Working…")
+                root.update()
+                self.assertEqual(app.status_bar_lbl.cget("text"), "Working…")
+
+            # Large file lists render in batches, allowing other UI events to run.
+            files = [f"src/file_{index}.py" for index in range(450)]
+            app.scanned_files = files
+            app.rebuild_selector_tree()
+            self.assertFalse(app.tree.exists(files[-1]))
+            def finish_render():
+                if app.tree.exists(files[-1]):
+                    root.quit()
+                else:
+                    root.after(5, finish_render)
+            timeout = root.after(2000, root.quit)
+            root.after(5, finish_render)
+            root.mainloop()
+            root.after_cancel(timeout)
+            self.assertTrue(app.tree.exists(files[-1]))
+
             app.scanned_files = ["src/app.py", "README.md"]
             app.file_sizes = {"src/app.py": 128, "README.md": 64}
             app.file_snippets = {"src/app.py": "def app(): pass", "README.md": "# App"}
@@ -73,9 +98,18 @@ class TestGUIInstantiation(unittest.TestCase):
                 self.assertIn("T-Zero Context Tree", preview)
                 self.assertIn("src/app.py", preview)
 
-                # Verify security audit executes and logs audit results
-                app.run_quick_security_audit()
-                root.update()
+                # The audit runs in a worker; process Tk events until its report arrives.
+                import time
+                with patch.object(app, "_collect_security_audit", return_value=([], 0, 0, 0, 0, 0, 0)):
+                    app.run_quick_security_audit()
+                    deadline = time.monotonic() + 3
+                    def poll_audit():
+                        if "Security Audit" in app.console_text.get("1.0", "end") or time.monotonic() >= deadline:
+                            root.quit()
+                        else:
+                            root.after(10, poll_audit)
+                    root.after(10, poll_audit)
+                    root.mainloop()
                 self.assertIn("Security Audit", app.console_text.get("1.0", "end"))
 
                 # Verify on_scan_finish updates KPICard and gauge metrics without error

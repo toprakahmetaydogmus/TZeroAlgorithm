@@ -1972,7 +1972,7 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
 
 def start_dashboard_server(port: int = DASHBOARD_PORT, open_browser: bool = True) -> http.server.HTTPServer:
     """Starts the T-Zero Control Center dashboard server."""
-    server_address = ("", port)
+    server_address = ("127.0.0.1", port)
     server = http.server.HTTPServer(server_address, DashboardRequestHandler)
     
     url = f"http://localhost:{port}"
