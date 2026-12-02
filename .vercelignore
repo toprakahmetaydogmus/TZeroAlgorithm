@@ -1,0 +1,16 @@
+# Exclude everything by default so root `vercel` deploys never upload Python/Rust/EXE artifacts
+*
+!benchmark-site
+!benchmark-site/**
+!vercel.json
+!index.html
+
+# Exclude local environments, caches, secrets, dev scripts, and nested links
+benchmark-site/.venv
+benchmark-site/.venv/**
+benchmark-site/__pycache__
+benchmark-site/__pycache__/**
+benchmark-site/.env*
+benchmark-site/.vercel
+benchmark-site/.vercel/**
+benchmark-site/serve.py
