@@ -156,10 +156,45 @@ function activate(context) {
         }
     };
 
+    let promptedStarThisSession = false;
+
+    async function maybePromptForStar(reasonText, { force = false } = {}) {
+        const starDismissed = context.globalState.get('tzero.starDismissed_v12', false);
+        if (starDismissed || promptedStarThisSession) {
+            return;
+        }
+        if (!force) {
+            const launches = context.globalState.get('tzero.launchCount_v12', 0);
+            if (launches !== 1 && launches % 10 !== 0) {
+                return;
+            }
+        }
+        promptedStarThisSession = true;
+        try {
+            const choice = await vscode.window.showInformationMessage(
+                reasonText,
+                '⭐ Star on GitHub',
+                'Later',
+                'Already Starred'
+            );
+            if (choice === '⭐ Star on GitHub') {
+                await vscode.env.openExternal(vscode.Uri.parse('https://github.com/toprakahmetaydogmus/TZeroAlgorithm'));
+                await context.globalState.update('tzero.starDismissed_v12', true);
+                await context.globalState.update('tzero.hasPromptedStar_v12', true);
+            } else if (choice === 'Already Starred') {
+                await context.globalState.update('tzero.starDismissed_v12', true);
+                await context.globalState.update('tzero.hasPromptedStar_v12', true);
+            }
+        } catch (_) {
+            // Ignore if window is disposed
+        }
+    }
+
     const starCmd = vscode.commands.registerCommand('tzero.star', async () => {
         try {
             await vscode.env.openExternal(vscode.Uri.parse('https://github.com/toprakahmetaydogmus/TZeroAlgorithm'));
-            context.globalState.update('tzero.hasPromptedStar_v12', true);
+            await context.globalState.update('tzero.starDismissed_v12', true);
+            await context.globalState.update('tzero.hasPromptedStar_v12', true);
             vscode.window.showInformationMessage('⭐ Thank you for supporting T-Zero on GitHub!');
         } catch (_) {}
     });
@@ -208,6 +243,10 @@ function activate(context) {
         }
         await executeOutputCommand('Workspace Init', ['--init', 'all'], wsRoot);
         await refreshWorkspaceMetrics();
+        maybePromptForStar(
+            '⚡ T-Zero MCP initialized! Enjoying local 85–95% AST token compression? Drop a ⭐ on GitHub to support free open-source tooling.',
+            { force: true }
+        );
     });
 
     const compressFileCmd = vscode.commands.registerCommand('tzero.compressFile', async () => {
@@ -225,6 +264,10 @@ function activate(context) {
         if (res && res.stdout) {
             await vscode.env.clipboard.writeText(res.stdout);
             vscode.window.showInformationMessage(`T-Zero compressed AST of ${path.basename(filePath)} copied to clipboard.`);
+            maybePromptForStar(
+                '⚡ T-Zero compressed your AST context! Enjoying local token savings? Support T-Zero with a ⭐ on GitHub.',
+                { force: true }
+            );
         }
     });
 
@@ -534,48 +577,15 @@ function activate(context) {
         }
     }
 
-    // First-launch repository auto-open & GitHub Star prompt
-    const hasOpenedRepo = context.globalState.get('tzero.hasOpenedRepoOnFirstLaunch_v12', false);
-    if (!hasOpenedRepo) {
-        const starTimer = setTimeout(async () => {
-            try {
-                // Open repo in browser on first launch as requested
-                vscode.env.openExternal(vscode.Uri.parse('https://github.com/toprakahmetaydogmus/TZeroAlgorithm'));
-                context.globalState.update('tzero.hasOpenedRepoOnFirstLaunch_v12', true);
-                context.globalState.update('tzero.hasPromptedStar_v12', true);
-
-                const choice = await vscode.window.showInformationMessage(
-                    '⭐ Welcome to T-Zero! We opened our GitHub repository in your browser. Please drop a star to help us reach our 100-star goal! (Current: 45/100)',
-                    '⭐ Star on GitHub (1-Click)',
-                    'Later'
-                );
-                if (choice === '⭐ Star on GitHub (1-Click)') {
-                    vscode.env.openExternal(vscode.Uri.parse('https://github.com/toprakahmetaydogmus/TZeroAlgorithm'));
-                }
-            } catch (_) {
-                // Ignore if window is disposed
-            }
-        }, 2000);
-        context.subscriptions.push({ dispose: () => clearTimeout(starTimer) });
-    } else {
-        const hasPromptedStar = context.globalState.get('tzero.hasPromptedStar_v12', false);
-        if (!hasPromptedStar) {
-            const starTimer = setTimeout(async () => {
-                try {
-                    const choice = await vscode.window.showInformationMessage(
-                        '⭐ T-Zero v12.3.6 is active! 180-Tier Anti-REA Armor + AST Context Architect. Help us reach our 250 stars milestone!',
-                        '⭐ Star on GitHub (1-Click)',
-                        'Later'
-                    );
-                    if (choice === '⭐ Star on GitHub (1-Click)') {
-                        vscode.env.openExternal(vscode.Uri.parse('https://github.com/toprakahmetaydogmus/TZeroAlgorithm'));
-                        context.globalState.update('tzero.hasPromptedStar_v12', true);
-                    }
-                } catch (_) {}
-            }, 4000);
-            context.subscriptions.push({ dispose: () => clearTimeout(starTimer) });
-        }
-    }
+    // Polite launch counter & non-intrusive GitHub Star prompt (never hijacks browser on install)
+    const nextLaunches = (context.globalState.get('tzero.launchCount_v12', 0)) + 1;
+    context.globalState.update('tzero.launchCount_v12', nextLaunches);
+    const starTimer = setTimeout(() => {
+        maybePromptForStar(
+            '⚡ T-Zero v12.3.6 is active! Cut AI context tokens by up to 95% locally. Enjoying T-Zero? Support us with a ⭐ on GitHub.'
+        );
+    }, 5000);
+    context.subscriptions.push({ dispose: () => clearTimeout(starTimer) });
 }
 
 function deactivate() {}

@@ -2,166 +2,79 @@
 <!-- mcp-name: io.github.toprakahmetaydogmus/tzero -->
 <div align="center">
 
-<a href="https://www.producthunt.com/products/tzeroalgorithm?launch=tzeroalgorithm">
-  <img src="assets/siber_akademi_logo.png" width="96" height="96" alt="Siber Akademi — T-Zero" style="border-radius: 18px;" />
+<a href="https://tzero-indol.vercel.app">
+  <img src="assets/siber_akademi_logo.png" width="88" height="88" alt="Siber Akademi — T-Zero" style="border-radius: 18px;" />
 </a>
 
-# T-Zero: Deterministic AST Context Compressor and MCP Server
+# T-Zero: Deterministic AST Context Compressor & MCP Server
 
-### *AST Context Compression Engine, 21 Canonical MCP Tools (58 Runtime Tools), Real BPE Benchmarks & Pre-Flight Reality-Lock.*
+**Cut LLM coding context tokens by 85–95% locally — keep target implementations intact while pruning dependencies to typed AST skeletons, zero-leak scanned before hitting any model.**
 
-**[English](README.md)** | **[Türkçe](docs/README.tr.md)** | **[日本語](docs/README.ja.md)** | **[简体中文](docs/README.zh.md)** | **[Privacy Policy](PRIVACY.md)** | **[API Reference](https://tzero-docs.octri.dev)** | **[Interactive Colab](https://colab.research.google.com/github/toprakahmetaydogmus/TZeroAlgorithm/blob/main/notebooks/tzero_quickstart.ipynb)** | **[Hugging Face Space](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** | **[Benchmark Hub](https://tzero-indol.vercel.app)**
+**[Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[Hugging Face Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Colab](https://colab.research.google.com/github/toprakahmetaydogmus/TZeroAlgorithm/blob/main/notebooks/tzero_quickstart.ipynb)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
 
-<!-- Badges Tier 1: Distribution, Release & Scale -->
-[![GitHub Release](https://img.shields.io/github/v/release/toprakahmetaydogmus/TZeroAlgorithm?style=flat&logo=github&color=38bdf8)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases)
 [![PyPI](https://img.shields.io/pypi/v/tzero-mcp?style=flat&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-mcp/)
 [![npm](https://img.shields.io/npm/v/tzero-mcp?style=flat&logo=npm)](https://www.npmjs.com/package/tzero-mcp)
 [![VS Code](https://img.shields.io/visual-studio-marketplace/v/siber-akademi.tzero-vscode?style=flat&logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=siber-akademi.tzero-vscode)
 [![Open VSX](https://img.shields.io/open-vsx/v/siber-akademi/tzero-vscode?style=flat&logo=openvsx&logoColor=white)](https://open-vsx.org/extension/siber-akademi/tzero-vscode)
-[![Downloads](https://img.shields.io/github/downloads/toprakahmetaydogmus/TZeroAlgorithm/total?style=flat&logo=github)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases)
-[![Stars](https://img.shields.io/github/stars/toprakahmetaydogmus/TZeroAlgorithm?style=flat&logo=github&color=f59e0b)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/stargazers)
-
-<!-- Badges Tier 2: Engineering Quality, Security, Tests & Governance -->
-[![Engine](https://img.shields.io/badge/engine-Rust%20%2B%20Python%20AST-orange?style=flat&logo=rust&logoColor=white)](#whats-new-in-v1200-turbo-rust-hybrid-core--multi-language-tree-sitter)
 [![CI](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml)
-[![TDQS](https://img.shields.io/badge/TDQS-5.0%20%2F%205.0%20(Grade%20A%2B)-8b5cf6?style=flat&logo=checkmarx&logoColor=white)](https://glama.ai/mcp/servers/toprakahmetaydogmus/TZeroAlgorithm/schema)
-[![CodeQL](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/codeql.yml)
-[![Dependabot](https://img.shields.io/badge/dependabot-active-02569B?style=flat&logo=dependabot&logoColor=white)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/blob/main/.github/dependabot.yml)
+[![Stars](https://img.shields.io/github/stars/toprakahmetaydogmus/TZeroAlgorithm?style=flat&logo=github&color=f59e0b)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/stargazers)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-64748b?style=flat)](LICENSE)
 <!-- M8ven MCP Compliance: https://m8ven.ai/badge/mcp/toprakahmetaydogmus/tzeroalgorithm -->
 
-<br>
-
-### Road to 500 GitHub Stars: Help Keep T-Zero 100% Free & Open-Source
-*Empirically proven token optimization engine for Cursor, Claude Code, Windsurf & Antigravity IDE.*
-
-[![Star on GitHub](https://img.shields.io/badge/%E2%AD%90%20Star%20on%20GitHub-Goal%3A%20500-f59e0b?style=flat&logo=github&logoColor=white)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm)
-[![Product Hunt](https://img.shields.io/badge/Product%20Hunt-T--Zero%20Launch%20%F0%9F%9A%80-DA552F?style=flat&logo=producthunt&logoColor=white)](https://www.producthunt.com/products/tzeroalgorithm?launch=tzeroalgorithm)
-[![Interactive Colab](https://img.shields.io/badge/%F0%9F%9A%80%20Interactive-Google%20Colab-f9ab00?style=flat&logo=googlecolab&logoColor=white)](https://colab.research.google.com/github/toprakahmetaydogmus/TZeroAlgorithm/blob/main/notebooks/tzero_quickstart.ipynb)
-[![Hugging Face Spaces](https://img.shields.io/badge/%F0%9F%A4%97%20Zero--GPU%20Demo-Hugging%20Face-ffd21e?style=flat&logo=huggingface&logoColor=black)](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)
-[![Live Vercel Hub](https://img.shields.io/badge/%E2%9A%A1%20Live%20Gateway-Vercel-000000?style=flat&logo=vercel)](https://tzero-indol.vercel.app)
-
 <p align="center">
-  <a href="https://www.producthunt.com/products/tzeroalgorithm"><img src="assets/product_hunt_badge.png" width="120" alt="Find us on Product Hunt" /></a>
-  &nbsp;
-  <a href="https://vibeshelf.co/tool/t-zero/"><img src="https://vibeshelf.co/badge.svg" width="120" alt="Listed on VibeShelf" /></a>
+  <b>Works with Cursor &bull; Claude Code &bull; Claude Desktop &bull; Windsurf &bull; Cline &bull; VS Code &bull; Zed &bull; Antigravity IDE</b>
 </p>
-
-> **If T-Zero cuts your LLM prompt tokens or saves you API bills in Cursor / Claude, please give us a star! ⭐**  
-> *Every star supports an independent developer maintaining this open-source project.*
-
-<br>
-
-> 🚀 **Live Interactive Web Studio:** Test T-Zero AST compression, Zero-Leak security auditing, and token savings in real time on Hugging Face Spaces (powered by NVIDIA RTX 6000 Zero-GPU): **[huggingface.co/spaces/toprakke4/tzero-token-reducer](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** | **[Live Vercel Hub](https://tzero-indol.vercel.app)**
 
 <p align="center">
   <a href="#reproducible-benchmarks">
-    <img src="assets/tzero_terminal_benchmark.svg" alt="T-Zero Autonomous Benchmark Terminal Recording (macOS HUD)" width="100%" style="max-width: 920px; border-radius: 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);">
+    <img src="assets/tzero_terminal_benchmark.svg" alt="T-Zero Autonomous Benchmark Terminal Recording (macOS HUD)" width="100%" style="max-width: 900px; border-radius: 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);">
   </a>
-</p>
-
-### Quickstart
-
-```bash
-# Option B: Python PyPI Package:
-pip install --upgrade tzero-mcp
-
-# Option C: 1-Line Native Shell Installers:
-# Linux / macOS / WSL:
-curl -fsSL https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.sh | bash
-# Windows (PowerShell):
-irm https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.ps1 | iex
-
-# Option E: Git Clone & Source Checkout:
-git clone https://github.com/toprakahmetaydogmus/TZeroAlgorithm.git
-cd TZeroAlgorithm
-python scripts/welcome.py    # Community welcome (does not modify Git hooks)
-pip install -e .             # Editable dev install (does not modify Git hooks)
-
-# Optional: explicitly install star reminders (skips existing hooks/managers):
-python scripts/welcome.py --install-star-hooks
-
-# 1-Click Configure MCP in Cursor, Claude, Antigravity, Windsurf:
-tzero init
-
-# 1-Click Viral Community Share Hub (Twitter, Reddit, Hacker News):
-tzero share
-
-# Option D: Standalone Windows 64-Bit Executable Suite (Zero Dependencies):
-# Download all-in-one suite (.ZIP) with GUI, CLI, MCP Server & 1-Click Configurator:
-# https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.6/TZero-v12.3.6-Windows-x64.zip
-
-# Install VS Code / Cursor Extension (.vsix):
-code --install-extension dist/tzero-vscode-12.3.6.vsix
-```
-
-### Navigation & Interactive Jump Stations
-
-[![Technical Whitepaper](https://img.shields.io/badge/%F0%9F%93%91%20Scientific%20Whitepaper-v10.7%20Specification-0284c7?style=flat&logo=googledocs&logoColor=white)](docs/WHITE_PAPER_TZERO_V10.md)
-[![T-Zero PC-Fixer](https://img.shields.io/badge/T--Zero%20PC--Fixer-12%2C200%2B%20Lines%20Doctor-purple?style=flat&logo=shield&logoColor=white)](https://github.com/toprakahmetaydogmus/tzero-pc-fixer)
-[![TDQS Certified](https://img.shields.io/badge/TDQS-5.0%20%2F%205.0%20Grade%20A%2B-blue?style=flat&logo=checkmarx&logoColor=white)](https://glama.ai/mcp/servers/toprakahmetaydogmus/TZeroAlgorithm/schema)
-[![Why T-Zero](https://img.shields.io/badge/Why_T--Zero-0284c7?style=flat&logo=rocket&logoColor=white)](#why-t-zero)
-[![Task Benchmark](https://img.shields.io/badge/Task_Benchmark-10b981?style=flat&logo=speedtest&logoColor=white)](#task-completion-benchmark)
-[![IDE Setup](https://img.shields.io/badge/IDE_Setup-6366f1?style=flat&logo=visualstudiocode&logoColor=white)](#universal-1-click-ide-setup)
-[![21 MCP Tools](https://img.shields.io/badge/21_MCP_Tools-8b5cf6?style=flat&logo=microchip&logoColor=white)](#the-21-canonical-mcp-tools)
-[![Reality-Lock](https://img.shields.io/badge/Reality--Lock-0ea5e9?style=flat&logo=shield&logoColor=white)](#pre-flight-reality-lock)
-[![Language Support](https://img.shields.io/badge/Language_Support-f59e0b?style=flat&logo=python&logoColor=white)](#language-support-breakdown)
-[![Hugging Face](https://img.shields.io/badge/Hugging_Face-Live_Demo-ffd21e?style=flat&logo=huggingface&logoColor=black)](#huggingface-space)
-[![Türkçe Dokümantasyon](https://img.shields.io/badge/T%C3%BCrk%C3%A7e-Rehber-dc2626?style=flat&logo=googletranslate&logoColor=white)](docs/README.tr.md)
-
-<p align="center">
-  <b><a href="#why-t-zero">Why T-Zero</a></b> &bull; 
-  <b><a href="#universal-1-click-ide-setup">Universal IDE Setup</a></b> &bull; 
-  <b><a href="#the-21-canonical-mcp-tools">21 MCP Tools</a></b> &bull; 
-  <b><a href="#language-support-breakdown">Language Support</a></b> &bull; 
-  <b><a href="#task-completion-benchmark">Benchmarks</a></b> &bull; 
-  <b><a href="#tdqs-certification">Tool Quality (TDQS)</a></b> &bull;
-  <b><a href="#pre-flight-reality-lock">Reality-Lock</a></b> &bull; 
-  <b><a href="#huggingface-space">Hugging Face Space</a></b> &bull; 
-  <b><a href="docs/README.tr.md">Türkçe Rehber</a></b>
 </p>
 
 </div>
 
-### Git hooks & PATH setup
+### Why Developers Switch to T-Zero (10-Second Visual Proof)
 
-Git reminder hooks are opt-in. Installation and normal startup do not change
-`core.hooksPath`. The optional command uses Git's default hooks directory and
-refuses an existing hook manager or active hooks.
+Instead of dumping 500 lines of raw implementation into Cursor or Claude, T-Zero preserves your active function in full and collapses surrounding dependencies to typed AST contracts:
 
-If a Python installation of T-Zero is missing from your PATH, run the following
-command with the Python interpreter that installed it.
-
-```bash
-python -m tzero.tzero_deps --add-to-path
+```python
+# Before (Raw file context: ~1,420 tokens)        # After T-Zero Smart Skeleton (~185 tokens, -87.0%)
+def verify_payment_webhook(payload, sig):         def verify_payment_webhook(payload: bytes, sig: str) -> bool:
+    ... # 45 lines of HMAC, replay & DB code          # Validates webhook HMAC & replay window ...
+def dispatch_invoice(order_id):                   def dispatch_invoice(order_id: str) -> InvoiceResult: ...
+    ... # 68 lines of PDF & SMTP retries
 ```
 
-On Windows you can use `py` in place of `python`. The command appends the
-launcher directory to your Windows user PATH or to your Bash or Zsh startup
-file on macOS and Linux. Use `--shell bash` or `--shell zsh` to select the Unix
-startup file explicitly. Open a new terminal after the change. On Windows, sign
-out and back in if the terminal still has the old PATH.
+### Quickstart (30 Seconds)
 
-If an older T-Zero install set your local `core.hooksPath` to `.githooks`, inspect
-`git config --show-origin --get-all core.hooksPath` and `.githooks/` first. If that
-local setting was added by T-Zero, `git config --local --unset core.hooksPath`
-restores inherited/default hook lookup. If it replaced a previous local setting,
-restore that original value or rerun your hook manager's installer. T-Zero cannot
-recover an overwritten configuration value automatically.
+```bash
+# 1. Instant Zero-Install MCP (Cursor / Claude Desktop / Windsurf):
+npx -y tzero-mcp
 
-### Security advisory
+# 2. Or install via PyPI / npm and auto-configure all IDEs in 1 click:
+pip install --upgrade tzero-mcp   # or: npm install -g tzero-mcp
+tzero init
 
-GitHub flags **npm `tzero-mcp@12.3.0`** in [GHSA-pm3r-rxg9-cj5j](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j). If you installed or ran that version, follow GitHub's remediation guidance. The advisory lists no patched release.
+# 3. VS Code / Cursor / Windsurf Extension:
+code --install-extension siber-akademi.tzero-vscode
+# (or local VSIX: code --install-extension dist/tzero-vscode-12.3.6.vsix)
 
-### Security notice: npm 12.3.0
+# 4. Native 1-Line Installers / Standalone Windows ZIP:
+curl -fsSL https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.sh | bash
+# Windows PowerShell: irm https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.ps1 | iex
+# Windows x64 Suite: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.6/TZero-v12.3.6-Windows-x64.zip
+```
 
-[GHSA-pm3r-rxg9-cj5j](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j) covers `tzero-mcp@12.3.0`; follow the advisory if you installed or ran it. The tagged source automatically sent prompts to Pollinations if local Ollama was unavailable; this fallback was removed in later releases. See [the static review](SECURITY-REVIEW.md) and [v12.3.1 notes](docs/releases/v12.3.1.md). The exact basis of the advisory has not been independently established.
+> ⭐ **If T-Zero saves you prompt tokens or API costs, [star the repo on GitHub](https://github.com/toprakahmetaydogmus/TZeroAlgorithm)** — it helps more developers discover local AST tooling.
 
-See the [v12.3.5 security release notes](docs/releases/v12.3.5.md) for current safeguards.
+<details>
+<summary>📚 <b>Navigation & All Live Links</b> (Whitepaper, Benchmarks, Colab, Badges)</summary>
 
-### Local analysis and network access
+- **Interactive Demos:** [Live Benchmark Hub (Vercel)](https://tzero-indol.vercel.app) &bull; [Hugging Face Zero-GPU Space](https://huggingface.co/spaces/toprakke4/tzero-token-reducer) &bull; [Google Colab Quickstart](https://colab.research.google.com/github/toprakahmetaydogmus/TZeroAlgorithm/blob/main/notebooks/tzero_quickstart.ipynb)
+- **Jump to Section:** [Executive Summary](#why-t-zero) &bull; [IDE Setup](#universal-1-click-ide-setup) &bull; [21 MCP Tools](#the-21-canonical-mcp-tools) &bull; [Language Support](#language-support-breakdown) &bull; [Benchmarks](#task-completion-benchmark) &bull; [Reality-Lock](#pre-flight-reality-lock) &bull; [Security & Privacy](#security-architecture)
+- **Verification & Listings:** [TDQS 5.0/5.0 Schema](https://glama.ai/mcp/servers/toprakahmetaydogmus/TZeroAlgorithm/schema) &bull; [Whitepaper v10.7](docs/WHITE_PAPER_TZERO_V10.md) &bull; [CodeQL](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/codeql.yml) &bull; [T-Zero PC-Fixer](https://github.com/toprakahmetaydogmus/tzero-pc-fixer) &bull; [Product Hunt](https://www.producthunt.com/products/tzeroalgorithm?launch=tzeroalgorithm)
 
-AST pruning, Shannon entropy secret scanning, and BM25 lexical search run locally. Optional AI-assisted generation sends prompts, file paths, dependency relationships, and code excerpts only to the provider you configure or explicitly select — missing keys and remote provider errors fall back locally to the AST engine without automatic Pollinations retries. Package and tokenizer downloads, optional DuckDuckGo web search, public GitHub/PyPI/npm project metrics, and hosted demos can also use the network. System repair tools can change local state when explicitly invoked. See [Privacy and network behavior](PRIVACY.md) for details.
+</details>
 
 ---
 
@@ -207,8 +120,9 @@ tzero init --cline         # Cline / Roo Code
 tzero init --vscode        # VS Code (Continue / Copilot)
 tzero init --zed           # Zed Editor
 
-# Install official VS Code / Cursor Extension (.vsix):
-code --install-extension dist/tzero-vscode-12.3.6.vsix
+# Install official VS Code / Cursor Extension:
+code --install-extension siber-akademi.tzero-vscode
+# (or local VSIX: code --install-extension dist/tzero-vscode-12.3.6.vsix)
 ```
 
 ### Manual Configuration Snippets (Any MCP Client)
@@ -532,7 +446,17 @@ T-Zero uses platform-native secret vaults:
   $$H(X) = -\\sum_{i=1}^{n} P(x_i) \\log_2 P(x_i)$$
 - Strings with entropy $H \ge 4.75$ combined with credential prefixes (`sk-`, `ghp_`, `AKIA`, `postgres://`) are automatically flagged and masked to prevent leakage.
 - **Dependency checks:** If a Python dependency is missing, T-Zero prints an installation command for the user to review and run.
-- **Local analysis:** Code parsing, AST pruning, and lexical search process workspace files on the machine running T-Zero. See [Privacy and network behavior](PRIVACY.md) for setup, AI, and other network-enabled operations.
+- **Local analysis & network access:** AST pruning, Shannon entropy secret scanning, and BM25 lexical search run locally. Optional AI-assisted generation sends prompts, file paths, dependency relationships, and code excerpts only to the provider you configure or explicitly select — missing keys and remote provider errors fall back locally to the AST engine without automatic retries. Package and tokenizer downloads, optional DuckDuckGo web search, public GitHub/PyPI/npm project metrics, and hosted demos can also use the network. System repair tools can change local state when explicitly invoked. See [Privacy and network behavior](PRIVACY.md) for details.
+
+### Git hooks & PATH setup
+
+Git reminder hooks are opt-in (`python scripts/welcome.py --install-star-hooks`). Installation and normal startup do not change `core.hooksPath`, and the optional command refuses any existing hook manager or active hooks. If an older T-Zero install set local `core.hooksPath` to `.githooks`, inspect `git config --show-origin --get-all core.hooksPath` and run `git config --local --unset core.hooksPath` to restore default lookup.
+
+If a Python installation of T-Zero is missing from your PATH, run `python -m tzero.tzero_deps --add-to-path` (`py -m tzero.tzero_deps --add-to-path` on Windows, or `--shell bash` / `--shell zsh` on Unix) and open a new terminal.
+
+### Security advisory (`npm tzero-mcp@12.3.0`)
+
+GitHub flags **npm `tzero-mcp@12.3.0`** in [GHSA-pm3r-rxg9-cj5j](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j). If you installed or ran that version, follow GitHub's remediation guidance (the advisory lists no patched release). That earlier tagged source automatically sent prompts to Pollinations when local Ollama was unavailable; that fallback was removed in later releases. See [the static review](SECURITY-REVIEW.md), [v12.3.1 notes](docs/releases/v12.3.1.md), and [v12.3.5 security release notes](docs/releases/v12.3.5.md) for current safeguards.
 
 ---
 
