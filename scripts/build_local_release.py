@@ -47,14 +47,12 @@ def compute_sha256(path: pathlib.Path) -> str:
 def sync_all_release_metadata(version: str):
     log(f"Synchronizing release manifests and metadata to v{version}...")
     try:
+        if str(ROOT_DIR / "scripts") not in sys.path:
+            sys.path.insert(0, str(ROOT_DIR / "scripts"))
         from sync_release_metadata import sync_release_metadata
-        sync_release_metadata(version)
-    except Exception:
-        try:
-            from scripts.sync_release_metadata import sync_release_metadata
-            sync_release_metadata(version)
-        except Exception as e:
-            log(f"Warning: metadata sync skipped ({e})")
+        sync_release_metadata(version, sync_npm=True)
+    except Exception as e:
+        log(f"Warning: metadata sync skipped ({e})")
 
     # Clean __pycache__ and stale .pyc files from npm src
     npm_src = ROOT_DIR / "installers" / "npm" / "src"

@@ -2303,7 +2303,8 @@ class AgencyReadmeSynthesizer:
         if profile.ui_surfaces:
             extra.append(f"- **Detected UI Surfaces ({len(profile.ui_surfaces)}):** {', '.join(f'`{u}`' for u in profile.ui_surfaces[:4])}")
         if profile.api_endpoints:
-            extra.append(f"- **Discovered Endpoints/Tools ({len(profile.api_endpoints)}):** {', '.join(f'`{e['path']}`' for e in profile.api_endpoints[:4])}")
+            ep_names = ", ".join("`{}`".format(e["path"]) for e in profile.api_endpoints[:4])
+            extra.append(f"- **Discovered Endpoints/Tools ({len(profile.api_endpoints)}):** {ep_names}")
         extra_md = ("\n" + "\n".join(extra)) if extra else ""
         return f"## 🧩 Core Capabilities & Stack\n\n- **Languages:** {langs}\n- **Frameworks:** {', '.join(profile.detected_frameworks)}{extra_md}\n{focus}"
 
