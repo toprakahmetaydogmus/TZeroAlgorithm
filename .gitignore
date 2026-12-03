@@ -113,3 +113,17 @@ TZero_Proje_Raporu*
 !assets/*.pdf
 sablon*
 
+# Email Outreach, Contact Lists & Send Logs (Strictly Private - Never Push)
+*outreach*
+*send_outreach*
+*sent_log*
+*contact-check*
+*tzero-iletisim*
+*tzero-initial*
+*tzero-canvas*
+community_contact*
+community_github*
+*.jsonl
+current_body.txt
+
+

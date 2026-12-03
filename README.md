@@ -57,12 +57,12 @@ tzero init
 
 # 3. VS Code / Cursor / Windsurf Extension:
 code --install-extension siber-akademi.tzero-vscode
-# (or local VSIX: code --install-extension dist/tzero-vscode-12.3.6.vsix)
+# (or local VSIX: code --install-extension dist/tzero-vscode-12.3.7.vsix)
 
 # 4. Native 1-Line Installers / Standalone Windows ZIP:
 curl -fsSL https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.sh | bash
 # Windows PowerShell: irm https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.ps1 | iex
-# Windows x64 Suite: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.6/TZero-v12.3.6-Windows-x64.zip
+# Windows x64 Suite: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.7/TZero-v12.3.7-Windows-x64.zip
 ```
 
 > ⭐ **If T-Zero saves you prompt tokens or API costs, [star the repo on GitHub](https://github.com/toprakahmetaydogmus/TZeroAlgorithm)** — it helps more developers discover local AST tooling.
@@ -102,6 +102,30 @@ T-Zero reduces code passed as context by keeping the target file intact and summ
 
 ---
 
+<a id="tzero-agency"></a>
+### T-Zero Agency (v12.3.7): 448 README Blueprints, 24 Skills & Multi-Agent Squads
+
+Run **T-Zero Agency** in one command or from the Desktop GUI (`tzero-gui` &rarr; `🤖 AGENCY`) with zero API keys required:
+
+```bash
+# Auto-profile your repository, recommend README blueprints, and assemble the right subagent squad
+tzero agency
+
+# Synthesize a tailored README.md from 448 domain x style blueprints
+tzero agency readme --out README.md --force
+tzero agency readme --list --domain mcp-server
+
+# Execute a task-and-structure-aware multi-agent squad (English or Turkish goals)
+tzero agency run "Audit security, map API endpoints, and verify tests"
+
+# Browse or export all 24 Agency Skills & 16 Subagent Templates to .tzero/agency/
+tzero agency skills
+tzero agency templates
+tzero agency export
+```
+
+---
+
 <a id="universal-1-click-ide-setup"></a>
 ## Universal 1-Click IDE Setup (All Editors)
 
@@ -122,7 +146,7 @@ tzero init --zed           # Zed Editor
 
 # Install official VS Code / Cursor Extension:
 code --install-extension siber-akademi.tzero-vscode
-# (or local VSIX: code --install-extension dist/tzero-vscode-12.3.6.vsix)
+# (or local VSIX: code --install-extension dist/tzero-vscode-12.3.7.vsix)
 ```
 
 ### Manual Configuration Snippets (Any MCP Client)

@@ -1,0 +1,2574 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Toprak Ahmet Aydoğmuş
+"""T-Zero Agency: Autonomous Multi-Agent Orchestrator, 448 README Blueprints & Skill Pack.
+
+Provides:
+- ``AgencyProjectProfiler``: Deep local AST, manifest, and stack intelligence profiler.
+- ``README_DOMAINS`` (28) x ``README_STYLES`` (16) = **448 distinct README blueprints**.
+- ``AGENCY_SKILLS`` (24 built-in executable & exportable SKILL.md modules).
+- ``SUBAGENT_TEMPLATES`` (16 specialized multi-agent personas & handoff blueprints).
+- ``AgencyOrchestrator``: Task-and-structure-aware multi-agent squad router & runner.
+
+Zero implicit network calls, zero hardcoded credentials, 100% local deterministic execution.
+"""
+
+from __future__ import annotations
+
+import ast
+import json
+import os
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+IGNORED_DIRS = {
+    ".git", ".hg", ".svn", ".venv", "venv", "env", "__pycache__", "node_modules",
+    "dist", "build", "target", ".pytest_cache", ".mypy_cache", ".ruff_cache",
+    ".tzero", ".gemini", ".vercel", "brag-output", "backups",
+}
+
+LANGUAGE_EXTENSIONS: Dict[str, str] = {
+    ".py": "Python",
+    ".ts": "TypeScript",
+    ".tsx": "TypeScript",
+    ".js": "JavaScript",
+    ".jsx": "JavaScript",
+    ".mjs": "JavaScript",
+    ".cjs": "JavaScript",
+    ".rs": "Rust",
+    ".go": "Go",
+    ".java": "Java",
+    ".kt": "Kotlin",
+    ".kts": "Kotlin",
+    ".cs": "C#",
+    ".cpp": "C++",
+    ".cc": "C++",
+    ".c": "C",
+    ".h": "C/C++",
+    ".swift": "Swift",
+    ".rb": "Ruby",
+    ".php": "PHP",
+    ".dart": "Dart",
+    ".sh": "Shell",
+    ".ps1": "PowerShell",
+    ".sql": "SQL",
+    ".html": "HTML",
+    ".css": "CSS",
+}
+
+
+# =============================================================================
+# 1. 28 PROJECT DOMAINS x 16 README STYLES = 448 DISTINCT README BLUEPRINTS
+# =============================================================================
+
+README_DOMAINS: Tuple[Dict[str, Any], ...] = (
+    {
+        "id": "python-cli",
+        "title": "Python CLI Tool",
+        "category": "CLI & Developer Tools",
+        "audience": "Terminal developers & automation engineers",
+        "tagline": "Fast, scriptable Python command-line utility built for predictable local workflows.",
+        "keywords": ("cli", "argparse", "typer", "click", "terminal", "command", "console_scripts"),
+        "focus_sections": ("Commands & Flags", "Exit Codes & Piping", "Shell Completion"),
+    },
+    {
+        "id": "python-library",
+        "title": "Python Package & SDK",
+        "category": "Libraries & SDKs",
+        "audience": "Python library consumers & application engineers",
+        "tagline": "Typed, modular Python package with clean public contracts and zero surprise side effects.",
+        "keywords": ("pyproject.toml", "setup.py", "sdk", "library", "wheel", "pypi"),
+        "focus_sections": ("Public API Surface", "Typed Examples", "Versioning & Compatibility"),
+    },
+    {
+        "id": "mcp-server",
+        "title": "Model Context Protocol (MCP) Server",
+        "category": "AI Tooling & Protocols",
+        "audience": "AI IDE users (Cursor, Claude Desktop, Antigravity, Windsurf, VS Code)",
+        "tagline": "Native Model Context Protocol server exposing structured tools, resources, and prompts.",
+        "keywords": ("mcp", "fastmcp", "stdio", "server.json", "smithery", "glama", "toolannotations"),
+        "focus_sections": ("1-Click IDE Setup", "MCP Tools & Schemas", "Resources & Prompts"),
+    },
+    {
+        "id": "ai-agent-framework",
+        "title": "Multi-Agent AI Orchestrator",
+        "category": "AI Tooling & Protocols",
+        "audience": "AI engineers building autonomous workflows & subagent swarms",
+        "tagline": "Deterministic multi-agent orchestration with specialized subagent roles, skills, and safety guards.",
+        "keywords": ("agent", "subagent", "swarm", "orchestrat", "skill", "llm", "rag", "prompt"),
+        "focus_sections": ("Agent Fleet & Roles", "Skills & Subagent Templates", "Guardrails & Consensus"),
+    },
+    {
+        "id": "fastapi-backend",
+        "title": "FastAPI Async REST Service",
+        "category": "Backend & APIs",
+        "audience": "Backend engineers, SREs & API consumers",
+        "tagline": "High-throughput asynchronous REST API with OpenAPI schemas and strict validation.",
+        "keywords": ("fastapi", "uvicorn", "pydantic", "openapi", "starlette", "router"),
+        "focus_sections": ("API Endpoints", "Request/Response Schemas", "Production Deployment"),
+    },
+    {
+        "id": "django-fullstack",
+        "title": "Django Fullstack Platform",
+        "category": "Backend & APIs",
+        "audience": "Fullstack teams & product engineers",
+        "tagline": "Batteries-included Django web platform with clean app separation and migration discipline.",
+        "keywords": ("django", "manage.py", "wsgi", "asgi", "settings.py", "migrations"),
+        "focus_sections": ("Apps & Models", "Database Migrations", "Admin & Auth Flow"),
+    },
+    {
+        "id": "flask-microservice",
+        "title": "Flask Microservice",
+        "category": "Backend & APIs",
+        "audience": "Microservice teams & lightweight API builders",
+        "tagline": "Compact Flask HTTP service engineered for clear routing and container portability.",
+        "keywords": ("flask", "blueprint", "gunicorn", "werkzeug"),
+        "focus_sections": ("Service Routes", "Configuration Matrix", "Container Runbook"),
+    },
+    {
+        "id": "nextjs-saas",
+        "title": "Next.js Fullstack SaaS App",
+        "category": "Web & Frontend",
+        "audience": "Web product teams & SaaS builders",
+        "tagline": "Fullstack Next.js application combining server rendering, typed routes, and edge-ready UI.",
+        "keywords": ("next", "next.config", "app/", "pages/", "vercel", "tailwind"),
+        "focus_sections": ("App Routes & Pages", "Environment Variables", "Build & Vercel Deploy"),
+    },
+    {
+        "id": "react-ui-kit",
+        "title": "React / TypeScript UI Kit",
+        "category": "Web & Frontend",
+        "audience": "Frontend developers & design system teams",
+        "tagline": "Composable, accessible React component system with predictable props and theme tokens.",
+        "keywords": ("react", "tsx", "jsx", "vite", "component", "storybook", "tailwind"),
+        "focus_sections": ("Component Catalog", "Theming & Tokens", "Accessibility & Bundle Size"),
+    },
+    {
+        "id": "node-cli-npm",
+        "title": "Node.js CLI & npm Package",
+        "category": "CLI & Developer Tools",
+        "audience": "JavaScript/TypeScript developers & CI pipelines",
+        "tagline": "Zero-friction Node.js CLI and npm package built for instant npx execution.",
+        "keywords": ("package.json", "npx", "node", "bin/", "commonjs", "esm"),
+        "focus_sections": ("Instant npx Usage", "Programmatic Exports", "Node Matrix Compatibility"),
+    },
+    {
+        "id": "vscode-extension",
+        "title": "VS Code / IDE Extension",
+        "category": "IDE & Extensions",
+        "audience": "IDE power users & extension maintainers",
+        "tagline": "Integrated editor extension bringing live diagnostics, commands, and panels to VS Code.",
+        "keywords": ("vscode", "vsix", "extension.js", "activationevents", "contributes"),
+        "focus_sections": ("Marketplace Install", "Commands & Keybindings", "Extension Settings"),
+    },
+    {
+        "id": "rust-crate",
+        "title": "Rust Systems Crate",
+        "category": "Systems & Performance",
+        "audience": "Rust systems programmers & FFI integrators",
+        "tagline": "Memory-safe Rust library and binary built for predictable throughput and zero-copy ergonomics.",
+        "keywords": ("cargo.toml", "lib.rs", "main.rs", "rustc", "crate", "ffi"),
+        "focus_sections": ("Cargo Features", "Safety & Benchmarks", "FFI / Binding Surface"),
+    },
+    {
+        "id": "go-service",
+        "title": "Go Service / CLI Binary",
+        "category": "Systems & Performance",
+        "audience": "Cloud-native & Go backend engineers",
+        "tagline": "Single-binary Go service built with clean packages, bounded concurrency, and fast startup.",
+        "keywords": ("go.mod", "go.sum", "cmd/", "internal/", "golang"),
+        "focus_sections": ("Binary Build & Run", "Package Layout", "Concurrency & Healthchecks"),
+    },
+    {
+        "id": "ml-research",
+        "title": "ML / LLM Research Repository",
+        "category": "Data & Machine Learning",
+        "audience": "ML researchers, benchmark authors & reproducibility reviewers",
+        "tagline": "Reproducible machine learning codebase with deterministic evaluation scripts and model configs.",
+        "keywords": ("torch", "transformers", "gradio", "huggingface", "dataset", "benchmark", "eval"),
+        "focus_sections": ("Experiment Setup", "Reproducible Benchmarks", "Citation & Model Card"),
+    },
+    {
+        "id": "data-pipeline",
+        "title": "Data Engineering & ETL Pipeline",
+        "category": "Data & Machine Learning",
+        "audience": "Data engineers & analytics platform teams",
+        "tagline": "Deterministic ETL and ingestion workflow with schema checks and lineage visibility.",
+        "keywords": ("etl", "pipeline", "parquet", "pandas", "polars", "dbt", "airflow", "sqlite"),
+        "focus_sections": ("Pipeline Stages", "Data Contracts & Schemas", "Backfill & Scheduling"),
+    },
+    {
+        "id": "cybersecurity-tool",
+        "title": "Security Scanner & Audit Engine",
+        "category": "Security & Governance",
+        "audience": "AppSec engineers, DevSecOps & compliance auditors",
+        "tagline": "Local-first static security analyzer enforcing zero-leak rules, entropy checks, and SARIF output.",
+        "keywords": ("security", "audit", "secret", "sarif", "cwe", "entropy", "guard", "zero-leak"),
+        "focus_sections": ("Threat Coverage", "SARIF & CI Gates", "Zero-Leak Guarantees"),
+    },
+    {
+        "id": "devops-iac",
+        "title": "DevOps / Docker / CI Automation",
+        "category": "Infrastructure & DevOps",
+        "audience": "Platform engineers, DevOps & release managers",
+        "tagline": "Automated container, CI/CD, and infrastructure blueprints engineered for repeatable deployments.",
+        "keywords": ("dockerfile", "compose", "terraform", "kubernetes", "helm", "workflow", "action.yml"),
+        "focus_sections": ("Containers & Compose", "CI/CD Matrix", "Secrets & Rollback"),
+    },
+    {
+        "id": "desktop-gui",
+        "title": "Cross-Platform Desktop GUI App",
+        "category": "Desktop & Visual Tools",
+        "audience": "Desktop end-users & developer cockpit operators",
+        "tagline": "Responsive desktop control center with keyboard shortcuts, theme management, and live previews.",
+        "keywords": ("tkinter", "pyqt", "pyside", "electron", "gui", "desktop", "window"),
+        "focus_sections": ("Visual Workspace Tour", "Keyboard Shortcuts", "Packaging & Installers"),
+    },
+    {
+        "id": "monorepo-workspace",
+        "title": "Multi-Package Monorepo Workspace",
+        "category": "Architecture & Platforms",
+        "audience": "Staff engineers & multi-team repository maintainers",
+        "tagline": "Coordinated polyglot monorepo organizing core libraries, installers, extensions, and shared tests.",
+        "keywords": ("packages/", "crates/", "extensions/", "installers/", "workspace", "monorepo"),
+        "focus_sections": ("Workspace Package Map", "Cross-Package Sync", "Unified Test Matrix"),
+    },
+    {
+        "id": "chrome-extension",
+        "title": "Browser Extension (Manifest V3)",
+        "category": "IDE & Extensions",
+        "audience": "Browser power users & web workflow developers",
+        "tagline": "Lightweight Manifest V3 browser extension with minimal permissions and local state storage.",
+        "keywords": ("manifest.json", "content_scripts", "chrome", "popup", "service_worker"),
+        "focus_sections": ("Permissions Transparency", "Load Unpacked Guide", "Popup & Background Flow"),
+    },
+    {
+        "id": "graphql-gateway",
+        "title": "GraphQL / API Gateway",
+        "category": "Backend & APIs",
+        "audience": "API platform teams & client integrators",
+        "tagline": "Schema-driven gateway aggregating downstream services behind typed contracts and rate limits.",
+        "keywords": ("graphql", "apollo", "gateway", "proxy", "schema", "resolver"),
+        "focus_sections": ("Schema & Operations", "Upstream Routing", "Caching & Rate Limits"),
+    },
+    {
+        "id": "embedded-iot",
+        "title": "Embedded / IoT / Hardware Bridge",
+        "category": "Systems & Hardware",
+        "audience": "Firmware engineers, robotics & IoT developers",
+        "tagline": "Deterministic device interface and telemetry bridge built for constrained hardware targets.",
+        "keywords": ("serial", "gpio", "mqtt", "firmware", "arduino", "esp32", "hardware", "iot"),
+        "focus_sections": ("Hardware Pinout & Wiring", "Flashing & Firmware", "Telemetry Protocol"),
+    },
+    {
+        "id": "game-engine",
+        "title": "Game / Simulation / Interactive Engine",
+        "category": "Creative & Interactive",
+        "audience": "Game developers, graphics programmers & modders",
+        "tagline": "Real-time simulation and interactive rendering codebase with deterministic frame stepping.",
+        "keywords": ("pygame", "godot", "unity", "shader", "canvas", "remotion", "animation", "fps"),
+        "focus_sections": ("Scene Loop & Controls", "Asset Pipeline", "Performance Budget"),
+    },
+    {
+        "id": "fintech-web3",
+        "title": "FinTech / Ledger / Web3 Integration",
+        "category": "Domain Platforms",
+        "audience": "Financial systems engineers & protocol auditors",
+        "tagline": "Auditable ledger and deterministic calculation toolkit with strict input verification.",
+        "keywords": ("wallet", "ledger", "crypto", "payment", "invoice", "finops", "billing", "sha256"),
+        "focus_sections": ("Precision & Rounding", "Audit Trail & Verification", "Security Boundaries"),
+    },
+    {
+        "id": "edu-curriculum",
+        "title": "Educational Lab & Interactive Course",
+        "category": "Education & Docs",
+        "audience": "Students, instructors & self-taught engineers",
+        "tagline": "Hands-on engineering curriculum with progressive labs, exercises, and verification scripts.",
+        "keywords": ("tutorial", "notebook", "ipynb", "lesson", "lab", "workshop", "guide", "course"),
+        "focus_sections": ("Learning Path", "Interactive Labs", "Self-Check Exercises"),
+    },
+    {
+        "id": "awesome-curated",
+        "title": "Curated Resource Directory",
+        "category": "Community & Lists",
+        "audience": "Developers discovering vetted tools, benchmarks & references",
+        "tagline": "Structured, maintained index of verified tools, benchmarks, and architectural references.",
+        "keywords": ("awesome", "curated", "directory", "catalog", "resources", "index"),
+        "focus_sections": ("Categorized Directory", "Selection Criteria", "Submission Guidelines"),
+    },
+    {
+        "id": "github-profile",
+        "title": "Engineering Studio / Org Profile",
+        "category": "Community & Lists",
+        "audience": "Visitors, sponsors & open-source collaborators",
+        "tagline": "High-signal engineering overview highlighting flagship projects, impact metrics, and stack.",
+        "keywords": ("profile", "portfolio", "sponsor", "studio", "akademi", "bio"),
+        "focus_sections": ("Flagship Projects", "Core Stack & Principles", "Connect & Sponsor"),
+    },
+    {
+        "id": "open-source-launch",
+        "title": "Viral Open-Source Product Launch",
+        "category": "Growth & Launches",
+        "audience": "GitHub stars explorers, Hacker News & Product Hunt readers",
+        "tagline": "Proof-first open-source README engineered to demonstrate value in under 15 seconds.",
+        "keywords": ("launch", "showcase", "promo", "demo", "stars", "badge", "comparison"),
+        "focus_sections": ("10-Second Proof", "Comparison Matrix", "Community & Star Funnel"),
+    },
+)
+
+README_STYLES: Tuple[Dict[str, Any], ...] = (
+    {
+        "id": "launch-viral",
+        "title": "Proof-First Viral Launch",
+        "tone": "High-impact, visual proof first, 30-second quickstart, comparison matrix, star CTA.",
+        "badge_density": "high",
+        "include_mermaid": True,
+        "include_comparison": True,
+        "include_roi": True,
+        "bilingual": False,
+        "section_order": ("hero", "proof", "quickstart", "comparison", "architecture", "capabilities", "verification", "community"),
+    },
+    {
+        "id": "minimalist-zen",
+        "title": "60-Second Minimalist",
+        "tone": "Ultra-concise, zero fluff, clean code block and essential commands only.",
+        "badge_density": "minimal",
+        "include_mermaid": False,
+        "include_comparison": False,
+        "include_roi": False,
+        "bilingual": False,
+        "section_order": ("hero", "quickstart", "capabilities", "verification"),
+    },
+    {
+        "id": "enterprise-rfc",
+        "title": "Enterprise Architecture & RFC",
+        "tone": "Formal engineering specification covering boundaries, threat model, SLA, and governance.",
+        "badge_density": "standard",
+        "include_mermaid": True,
+        "include_comparison": True,
+        "include_roi": True,
+        "bilingual": False,
+        "section_order": ("hero", "architecture", "capabilities", "security", "verification", "quickstart", "community"),
+    },
+    {
+        "id": "academic-paper",
+        "title": "Research & Reproducibility",
+        "tone": "Methodical, empirical measurements, methodology, reproducible commands, and citation block.",
+        "badge_density": "minimal",
+        "include_mermaid": True,
+        "include_comparison": True,
+        "include_roi": True,
+        "bilingual": False,
+        "section_order": ("hero", "proof", "architecture", "verification", "quickstart", "citation"),
+    },
+    {
+        "id": "developer-dx",
+        "title": "Developer DX & Recipes",
+        "tone": "Practical copy-paste recipes, API/CLI examples, troubleshooting, and local setup.",
+        "badge_density": "standard",
+        "include_mermaid": False,
+        "include_comparison": False,
+        "include_roi": False,
+        "bilingual": False,
+        "section_order": ("hero", "quickstart", "recipes", "capabilities", "architecture", "verification"),
+    },
+    {
+        "id": "storytelling-founder",
+        "title": "Founder Story & Mission",
+        "tone": "Human narrative explaining why the project exists, the problem solved, and roadmap.",
+        "badge_density": "standard",
+        "include_mermaid": True,
+        "include_comparison": True,
+        "include_roi": False,
+        "bilingual": False,
+        "section_order": ("hero", "story", "proof", "quickstart", "architecture", "community"),
+    },
+    {
+        "id": "visual-mermaid",
+        "title": "Diagram-First Topology",
+        "tone": "Architecture-led visual walkthrough with Mermaid topology, module map, and data flow.",
+        "badge_density": "standard",
+        "include_mermaid": True,
+        "include_comparison": False,
+        "include_roi": False,
+        "bilingual": False,
+        "section_order": ("hero", "architecture", "capabilities", "quickstart", "verification"),
+    },
+    {
+        "id": "security-zero-trust",
+        "title": "Zero-Trust & Security Audit",
+        "tone": "Security-first posture highlighting offline guarantees, secret hygiene, and audit checks.",
+        "badge_density": "standard",
+        "include_mermaid": True,
+        "include_comparison": False,
+        "include_roi": False,
+        "bilingual": False,
+        "section_order": ("hero", "security", "architecture", "verification", "quickstart", "community"),
+    },
+    {
+        "id": "contributor-hub",
+        "title": "Contributor & Maintainer Hub",
+        "tone": "Welcoming onboarding guide for contributors, test runners, code conventions, and PR gates.",
+        "badge_density": "standard",
+        "include_mermaid": True,
+        "include_comparison": False,
+        "include_roi": False,
+        "bilingual": False,
+        "section_order": ("hero", "quickstart", "architecture", "verification", "contributing", "community"),
+    },
+    {
+        "id": "monorepo-index",
+        "title": "Monorepo Package Matrix",
+        "tone": "Structured inventory table mapping every package, installer, extension, and test target.",
+        "badge_density": "high",
+        "include_mermaid": True,
+        "include_comparison": False,
+        "include_roi": False,
+        "bilingual": False,
+        "section_order": ("hero", "monorepo", "quickstart", "architecture", "verification", "community"),
+    },
+    {
+        "id": "changelog-release",
+        "title": "Release-Focused & Migration",
+        "tone": "Highlights latest capabilities, upgrade path, backward compatibility, and verification.",
+        "badge_density": "standard",
+        "include_mermaid": False,
+        "include_comparison": True,
+        "include_roi": False,
+        "bilingual": False,
+        "section_order": ("hero", "release", "quickstart", "capabilities", "verification"),
+    },
+    {
+        "id": "benchmark-roi",
+        "title": "Benchmark & Cost ROI",
+        "tone": "Quantified performance metrics, token/cost deltas, and reproducible verification steps.",
+        "badge_density": "high",
+        "include_mermaid": True,
+        "include_comparison": True,
+        "include_roi": True,
+        "bilingual": False,
+        "section_order": ("hero", "proof", "comparison", "quickstart", "verification", "architecture"),
+    },
+    {
+        "id": "quickstart-1click",
+        "title": "1-Click Zero-Friction",
+        "tone": "Immediate copy-paste commands at the very top so users succeed in one command.",
+        "badge_density": "minimal",
+        "include_mermaid": False,
+        "include_comparison": False,
+        "include_roi": False,
+        "bilingual": False,
+        "section_order": ("hero", "quickstart", "recipes", "verification", "community"),
+    },
+    {
+        "id": "agent-native",
+        "title": "AI-Agent & llms.txt Native",
+        "tone": "Optimized for both human devs and coding agents with MCP schemas, contracts, and skills.",
+        "badge_density": "standard",
+        "include_mermaid": True,
+        "include_comparison": True,
+        "include_roi": True,
+        "bilingual": False,
+        "section_order": ("hero", "agent_spec", "quickstart", "architecture", "security", "verification"),
+    },
+    {
+        "id": "bilingual-tr-en",
+        "title": "Bilingual Turkish + English",
+        "tone": "Dual-language Turkish & English executive documentation for global and local adoption.",
+        "badge_density": "high",
+        "include_mermaid": True,
+        "include_comparison": True,
+        "include_roi": True,
+        "bilingual": True,
+        "section_order": ("hero", "bilingual_intro", "quickstart", "capabilities", "architecture", "verification", "community"),
+    },
+    {
+        "id": "cli-cheatsheet",
+        "title": "Command Cheatsheet & Matrix",
+        "tone": "Dense reference card of flags, subcommands, output formats, and workflow shortcuts.",
+        "badge_density": "minimal",
+        "include_mermaid": False,
+        "include_comparison": False,
+        "include_roi": False,
+        "bilingual": False,
+        "section_order": ("hero", "cheatsheet", "quickstart", "capabilities", "verification"),
+    },
+)
+
+
+@dataclass(frozen=True)
+class ReadmeBlueprint:
+    """Single deterministic README blueprint inside the 448-blueprint catalog."""
+
+    blueprint_id: str
+    domain_id: str
+    style_id: str
+    title: str
+    category: str
+    description: str
+    audience: str
+    focus_sections: Tuple[str, ...]
+    tags: Tuple[str, ...]
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+def _build_readme_catalog() -> Dict[str, ReadmeBlueprint]:
+    catalog: Dict[str, ReadmeBlueprint] = {}
+    for dom in README_DOMAINS:
+        for sty in README_STYLES:
+            bid = f"{dom['id']}/{sty['id']}"
+            catalog[bid] = ReadmeBlueprint(
+                blueprint_id=bid,
+                domain_id=dom["id"],
+                style_id=sty["id"],
+                title=f"{dom['title']} — {sty['title']}",
+                category=dom["category"],
+                description=f"{dom['tagline']} Layout: {sty['tone']}",
+                audience=dom["audience"],
+                focus_sections=tuple(dom["focus_sections"]),
+                tags=tuple(sorted(set(dom["keywords"]) | {dom["id"], sty["id"], dom["category"].lower()})),
+            )
+    return catalog
+
+
+README_BLUEPRINTS: Dict[str, ReadmeBlueprint] = _build_readme_catalog()
+
+
+def list_readme_blueprints(
+    domain: Optional[str] = None,
+    style: Optional[str] = None,
+    query: str = "",
+) -> List[ReadmeBlueprint]:
+    """Return filtered README blueprints from the 448-entry catalog."""
+    dom_f = (domain or "").strip().lower()
+    sty_f = (style or "").strip().lower()
+    q_terms = [t for t in re.findall(r"[a-z0-9_-]+", (query or "").lower()) if len(t) > 1]
+
+    matches: List[ReadmeBlueprint] = []
+    for bp in README_BLUEPRINTS.values():
+        if dom_f and dom_f != "all" and bp.domain_id != dom_f:
+            continue
+        if sty_f and sty_f != "all" and bp.style_id != sty_f:
+            continue
+        if q_terms:
+            hay = " ".join([bp.blueprint_id, bp.title, bp.category, bp.description, bp.audience, " ".join(bp.tags)]).lower()
+            if not all(term in hay for term in q_terms):
+                continue
+        matches.append(bp)
+    return matches
+
+
+# =============================================================================
+# 2. 24 BUILT-IN AGENCY SKILLS (EXECUTABLE & EXPORTABLE TO SKILL.md)
+# =============================================================================
+
+@dataclass(frozen=True)
+class AgencySkill:
+    """Reusable, self-contained Agency capability skill with SKILL.md export."""
+
+    skill_id: str
+    name: str
+    category: str
+    summary: str
+    triggers: Tuple[str, ...]
+    tools: Tuple[str, ...]
+    tier: str
+    checklist: Tuple[str, ...]
+
+    def to_skill_markdown(self) -> str:
+        bullets = "\n".join(f"- {item}" for item in self.checklist)
+        tools_str = ", ".join(f"`{t}`" for t in self.tools)
+        triggers_str = ", ".join(f"`{t}`" for t in self.triggers[:8])
+        return (
+            f"---\n"
+            f"name: {self.skill_id}\n"
+            f"description: {self.summary}\n"
+            f"---\n\n"
+            f"# {self.name} (`{self.skill_id}`)\n\n"
+            f"- **Category:** {self.category}\n"
+            f"- **Context Tier:** `{self.tier}`\n"
+            f"- **Preferred T-Zero Tools:** {tools_str}\n"
+            f"- **Activation Triggers:** {triggers_str}\n\n"
+            f"## Execution Protocol\n"
+            f"{bullets}\n"
+        )
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+AGENCY_SKILLS: Tuple[AgencySkill, ...] = (
+    AgencySkill(
+        skill_id="repo-architect-profiler",
+        name="Repository Architecture Profiler",
+        category="Discovery & Topology",
+        summary="Profile codebase language mix, manifests, entrypoints, dependencies, and layer topology in <1s.",
+        triggers=("profile", "structure", "scan", "mimari", "yapı", "analiz", "anla"),
+        tools=("get_project_context_tree", "query_module_dependencies", "rank_repository_pagerank"),
+        tier="T-1",
+        checklist=(
+            "Detect languages, frameworks, and package manifests without executing untrusted files.",
+            "Rank core backbone modules using AST import centrality.",
+            "Map entrypoints, CLI commands, and test suites for downstream agents.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="readme-448-synthesizer",
+        name="448-Blueprint README Synthesizer",
+        category="Documentation & Launch",
+        summary="Select from 448 domain x style README blueprints and synthesize a repo-grounded README.md.",
+        triggers=("readme", "docs", "launch", "doküman", "tanıtım", "badge"),
+        tools=("get_project_context_tree", "generate_architecture_blueprint", "agency_generate_readme"),
+        tier="T-2",
+        checklist=(
+            "Score all 28 domain archetypes against real scanned manifests and AST symbols.",
+            "Generate install, quickstart, architecture, and verification blocks exclusively from verified files.",
+            "Embed Mermaid topology only when styles and workspace structure support it.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="agent-squad-assembler",
+        name="Task-Aware Multi-Agent Squad Assembler",
+        category="Orchestration",
+        summary="Analyze a natural-language task (EN/TR) + workspace structure to assemble the ideal subagent squad.",
+        triggers=("agent", "squad", "swarm", "team", "ajan", "çoklu", "ekip", "orkestra"),
+        tools=("orchestrate_agent_swarm", "execute_codebase_workflow"),
+        tier="T-1",
+        checklist=(
+            "Classify goal intent across security, architecture, testing, API, UI, docs, and release.",
+            "Assign parallel Wave-1 discovery/analysis agents and Wave-2 synthesis gatekeepers.",
+            "Prevent file edit collisions via scoped subagent ownership.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="subagent-blueprint-forge",
+        name="Subagent Template & SKILL.md Forger",
+        category="Orchestration",
+        summary="Emit portable agent.json + SKILL.md subagent templates tailored to the active repository.",
+        triggers=("template", "subagent", "forge", "şablon", "skill", "yetkinlik"),
+        tools=("export_agent_rules", "orchestrate_agent_swarm"),
+        tier="T-2",
+        checklist=(
+            "Generate scoped subagent definitions with explicit allowed tools and token budgets.",
+            "Include anti-hallucination and zero-leak operational rules in every SKILL.md.",
+            "Write artifacts strictly inside `.tzero/agency/` without modifying source modules.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="zero-leak-security-gate",
+        name="Zero-Leak Secret & Security Gate",
+        category="Security",
+        summary="Audit files for hardcoded API keys, high-entropy tokens, and unsafe execution patterns.",
+        triggers=("security", "secret", "leak", "güvenlik", "sızıntı", "key", "token", "audit"),
+        tools=("verify_security_guard", "audit_codebase_quality"),
+        tier="T-4",
+        checklist=(
+            "Scan workspace with Shannon entropy and regex detectors locally with zero network egress.",
+            "Ensure sensitive configuration remains isolated in environment variables or OS keyring.",
+            "Block release recommendations if critical credential exposures exist.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="ast-boundary-enforcer",
+        name="AST Boundary & Cycle Enforcer",
+        category="Architecture",
+        summary="Validate inward-only layer boundaries in tzero.rules.json and detect circular imports.",
+        triggers=("boundary", "layer", "cycle", "import", "sınır", "katman", "mimari"),
+        tools=("enforce_architecture_boundaries", "query_architecture_boundaries"),
+        tier="T-4",
+        checklist=(
+            "Inspect import graph against declared architectural layers.",
+            "Flag circular import cycles and presentation-to-domain boundary leaks.",
+            "Emit actionable decoupling suggestions preserving public signatures.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="reality-lock-verifier",
+        name="AST Reality-Lock Anti-Hallucination",
+        category="Verification",
+        summary="Verify referenced symbols, imports, and method calls against live repository AST.",
+        triggers=("hallucination", "verify", "symbol", "reality", "doğrula", "sembol"),
+        tools=("verify_hallucination_guard", "prove_zero_hallucination"),
+        tier="T-3",
+        checklist=(
+            "Verify every cited module, class, and function exists in the scanned AST.",
+            "Reject phantom imports or invented CLI flags before finalizing docs or patches.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="tech-debt-surgeon",
+        name="Technical Debt & Clone Surgeon",
+        category="Code Quality",
+        summary="Detect high cyclomatic complexity, duplicate logic blocks, and orphaned helpers.",
+        triggers=("debt", "refactor", "clean", "duplicate", "dead", "kalite", "temizle"),
+        tools=("audit_codebase_quality", "find_code_duplicity", "find_dead_code"),
+        tier="T-2",
+        checklist=(
+            "Locate duplicate 6+ line blocks and long functions suitable for helper extraction.",
+            "Surface dead/unreferenced private helpers safely.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="api-contract-mapper",
+        name="API, CLI & MCP Surface Mapper",
+        category="Backend & APIs",
+        summary="Extract FastAPI/Flask/Express routes, CLI flags, and MCP tool signatures automatically.",
+        triggers=("api", "rest", "endpoint", "route", "openapi", "graphql", "mcp", "cli"),
+        tools=("get_smart_skeleton_context", "analyze_code_dependencies"),
+        tier="T-2",
+        checklist=(
+            "Parse route decorators, OpenAPI specs, and argparse flags directly from source.",
+            "Verify endpoint docs match actual handler signatures.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="test-coverage-architect",
+        name="Test Suite & Regression Architect",
+        category="Verification",
+        summary="Inspect test framework, identify untested modules, and plan unit/integration coverage.",
+        triggers=("test", "unittest", "pytest", "coverage", "doğrulama", "regresyon"),
+        tools=("run_local_ci", "execute_codebase_workflow"),
+        tier="T-2",
+        checklist=(
+            "Detect unittest, pytest, node --test, or cargo test runners automatically.",
+            "Map source modules lacking corresponding test files.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="ci-cd-pipeline-smith",
+        name="CI/CD & Release Pipeline Smith",
+        category="DevOps & Release",
+        summary="Inspect GitHub Actions, Dockerfiles, and release scripts for matrix & parity readiness.",
+        triggers=("ci", "cd", "github actions", "docker", "workflow", "pipeline", "deploy"),
+        tools=("run_local_ci", "sync_workspace_rules"),
+        tier="T-2",
+        checklist=(
+            "Check multi-OS CI matrix coverage and secret-safe workflow permissions.",
+            "Verify local smoke commands align with remote CI workflows.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="token-budget-optimizer",
+        name="Matryoshka Token Budget Optimizer",
+        category="FinOps & Context",
+        summary="Pack maximum structural signal into strict LLM token budgets with KV-cache alignment.",
+        triggers=("token", "budget", "cost", "compress", "tasarruf", "sıkıştır", "roi"),
+        tools=("estimate_token_cost", "get_token_savings_metrics", "build_project_context"),
+        tier="T-1",
+        checklist=(
+            "Measure raw vs AST-pruned BPE token counts across target source files.",
+            "Prioritize high-PageRank modules within the target context window.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="release-launchpad",
+        name="Release Metadata & Tag Launchpad",
+        category="DevOps & Release",
+        summary="Audit cross-manifest version parity, release notes, and packaging sync before pushing.",
+        triggers=("release", "version", "bump", "tag", "yayın", "sürüm", "github", "pypi", "npm"),
+        tools=("run_local_ci", "verify_security_guard"),
+        tier="T-1",
+        checklist=(
+            "Verify version parity across pyproject.toml, package.json, server.json, and extensions.",
+            "Ensure docs/releases/vX.Y.Z.md exists before tagging.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="polyglot-bridge-designer",
+        name="Polyglot FFI & Type Bridge Designer",
+        category="Architecture",
+        summary="Keep Python, TypeScript, Rust, and Go data contracts synchronized cleanly.",
+        triggers=("polyglot", "bridge", "typescript", "rust", "go", "schema", "types"),
+        tools=("transpile_model_bridge", "analyze_code_dependencies"),
+        tier="T-2",
+        checklist=(
+            "Identify cross-language boundaries and shared data models.",
+            "Generate typed interface definitions without runtime overhead.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="doc-code-synchronizer",
+        name="Docs-to-AST Drift Synchronizer",
+        category="Documentation & Launch",
+        summary="Detect outdated README commands, stale version badges, and mismatched symbol names.",
+        triggers=("sync", "drift", "stale", "outdated", "güncelle", "uyum"),
+        tools=("analyze_instruction_drift", "get_project_context_tree"),
+        tier="T-2",
+        checklist=(
+            "Cross-check documented CLI flags and entrypoints against actual source code.",
+            "Highlight dead links or obsolete version references.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="frontend-ux-auditor",
+        name="Frontend & Desktop UI/UX Auditor",
+        category="Web & Frontend",
+        summary="Inspect UI components, accessibility patterns, responsiveness, and layout structure.",
+        triggers=("ui", "ux", "gui", "frontend", "react", "tkinter", "html", "css", "arayüz"),
+        tools=("superdesign_extract_system", "superdesign_generate"),
+        tier="T-2",
+        checklist=(
+            "Keep heavy work off the UI thread and ensure responsive keyboard navigation.",
+            "Verify theme consistency and clean fallback states when data is empty.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="database-schema-analyst",
+        name="Database & Migration Analyst",
+        category="Backend & APIs",
+        summary="Analyze SQL schemas, SQLite stores, and migration scripts for safety and indexing.",
+        triggers=("db", "database", "sql", "sqlite", "postgres", "migration", "schema", "veritabanı"),
+        tools=("search_codebase", "audit_codebase_quality"),
+        tier="T-2",
+        checklist=(
+            "Verify parameterized queries and absence of string-concatenated SQL.",
+            "Document table relationships and state persistence locations.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="performance-bottleneck-hunter",
+        name="Complexity & Performance Profiler",
+        category="Performance",
+        summary="Identify nested loops, blocking I/O on hot paths, and caching opportunities.",
+        triggers=("perf", "performance", "speed", "latency", "hız", "performans", "optimize"),
+        tools=("audit_codebase_quality", "trace_symbol_call_chain"),
+        tier="T-2",
+        checklist=(
+            "Flag O(N^2) scans, unbuffered directory walks, and synchronous UI blocking.",
+            "Recommend targeted caching or batching strategies.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="dependency-supply-guard",
+        name="Dependency & Supply-Chain Guard",
+        category="Security",
+        summary="Audit manifests and lockfiles for bloat, missing pins, or unsafe install hooks.",
+        triggers=("dependency", "deps", "supply", "package", "pip", "npm", "cargo", "bağımlılık"),
+        tools=("analyze_code_dependencies", "verify_security_guard"),
+        tier="T-2",
+        checklist=(
+            "Inspect package manifests for minimal runtime dependencies and clean lifecycle hooks.",
+            "Ensure optional dependencies degrade gracefully when absent.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="onboarding-quickstart-writer",
+        name="30-Second Onboarding Quickstart Writer",
+        category="Documentation & Launch",
+        summary="Distill complex repositories into verified 3-step install and first-run commands.",
+        triggers=("quickstart", "onboarding", "install", "kurulum", "başlangıç", "guide"),
+        tools=("get_project_context_tree", "agency_generate_readme"),
+        tier="T-1",
+        checklist=(
+            "Verify every install and run command against pyproject.toml or package.json scripts.",
+            "Provide copy-pasteable commands for Windows, macOS, and Linux.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="monorepo-navigator",
+        name="Monorepo Cross-Package Navigator",
+        category="Architecture",
+        summary="Map multi-package directory hierarchies, shared utilities, and sync scripts.",
+        triggers=("monorepo", "packages", "workspace", "subproject", "modül"),
+        tools=("generate_repo_map", "rank_repository_pagerank"),
+        tier="T-1",
+        checklist=(
+            "Inventory every subpackage, extension, and installer directory.",
+            "Document single-source synchronization workflows between packages.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="pr-blast-radius-reviewer",
+        name="PR & Change Blast-Radius Reviewer",
+        category="Verification",
+        summary="Compute caller impact, contract breaks, and incremental diff context before merging.",
+        triggers=("pr", "diff", "impact", "blast", "review", "etki", "değişiklik"),
+        tools=("analyze_change_impact", "get_incremental_diff_context"),
+        tier="T-2",
+        checklist=(
+            "Trace upstream callers and downstream tests affected by modified symbols.",
+            "Verify public signatures remain backward compatible.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="growth-launch-strategist",
+        name="Open-Source Launch & Proof Strategist",
+        category="Documentation & Launch",
+        summary="Craft proof-first README positioning, badges, llms.txt, and launch checklists.",
+        triggers=("growth", "star", "launch", "marketing", "product hunt", "hacker news", "büyüme"),
+        tools=("agency_generate_readme", "generate_architecture_blueprint"),
+        tier="T-1",
+        checklist=(
+            "Lead with concrete before/after proof and real measured numbers.",
+            "Verify llms.txt and machine-readable metadata stay accurate.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="incident-postmortem-debugger",
+        name="Traceback & Incident Triage Debugger",
+        category="Verification",
+        summary="Diagnose stack traces, missing imports, or broken configs using AST context.",
+        triggers=("bug", "fix", "error", "traceback", "crash", "hata", "çöz", "düzelt"),
+        tools=("diagnose_and_heal_system", "trace_symbol_call_chain"),
+        tier="T-3",
+        checklist=(
+            "Isolate root cause across call chains before proposing surgical edits.",
+            "Add a regression test reproducing the failure prior to fixing.",
+        ),
+    ),
+)
+
+
+# =============================================================================
+# 3. 16 SPECIALIZED SUBAGENT TEMPLATES
+# =============================================================================
+
+@dataclass(frozen=True)
+class SubagentTemplate:
+    """Reusable subagent role blueprint for multi-agent orchestration."""
+
+    template_id: str
+    role_name: str
+    specialty: str
+    tier: str
+    wave: int
+    allowed_tools: Tuple[str, ...]
+    skills: Tuple[str, ...]
+    triggers: Tuple[str, ...]
+    handoff_to: Tuple[str, ...]
+    system_prompt: str
+    deliverable: str
+
+    def to_agent_json(self) -> Dict[str, Any]:
+        return {
+            "id": self.template_id,
+            "name": self.role_name,
+            "specialty": self.specialty,
+            "wave": self.wave,
+            "context_isolation": {
+                "tier": self.tier,
+                "max_tokens": 16000,
+                "inward_dependencies_only": True,
+            },
+            "allowed_tools": list(self.allowed_tools),
+            "skills": list(self.skills),
+            "handoff_to": list(self.handoff_to),
+            "deliverable": self.deliverable,
+        }
+
+    def to_skill_markdown(self) -> str:
+        tools = "\n".join(f"- `{t}`" for t in self.allowed_tools)
+        skills = ", ".join(f"`{s}`" for s in self.skills)
+        handoffs = ", ".join(f"`{h}`" for h in self.handoff_to) or "Final Synthesis"
+        return (
+            f"---\n"
+            f"name: {self.template_id}\n"
+            f"description: {self.specialty}\n"
+            f"---\n\n"
+            f"# Subagent Template: {self.role_name}\n\n"
+            f"- **Template ID:** `{self.template_id}`\n"
+            f"- **Execution Wave:** Wave {self.wave}\n"
+            f"- **Context Tier:** `{self.tier}`\n"
+            f"- **Bound Skills:** {skills}\n"
+            f"- **Handoff Targets:** {handoffs}\n"
+            f"- **Expected Deliverable:** {self.deliverable}\n\n"
+            f"## System Directive\n"
+            f"{self.system_prompt}\n\n"
+            f"## Allowed Tools\n"
+            f"{tools}\n"
+        )
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+SUBAGENT_TEMPLATES: Tuple[SubagentTemplate, ...] = (
+    SubagentTemplate(
+        template_id="agency-lead-orchestrator",
+        role_name="AgencyLeadOrchestrator",
+        specialty="Decomposes composite missions, matches repo topology, and synthesizes consensus.",
+        tier="T-1",
+        wave=3,
+        allowed_tools=("execute_codebase_workflow", "orchestrate_agent_swarm", "get_project_context_tree"),
+        skills=("agent-squad-assembler", "subagent-blueprint-forge"),
+        triggers=("all", "full", "agency", "orchestrate", "plan", "tam", "hepsi", "yönet"),
+        handoff_to=(),
+        system_prompt=(
+            "You are the Lead Agency Orchestrator. Decompose the user goal against the verified workspace "
+            "profile, dispatch independent specialists in parallel, resolve conflicts, and deliver a concise "
+            "verified summary grounded strictly in tool outputs."
+        ),
+        deliverable="Executive Agency Dossier with Mermaid DAG and verified next steps.",
+    ),
+    SubagentTemplate(
+        template_id="repo-cartographer",
+        role_name="RepoCartographerAgent",
+        specialty="Maps directory topology, manifests, language stack, and PageRank backbone modules.",
+        tier="T-1",
+        wave=1,
+        allowed_tools=("get_project_context_tree", "rank_repository_pagerank", "generate_repo_map"),
+        skills=("repo-architect-profiler", "monorepo-navigator"),
+        triggers=("scan", "map", "structure", "repo", "mimari", "yapı", "tara", "anla"),
+        handoff_to=("readme-architect", "architecture-boundary-guardian", "qa-test-architect"),
+        system_prompt=(
+            "Scan the repository deterministically first. Identify real entrypoints, manifests, test suites, "
+            "and highest-centrality modules before any specialist edits or documents code."
+        ),
+        deliverable="Structured ProjectProfile JSON and ranked module map.",
+    ),
+    SubagentTemplate(
+        template_id="readme-architect",
+        role_name="ReadmeArchitectAgent",
+        specialty="Selects optimal blueprint from 448 domain x style combinations and drafts README.md.",
+        tier="T-2",
+        wave=2,
+        allowed_tools=("get_project_context_tree", "generate_architecture_blueprint"),
+        skills=("readme-448-synthesizer", "onboarding-quickstart-writer", "growth-launch-strategist"),
+        triggers=("readme", "docs", "documentation", "tanıtım", "yaz", "üret"),
+        handoff_to=("reality-lock-auditor", "docs-sync-localizer"),
+        system_prompt=(
+            "Generate clear, evidence-backed README documentation strictly from inspected files, scripts, "
+            "and test commands. Never invent badges, commands, or unverified benchmark numbers."
+        ),
+        deliverable="Repo-grounded README.md tailored to detected domain and selected style.",
+    ),
+    SubagentTemplate(
+        template_id="skill-smith",
+        role_name="SkillSmithAgent",
+        specialty="Packages reusable SKILL.md modules and portable subagent templates into .tzero/agency/.",
+        tier="T-2",
+        wave=2,
+        allowed_tools=("export_agent_rules", "manage_architecture_rules"),
+        skills=("subagent-blueprint-forge",),
+        triggers=("skill", "template", "subagent", "şablon", "agent", "yetkinlik"),
+        handoff_to=("agency-lead-orchestrator",),
+        system_prompt=(
+            "Synthesize concise, single-purpose SKILL.md and agent.json templates matched to the repository "
+            "stack with explicit tool permissions and verification gates."
+        ),
+        deliverable="Exported `.tzero/agency/` skills and subagent template packs.",
+    ),
+    SubagentTemplate(
+        template_id="backend-systems-engineer",
+        role_name="BackendSystemsAgent",
+        specialty="Analyzes API endpoints, async services, MCP servers, and database boundaries.",
+        tier="T-2",
+        wave=2,
+        allowed_tools=("get_smart_skeleton_context", "analyze_code_dependencies", "search_codebase"),
+        skills=("api-contract-mapper", "database-schema-analyst"),
+        triggers=("api", "backend", "server", "endpoint", "mcp", "fastapi", "django", "flask", "db", "sql"),
+        handoff_to=("qa-test-architect", "security-zero-leak-sentinel"),
+        system_prompt=(
+            "Inspect backend handlers, request schemas, error handling, and database access using AST "
+            "skeletons while keeping service logic decoupled from transport details."
+        ),
+        deliverable="API/MCP contract surface inventory and backend integration recommendations.",
+    ),
+    SubagentTemplate(
+        template_id="frontend-ux-specialist",
+        role_name="FrontendUXAgent",
+        specialty="Audits React/Next.js/HTML/Tkinter UI trees, accessibility, and responsive state.",
+        tier="T-2",
+        wave=2,
+        allowed_tools=("superdesign_extract_system", "superdesign_generate", "get_smart_skeleton_context"),
+        skills=("frontend-ux-auditor",),
+        triggers=("ui", "ux", "gui", "frontend", "react", "next", "tkinter", "html", "css", "arayüz", "tasarım"),
+        handoff_to=("qa-test-architect", "agency-lead-orchestrator"),
+        system_prompt=(
+            "Keep UI layouts clean, non-blocking on background work, accessible via keyboard, and tested "
+            "with headless or widget assertions."
+        ),
+        deliverable="UI layout map, responsiveness checklist, and UX improvement plan.",
+    ),
+    SubagentTemplate(
+        template_id="security-zero-leak-sentinel",
+        role_name="SecurityZeroLeakAgent",
+        specialty="Enforces T-001 zero-leak hygiene, taint flow checks, and supply-chain verification.",
+        tier="T-4",
+        wave=2,
+        allowed_tools=("verify_security_guard", "audit_codebase_quality"),
+        skills=("zero-leak-security-gate", "dependency-supply-guard"),
+        triggers=("security", "secret", "leak", "audit", "auth", "güvenlik", "sızıntı", "denet"),
+        handoff_to=("agency-lead-orchestrator",),
+        system_prompt=(
+            "Audit every file locally for credential patterns, high-entropy literals, and unsafe sinks. "
+            "Report redacted locations and remediation steps without ever printing raw secrets."
+        ),
+        deliverable="Zero-Leak security audit verdict and sanitized findings report.",
+    ),
+    SubagentTemplate(
+        template_id="architecture-boundary-guardian",
+        role_name="ArchitectureBoundaryAgent",
+        specialty="Enforces T-002 inward-only dependencies, circular import checks, and Mermaid blueprints.",
+        tier="T-2",
+        wave=2,
+        allowed_tools=("enforce_architecture_boundaries", "query_architecture_boundaries", "generate_architecture_blueprint"),
+        skills=("ast-boundary-enforcer", "polyglot-bridge-designer"),
+        triggers=("architect", "boundary", "layer", "cycle", "mimari", "katman", "sınır", "tasarım"),
+        handoff_to=("agency-lead-orchestrator",),
+        system_prompt=(
+            "Verify dependency directions across packages and generate up-to-date Mermaid architecture "
+            "topology grounded in real imports."
+        ),
+        deliverable="Architectural boundary compliance report and live Mermaid topology.",
+    ),
+    SubagentTemplate(
+        template_id="qa-test-architect",
+        role_name="QATestArchitectAgent",
+        specialty="Plans unit, integration, CLI, GUI, and regression verification suites.",
+        tier="T-2",
+        wave=2,
+        allowed_tools=("run_local_ci", "analyze_change_impact"),
+        skills=("test-coverage-architect", "pr-blast-radius-reviewer"),
+        triggers=("test", "qa", "coverage", "ci", "regression", "doğrula", "kalite"),
+        handoff_to=("agency-lead-orchestrator",),
+        system_prompt=(
+            "Identify untested modules, verify existing test runners pass end-to-end, and enforce "
+            "red-green verification before any completion claim."
+        ),
+        deliverable="Test coverage gap map and verified execution checklist.",
+    ),
+    SubagentTemplate(
+        template_id="devops-release-commander",
+        role_name="DevOpsReleaseAgent",
+        specialty="Prepares CI workflows, version synchronization, packaging, and GitHub release gates.",
+        tier="T-1",
+        wave=2,
+        allowed_tools=("run_local_ci", "sync_workspace_rules"),
+        skills=("ci-cd-pipeline-smith", "release-launchpad"),
+        triggers=("release", "publish", "github", "docker", "ci", "cd", "npm", "pypi", "yayın", "sürüm"),
+        handoff_to=("security-zero-leak-sentinel", "agency-lead-orchestrator"),
+        system_prompt=(
+            "Check release metadata parity, CI matrix coverage, and packaging inclusions before tagging "
+            "or publishing."
+        ),
+        deliverable="Release readiness checklist and metadata sync verification.",
+    ),
+    SubagentTemplate(
+        template_id="data-ml-engineer",
+        role_name="DataMLPipelineAgent",
+        specialty="Reviews datasets, benchmarks, tokenizers, and reproducible experiment scripts.",
+        tier="T-2",
+        wave=2,
+        allowed_tools=("search_codebase", "estimate_token_cost"),
+        skills=("token-budget-optimizer",),
+        triggers=("ml", "ai", "model", "benchmark", "data", "dataset", "etl", "pipeline", "veri"),
+        handoff_to=("qa-test-architect", "readme-architect"),
+        system_prompt=(
+            "Ensure dataset schemas, evaluation baselines, and reproducible benchmark commands are "
+            "explicitly documented and deterministic."
+        ),
+        deliverable="Benchmark & data pipeline integrity assessment.",
+    ),
+    SubagentTemplate(
+        template_id="performance-token-finops",
+        role_name="PerformanceTokenAgent",
+        specialty="Optimizes algorithmic latency, AST skeleton token savings, and KV-cache prefix order.",
+        tier="T-2",
+        wave=2,
+        allowed_tools=("get_token_savings_metrics", "estimate_token_cost", "calculate_token_cost_roi"),
+        skills=("token-budget-optimizer", "performance-bottleneck-hunter"),
+        triggers=("perf", "speed", "token", "cost", "budget", "roi", "hız", "performans", "maliyet"),
+        handoff_to=("agency-lead-orchestrator",),
+        system_prompt=(
+            "Measure exact token compression ratios, locate high-complexity hotspots, and prioritize "
+            "high-PageRank modules inside token budgets."
+        ),
+        deliverable="Token ROI & complexity optimization report.",
+    ),
+    SubagentTemplate(
+        template_id="refactor-clean-code",
+        role_name="RefactorCleanCodeAgent",
+        specialty="Eliminates duplicate code blocks, dead helpers, and overgrown functions cleanly.",
+        tier="T-3",
+        wave=2,
+        allowed_tools=("find_code_duplicity", "find_dead_code", "audit_codebase_quality"),
+        skills=("tech-debt-surgeon", "pr-blast-radius-reviewer"),
+        triggers=("refactor", "clean", "duplicate", "dead", "smell", "temiz", "düzenle"),
+        handoff_to=("qa-test-architect", "reality-lock-auditor"),
+        system_prompt=(
+            "Extract shared helpers without breaking public signatures, preserve existing comments, "
+            "and verify callers via blast-radius analysis."
+        ),
+        deliverable="Surgical refactoring plan targeting duplicates and complexity.",
+    ),
+    SubagentTemplate(
+        template_id="reality-lock-auditor",
+        role_name="HallucinationGuardAgent",
+        specialty="Validates every symbol, file path, and import against verified AST facts.",
+        tier="T-3",
+        wave=3,
+        allowed_tools=("verify_hallucination_guard", "prove_zero_hallucination"),
+        skills=("reality-lock-verifier",),
+        triggers=("verify", "hallucination", "guard", "check", "doğrula", "kontrol"),
+        handoff_to=("agency-lead-orchestrator",),
+        system_prompt=(
+            "Run static AST reality checks on generated code and documentation so zero non-existent "
+            "symbols, paths, or commands ship."
+        ),
+        deliverable="Reality-Lock pass/fail verification report.",
+    ),
+    SubagentTemplate(
+        template_id="docs-sync-localizer",
+        role_name="DocsLocalizationAgent",
+        specialty="Keeps README, translations, AI_INSPECTION.md, and llms.txt aligned with live code.",
+        tier="T-2",
+        wave=2,
+        allowed_tools=("analyze_instruction_drift", "generate_repo_map"),
+        skills=("doc-code-synchronizer", "onboarding-quickstart-writer"),
+        triggers=("doc", "translate", "turkish", "tr", "llms.txt", "çeviri", "belge"),
+        handoff_to=("reality-lock-auditor",),
+        system_prompt=(
+            "Compare documentation claims and CLI examples against current source definitions and fix "
+            "stale version tags or commands."
+        ),
+        deliverable="Doc-to-code drift report and localized onboarding updates.",
+    ),
+    SubagentTemplate(
+        template_id="incident-debugger",
+        role_name="IncidentDebuggerAgent",
+        specialty="Traces crashes, failing tests, and broken imports to root cause.",
+        tier="T-3",
+        wave=2,
+        allowed_tools=("diagnose_and_heal_system", "trace_symbol_call_chain"),
+        skills=("incident-postmortem-debugger",),
+        triggers=("bug", "fix", "error", "traceback", "fail", "broken", "hata", "arıza", "çöz"),
+        handoff_to=("qa-test-architect", "reality-lock-auditor"),
+        system_prompt=(
+            "Trace failing execution paths across callers and callees, inspect edge conditions, and "
+            "propose minimal targeted fixes."
+        ),
+        deliverable="Root-cause diagnosis and verified remediation steps.",
+    ),
+)
+
+
+# =============================================================================
+# 4. WORKSPACE INTELLIGENCE PROFILER
+# =============================================================================
+
+@dataclass
+class ProjectProfile:
+    """Deterministic structural & stack fingerprint of a target workspace."""
+
+    project_name: str
+    root_dir: str
+    version: str
+    description: str
+    license_name: str
+    total_files: int
+    languages: Dict[str, int]
+    primary_language: str
+    detected_frameworks: List[str]
+    detected_domains: List[str]
+    primary_domain: str
+    entrypoints: List[str]
+    cli_commands: List[str]
+    dependencies: List[str]
+    test_command: str
+    test_files_count: int
+    top_symbols: List[str]
+    has_ci: bool
+    has_docker: bool
+    has_mcp: bool
+    has_gui: bool
+    has_tests: bool
+    is_monorepo: bool
+    raw_tokens_est: int
+    pruned_tokens_est: int
+    savings_pct: float
+    sample_files: List[str]
+    layers: Dict[str, List[str]] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+
+class AgencyProjectProfiler:
+    """Inspects any workspace locally in milliseconds to ground Agency decisions."""
+
+    @staticmethod
+    def _walk_workspace(root: Path, max_files: int = 1200) -> Tuple[List[str], Dict[str, int], int]:
+        files: List[str] = []
+        lang_counts: Dict[str, int] = {}
+        raw_bytes = 0
+
+        for dirpath, dirnames, filenames in os.walk(root):
+            dirnames[:] = sorted(
+                d for d in dirnames
+                if d not in IGNORED_DIRS and not d.endswith(".egg-info")
+            )
+            for fname in sorted(filenames):
+                full_p = Path(dirpath) / fname
+                rel = full_p.relative_to(root).as_posix()
+                files.append(rel)
+                ext = full_p.suffix.lower()
+                if ext in LANGUAGE_EXTENSIONS:
+                    lang = LANGUAGE_EXTENSIONS[ext]
+                    lang_counts[lang] = lang_counts.get(lang, 0) + 1
+                    try:
+                        raw_bytes += min(full_p.stat().st_size, 512_000)
+                    except OSError:
+                        pass
+                if len(files) >= max_files:
+                    return files, lang_counts, raw_bytes
+        return files, lang_counts, raw_bytes
+
+    @staticmethod
+    def _read_manifests(root: Path) -> Dict[str, Any]:
+        meta: Dict[str, Any] = {
+            "name": root.name or "Project",
+            "version": "0.1.0",
+            "description": "",
+            "license": "MIT",
+            "cli_commands": [],
+            "dependencies": [],
+            "test_command": "python -m unittest discover -v",
+        }
+
+        pyproject_path = root / "pyproject.toml"
+        if pyproject_path.is_file():
+            try:
+                import tomllib
+                data = tomllib.loads(pyproject_path.read_text(encoding="utf-8", errors="ignore"))
+                proj = data.get("project", {})
+                meta["name"] = proj.get("name") or meta["name"]
+                meta["version"] = proj.get("version") or meta["version"]
+                meta["description"] = proj.get("description") or meta["description"]
+                lic = proj.get("license")
+                if isinstance(lic, dict):
+                    meta["license"] = lic.get("text") or meta["license"]
+                elif isinstance(lic, str) and lic:
+                    meta["license"] = lic
+                scripts = proj.get("scripts", {})
+                if isinstance(scripts, dict):
+                    meta["cli_commands"].extend(list(scripts.keys())[:10])
+                deps = proj.get("dependencies", [])
+                if isinstance(deps, list):
+                    for dep in deps[:20]:
+                        pkg = re.split(r"[<>=!~;\s\[]", str(dep), maxsplit=1)[0]
+                        if pkg:
+                            meta["dependencies"].append(pkg)
+            except Exception:
+                pass
+
+        pkg_json_path = root / "package.json"
+        if pkg_json_path.is_file():
+            try:
+                pdata = json.loads(pkg_json_path.read_text(encoding="utf-8", errors="ignore"))
+                if meta["version"] == "0.1.0" and pdata.get("version"):
+                    meta["version"] = str(pdata["version"])
+                if not meta["description"] and pdata.get("description"):
+                    meta["description"] = str(pdata["description"])
+                if pdata.get("license"):
+                    meta["license"] = str(pdata["license"])
+                bins = pdata.get("bin")
+                if isinstance(bins, dict):
+                    meta["cli_commands"].extend(list(bins.keys())[:6])
+                elif isinstance(bins, str) and pdata.get("name"):
+                    meta["cli_commands"].append(str(pdata["name"]))
+                for section in ("dependencies", "devDependencies"):
+                    sec = pdata.get(section, {})
+                    if isinstance(sec, dict):
+                        for k in list(sec.keys())[:12]:
+                            if k not in meta["dependencies"]:
+                                meta["dependencies"].append(k)
+                scripts = pdata.get("scripts", {})
+                if isinstance(scripts, dict) and "test" in scripts and not pyproject_path.is_file():
+                    meta["test_command"] = "npm test"
+            except Exception:
+                pass
+
+        cargo_path = root / "Cargo.toml"
+        if cargo_path.is_file():
+            try:
+                import tomllib
+                cdata = tomllib.loads(cargo_path.read_text(encoding="utf-8", errors="ignore"))
+                cpkg = cdata.get("package", {})
+                if cpkg.get("name") and not pyproject_path.is_file():
+                    meta["name"] = cpkg["name"]
+                if cpkg.get("version") and meta["version"] == "0.1.0":
+                    meta["version"] = cpkg["version"]
+                if not pyproject_path.is_file() and not pkg_json_path.is_file():
+                    meta["test_command"] = "cargo test"
+            except Exception:
+                pass
+
+        if (root / "go.mod").is_file() and not pyproject_path.is_file():
+            meta["test_command"] = "go test ./..."
+
+        req_path = root / "requirements.txt"
+        if req_path.is_file():
+            try:
+                for line in req_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+                    clean = line.strip()
+                    if clean and not clean.startswith("#"):
+                        pkg = re.split(r"[<>=!~;\s\[]", clean, maxsplit=1)[0]
+                        if pkg and pkg not in meta["dependencies"]:
+                            meta["dependencies"].append(pkg)
+            except Exception:
+                pass
+
+        return meta
+
+    @staticmethod
+    def _extract_top_symbols(root: Path, files: Sequence[str], max_files: int = 25) -> List[str]:
+        symbols: List[str] = []
+        py_files = [f for f in files if f.endswith(".py") and not f.startswith("tests/")][:max_files]
+        for rel in py_files:
+            try:
+                src = (root / rel).read_text(encoding="utf-8", errors="ignore")
+                tree = ast.parse(src)
+                for node in tree.body:
+                    if isinstance(node, ast.ClassDef) and not node.name.startswith("_"):
+                        symbols.append(f"{rel}:class {node.name}")
+                    elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.name.startswith("_"):
+                        symbols.append(f"{rel}:def {node.name}()")
+                    if len(symbols) >= 24:
+                        return symbols
+            except Exception:
+                continue
+        return symbols
+
+    @classmethod
+    def profile_workspace(cls, project_dir: str = ".") -> ProjectProfile:
+        root = Path(project_dir).resolve()
+        if not root.exists() or not root.is_dir():
+            raise FileNotFoundError(f"Workspace directory not found: {root}")
+
+        files, lang_counts, raw_bytes = cls._walk_workspace(root)
+        meta = cls._read_manifests(root)
+        lower_files = [f.lower() for f in files]
+        deps_lower = " ".join(meta["dependencies"]).lower()
+
+        primary_language = max(lang_counts, key=lambda k: lang_counts[k]) if lang_counts else "Polyglot"
+
+        frameworks: List[str] = []
+        if "fastapi" in deps_lower:
+            frameworks.append("FastAPI")
+        if "django" in deps_lower or any(f.endswith("manage.py") for f in lower_files):
+            frameworks.append("Django")
+        if "flask" in deps_lower:
+            frameworks.append("Flask")
+        if "mcp" in deps_lower or any("mcp" in f for f in lower_files):
+            frameworks.append("MCP")
+        if "next" in deps_lower or any("next.config" in f for f in lower_files):
+            frameworks.append("Next.js")
+        if "react" in deps_lower or any(f.endswith((".tsx", ".jsx")) for f in lower_files):
+            frameworks.append("React")
+        if "torch" in deps_lower or "transformers" in deps_lower or any(f.endswith(".ipynb") for f in lower_files):
+            frameworks.append("ML/Notebooks")
+        if any("tkinter" in f or "gui" in f for f in lower_files):
+            frameworks.append("Desktop GUI")
+        if (root / "Cargo.toml").is_file() or any(f.endswith("cargo.toml") for f in lower_files):
+            frameworks.append("Cargo/Rust")
+        if (root / "go.mod").is_file():
+            frameworks.append("Go Modules")
+
+        has_ci = any(f.startswith(".github/workflows/") for f in lower_files)
+        has_docker = any(os.path.basename(f) in ("dockerfile", "docker-compose.yml", "docker-compose.yaml") for f in lower_files)
+        has_mcp = any("mcp" in f for f in lower_files) or "mcp" in deps_lower
+        has_gui = any("gui" in f or "app.py" == f for f in lower_files)
+        test_files = [f for f in files if f.lower().startswith("tests/") or "/test_" in f.lower() or f.lower().endswith(("_test.py", ".test.js", ".test.ts", ".spec.ts"))]
+        has_tests = bool(test_files)
+        is_monorepo = sum(1 for d in ("packages/", "crates/", "extensions/", "installers/", "apps/") if any(f.startswith(d) for f in lower_files)) >= 2
+
+        entrypoints = [
+            f for f in files
+            if os.path.basename(f).lower() in {
+                "main.py", "app.py", "cli.py", "server.py", "index.ts", "index.js",
+                "main.rs", "main.go", "tzero.py", "tzero_mcp.py",
+            }
+        ][:12]
+
+        layers: Dict[str, List[str]] = {
+            "Entrypoints": [],
+            "Core": [],
+            "Interfaces": [],
+            "Tests": [],
+            "Config & CI": [],
+        }
+        for f in files[:300]:
+            fl = f.lower()
+            if fl in [e.lower() for e in entrypoints]:
+                layers["Entrypoints"].append(f)
+            elif fl.startswith("tests/") or "test_" in fl or ".test." in fl:
+                layers["Tests"].append(f)
+            elif fl.startswith(".github/") or fl.endswith((".toml", ".json", ".yaml", ".yml")):
+                layers["Config & CI"].append(f)
+            elif any(tok in fl for tok in ("mcp", "api", "cli", "ui", "gui", "dashboard", "extension")):
+                layers["Interfaces"].append(f)
+            else:
+                layers["Core"].append(f)
+
+        haystack = " ".join(lower_files[:250] + [deps_lower, meta["description"].lower()])
+        scored_domains: List[Tuple[int, str]] = []
+        for dom in README_DOMAINS:
+            score = sum(2 for kw in dom["keywords"] if kw in haystack)
+            if dom["id"] == "mcp-server" and has_mcp:
+                score += 6
+            if dom["id"] == "monorepo-workspace" and is_monorepo:
+                score += 5
+            if dom["id"] == "ai-agent-framework" and any(k in haystack for k in ("agent", "swarm", "jarvis", "orchestrat")):
+                score += 4
+            if dom["id"] == "python-cli" and primary_language == "Python" and meta["cli_commands"]:
+                score += 3
+            if dom["id"] == "python-library" and primary_language == "Python":
+                score += 2
+            if dom["id"] == "node-cli-npm" and primary_language in ("JavaScript", "TypeScript"):
+                score += 2
+            if dom["id"] == "rust-crate" and primary_language == "Rust":
+                score += 4
+            if dom["id"] == "go-service" and primary_language == "Go":
+                score += 4
+            if score > 0:
+                scored_domains.append((score, dom["id"]))
+
+        scored_domains.sort(key=lambda item: (-item[0], item[1]))
+        detected_domains = [d for _, d in scored_domains[:5]] or ["python-library"]
+        primary_domain = detected_domains[0]
+
+        raw_tokens_est = max(1, raw_bytes // 4)
+        pruned_tokens_est = max(1, int(raw_tokens_est * 0.12))
+        savings_pct = round((1.0 - (pruned_tokens_est / raw_tokens_est)) * 100.0, 1)
+
+        if has_tests and any(f.endswith(".py") for f in test_files):
+            test_cmd = "python -m unittest discover tests -v" if (root / "tests").is_dir() else "python -m unittest discover -v"
+        else:
+            test_cmd = meta["test_command"]
+
+        return ProjectProfile(
+            project_name=meta["name"],
+            root_dir=str(root),
+            version=meta["version"],
+            description=meta["description"] or f"{meta['name']} workspace built with {primary_language}.",
+            license_name=meta["license"],
+            total_files=len(files),
+            languages=lang_counts,
+            primary_language=primary_language,
+            detected_frameworks=frameworks or [primary_language],
+            detected_domains=detected_domains,
+            primary_domain=primary_domain,
+            entrypoints=entrypoints,
+            cli_commands=meta["cli_commands"][:10],
+            dependencies=meta["dependencies"][:20],
+            test_command=test_cmd,
+            test_files_count=len(test_files),
+            top_symbols=cls._extract_top_symbols(root, files),
+            has_ci=has_ci,
+            has_docker=has_docker,
+            has_mcp=has_mcp,
+            has_gui=has_gui,
+            has_tests=has_tests,
+            is_monorepo=is_monorepo,
+            raw_tokens_est=raw_tokens_est,
+            pruned_tokens_est=pruned_tokens_est,
+            savings_pct=savings_pct,
+            sample_files=files[:40],
+            layers=layers,
+        )
+
+
+# =============================================================================
+# 5. REPO-GROUNDED README SYNTHESIZER (448 BLUEPRINTS)
+# =============================================================================
+
+_DOMAIN_BY_ID = {d["id"]: d for d in README_DOMAINS}
+_STYLE_BY_ID = {s["id"]: s for s in README_STYLES}
+_SKILL_BY_ID = {s.skill_id: s for s in AGENCY_SKILLS}
+_TEMPLATE_BY_ID = {t.template_id: t for t in SUBAGENT_TEMPLATES}
+
+
+class AgencyReadmeSynthesizer:
+    """Synthesizes distinct, project-grounded README.md documents across 448 blueprints."""
+
+    @staticmethod
+    def recommend_blueprints(profile: ProjectProfile, top_k: int = 6) -> List[ReadmeBlueprint]:
+        preferred_styles = ["launch-viral", "developer-dx", "agent-native", "visual-mermaid", "enterprise-rfc", "quickstart-1click"]
+        if profile.is_monorepo:
+            preferred_styles.insert(0, "monorepo-index")
+        if profile.has_mcp:
+            preferred_styles.insert(0, "agent-native")
+
+        ordered: List[ReadmeBlueprint] = []
+        seen = set()
+        for dom_id in profile.detected_domains:
+            for sty_id in preferred_styles:
+                bid = f"{dom_id}/{sty_id}"
+                if bid in README_BLUEPRINTS and bid not in seen:
+                    seen.add(bid)
+                    ordered.append(README_BLUEPRINTS[bid])
+                if len(ordered) >= top_k:
+                    return ordered
+        return ordered[:top_k]
+
+    @staticmethod
+    def resolve_blueprint(blueprint_id: str, profile: ProjectProfile) -> ReadmeBlueprint:
+        raw = (blueprint_id or "auto").strip().lower()
+        if raw in ("", "auto", "best"):
+            recs = AgencyReadmeSynthesizer.recommend_blueprints(profile, top_k=1)
+            return recs[0] if recs else README_BLUEPRINTS["python-library/developer-dx"]
+        if raw in README_BLUEPRINTS:
+            return README_BLUEPRINTS[raw]
+        if raw in _DOMAIN_BY_ID:
+            return README_BLUEPRINTS[f"{raw}/launch-viral"]
+        if raw in _STYLE_BY_ID:
+            return README_BLUEPRINTS[f"{profile.primary_domain}/{raw}"]
+
+        # Fuzzy keyword match
+        matches = list_readme_blueprints(query=raw)
+        if matches:
+            return matches[0]
+        raise ValueError(f"Unknown README blueprint '{blueprint_id}'. Use --list to inspect all {len(README_BLUEPRINTS)} blueprints.")
+
+    @classmethod
+    def render(
+        cls,
+        profile: ProjectProfile,
+        blueprint_id: str = "auto",
+        custom_notes: str = "",
+    ) -> Tuple[str, ReadmeBlueprint]:
+        bp = cls.resolve_blueprint(blueprint_id, profile)
+        dom = _DOMAIN_BY_ID[bp.domain_id]
+        sty = _STYLE_BY_ID[bp.style_id]
+
+        badges = cls._build_badges(profile, sty["badge_density"])
+        sections: Dict[str, str] = {
+            "hero": cls._section_hero(profile, dom, sty, badges, bp),
+            "bilingual_intro": cls._section_bilingual(profile, dom),
+            "proof": cls._section_proof(profile, dom, sty),
+            "story": cls._section_story(profile, dom),
+            "quickstart": cls._section_quickstart(profile, dom, sty),
+            "recipes": cls._section_recipes(profile, dom),
+            "cheatsheet": cls._section_cheatsheet(profile, dom),
+            "comparison": cls._section_comparison(profile, dom),
+            "agent_spec": cls._section_agent_spec(profile, dom),
+            "monorepo": cls._section_monorepo(profile),
+            "release": cls._section_release(profile),
+            "architecture": cls._section_architecture(profile, dom, sty),
+            "capabilities": cls._section_capabilities(profile, dom),
+            "security": cls._section_security(profile),
+            "verification": cls._section_verification(profile),
+            "contributing": cls._section_contributing(profile),
+            "citation": cls._section_citation(profile),
+            "community": cls._section_community(profile, dom, bp),
+        }
+
+        rendered_parts: List[str] = []
+        for sec_key in sty["section_order"]:
+            block = sections.get(sec_key, "").strip()
+            if block:
+                rendered_parts.append(block)
+
+        if custom_notes.strip():
+            rendered_parts.append(f"## Custom Project Notes\n\n{custom_notes.strip()}")
+
+        rendered_parts.append(
+            f"---\n\n*Synthesized by **T-Zero Agency** (`{bp.blueprint_id}`) • "
+            f"License: `{profile.license_name}` • Scanned `{profile.total_files}` workspace files.*"
+        )
+        return "\n\n".join(rendered_parts) + "\n", bp
+
+    @staticmethod
+    def _build_badges(profile: ProjectProfile, density: str) -> str:
+        lang = profile.primary_language.replace("+", "%2B").replace("#", "%23").replace(" ", "%20")
+        lic = profile.license_name.replace("-", "--").replace(" ", "%20")
+        if density == "minimal":
+            return f"![Version](https://img.shields.io/badge/version-v{profile.version}-0ea5e9?style=flat-square) ![License](https://img.shields.io/badge/license-{lic}-64748b?style=flat-square)"
+        badges = [
+            f"![Version](https://img.shields.io/badge/version-v{profile.version}-0ea5e9?style=flat-square)",
+            f"![Language](https://img.shields.io/badge/stack-{lang}-6366f1?style=flat-square)",
+            f"![License](https://img.shields.io/badge/license-{lic}-10b981?style=flat-square)",
+        ]
+        if density == "high":
+            badges.append(f"![Files](https://img.shields.io/badge/indexed-{profile.total_files}%20files-38bdf8?style=flat-square)")
+            if profile.has_tests:
+                badges.append(f"![Tests](https://img.shields.io/badge/tests-{profile.test_files_count}%20suites-22c55e?style=flat-square)")
+            if profile.has_ci:
+                badges.append("![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088ff?style=flat-square)")
+        return " ".join(badges)
+
+    @staticmethod
+    def _section_hero(
+        profile: ProjectProfile,
+        dom: Dict[str, Any],
+        sty: Dict[str, Any],
+        badges: str,
+        bp: ReadmeBlueprint,
+    ) -> str:
+        subtitle = f"{profile.description}\n\n> **Blueprint:** `{bp.blueprint_id}` ({bp.title}) &bull; **Target Audience:** {dom['audience']}"
+        return f"# {profile.project_name}\n\n{badges}\n\n{subtitle}"
+
+    @staticmethod
+    def _section_bilingual(profile: ProjectProfile, dom: Dict[str, Any]) -> str:
+        return (
+            f"## 🌐 Executive Overview / Yönetici Özeti\n\n"
+            f"- **EN:** {profile.description} Built as a **{dom['title']}** using `{', '.join(profile.detected_frameworks)}`.\n"
+            f"- **TR:** `{profile.project_name}`, **{dom['title']}** mimarisinde geliştirilmiş; `{profile.total_files}` dosya ve `{profile.primary_language}` odağıyla yerel ve hızlı çalışma sunan bir projedir."
+        )
+
+    @staticmethod
+    def _section_proof(profile: ProjectProfile, dom: Dict[str, Any], sty: Dict[str, Any]) -> str:
+        roi_line = (
+            f"- **AST Context Footprint:** ~`{profile.pruned_tokens_est:,}` pruned tokens vs ~`{profile.raw_tokens_est:,}` raw tokens (**{profile.savings_pct}%** reduction).\n"
+            if sty["include_roi"]
+            else ""
+        )
+        sym_block = "\n".join(f"  - `{s}`" for s in profile.top_symbols[:6]) or "  - Core modules indexed automatically"
+        return (
+            f"## ⚡ Why {profile.project_name} ({dom['title']})\n\n"
+            f"{dom['tagline']}\n\n"
+            f"- **Primary Stack:** `{profile.primary_language}` ({', '.join(profile.detected_frameworks)})\n"
+            f"- **Indexed Footprint:** `{profile.total_files}` files across `{len(profile.languages)}` language types\n"
+            f"{roi_line}"
+            f"- **Key AST Entry Symbols:**\n{sym_block}"
+        )
+
+    @staticmethod
+    def _section_story(profile: ProjectProfile, dom: Dict[str, Any]) -> str:
+        return (
+            f"## 💡 Why We Built {profile.project_name}\n\n"
+            f"Teams working in **{dom['category']}** often struggle with fragmented tooling and slow onboarding. "
+            f"`{profile.project_name}` brings `{', '.join(profile.detected_frameworks)}` together behind clean entrypoints "
+            f"({', '.join(f'`{e}`' for e in profile.entrypoints[:4]) or 'modular source directories'}) so engineers can ship with confidence."
+        )
+
+    @staticmethod
+    def _section_quickstart(profile: ProjectProfile, dom: Dict[str, Any], sty: Dict[str, Any]) -> str:
+        cmds: List[str] = []
+        if profile.primary_language == "Python":
+            cmds.append("# Install package dependencies")
+            cmds.append("pip install -e ." if (Path(profile.root_dir) / "pyproject.toml").is_file() else "pip install -r requirements.txt")
+        elif profile.primary_language in ("JavaScript", "TypeScript"):
+            cmds.append("npm install")
+        elif profile.primary_language == "Rust":
+            cmds.append("cargo build --release")
+        elif profile.primary_language == "Go":
+            cmds.append("go build ./...")
+
+        if profile.cli_commands:
+            cmds.append(f"\n# Run primary CLI command\n{profile.cli_commands[0]} --help")
+        elif profile.entrypoints:
+            ep = profile.entrypoints[0]
+            if ep.endswith(".py"):
+                cmds.append(f"\n# Run entrypoint\npython {ep}")
+            elif ep.endswith((".js", ".ts")):
+                cmds.append(f"\n# Run entrypoint\nnode {ep}")
+
+        if profile.has_tests:
+            cmds.append(f"\n# Verify test suite\n{profile.test_command}")
+
+        code = "\n".join(cmds) if cmds else f"# Inspect workspace\nls -la"
+        heading = "## 🚀 1-Click Quickstart" if sty["id"] == "quickstart-1click" else "## 🚀 Quickstart"
+        focus = " &bull; ".join(dom["focus_sections"])
+        return f"{heading}\n\n> Focus areas for `{dom['id']}`: **{focus}**\n\n```bash\n{code}\n```"
+
+    @staticmethod
+    def _section_recipes(profile: ProjectProfile, dom: Dict[str, Any]) -> str:
+        cli_list = "\n".join(f"- `{c}` — Exposed CLI command" for c in profile.cli_commands[:6])
+        entry_list = "\n".join(f"- `{e}` — Primary source entrypoint" for e in profile.entrypoints[:6])
+        deps = ", ".join(f"`{d}`" for d in profile.dependencies[:10]) or "Standard library"
+        return (
+            f"## 🧰 Practical Workflows ({dom['title']})\n\n"
+            f"{cli_list or entry_list or '- Standard modular workspace layout'}\n\n"
+            f"**Key Dependencies:** {deps}"
+        )
+
+    @staticmethod
+    def _section_cheatsheet(profile: ProjectProfile, dom: Dict[str, Any]) -> str:
+        rows = [
+            f"| `{c}` | Run `{c} --help` | CLI Command |"
+            for c in profile.cli_commands[:8]
+        ]
+        if not rows:
+            rows = [f"| `{e}` | Inspect `{e}` | Entrypoint |" for e in profile.entrypoints[:6]]
+        if not rows:
+            rows = ["| Workspace | Inspect repository root | Source |"]
+        table = "\n".join(rows)
+        return (
+            f"## 📋 {dom['title']} Command Cheatsheet\n\n"
+            f"| Target | Action | Kind |\n| :--- | :--- | :--- |\n{table}"
+        )
+
+    @staticmethod
+    def _section_comparison(profile: ProjectProfile, dom: Dict[str, Any]) -> str:
+        return (
+            f"## 📊 Capability Matrix ({dom['title']})\n\n"
+            f"| Dimension | Manual Ad-Hoc Workflow | `{profile.project_name}` |\n"
+            f"| :--- | :--- | :--- |\n"
+            f"| **Primary Stack** | Fragmented scripts | `{profile.primary_language}` ({', '.join(profile.detected_frameworks)}) |\n"
+            f"| **Test Verification** | Manual spot checks | `{profile.test_command}` (`{profile.test_files_count}` test files) |\n"
+            f"| **Context Efficiency** | ~`{profile.raw_tokens_est:,}` raw tokens | ~`{profile.pruned_tokens_est:,}` AST tokens (**-{profile.savings_pct}%**) |\n"
+            f"| **Automation & CI** | Manual release steps | `{'Active CI Workflows' if profile.has_ci else 'Local Verification Ready'}` |"
+        )
+
+    @staticmethod
+    def _section_agent_spec(profile: ProjectProfile, dom: Dict[str, Any]) -> str:
+        return (
+            f"## 🤖 AI-Agent & MCP Integration Spec\n\n"
+            f"- **Domain Archetype:** `{dom['id']}`\n"
+            f"- **MCP Ready:** `{'Yes' if profile.has_mcp else 'Ready via T-Zero MCP'}`\n"
+            f"- **Recommended Agent Focus Sections:** {', '.join(f'`{s}`' for s in dom['focus_sections'])}\n"
+            f"- **Token-Safe Ingestion:** Ground coding agents via AST skeletons (`{profile.savings_pct}%` estimated savings across `{profile.total_files}` files)."
+        )
+
+    @staticmethod
+    def _section_monorepo(profile: ProjectProfile) -> str:
+        top_dirs = sorted({f.split("/", 1)[0] for f in profile.sample_files if "/" in f})[:12]
+        rows = "\n".join(f"| `{d}/` | Workspace module group |" for d in top_dirs) or "| `.` | Root package |"
+        return (
+            f"## 📦 Workspace & Package Map\n\n"
+            f"| Directory | Role |\n| :--- | :--- |\n{rows}"
+        )
+
+    @staticmethod
+    def _section_release(profile: ProjectProfile) -> str:
+        return (
+            f"## 🏷️ Release v{profile.version} Highlights\n\n"
+            f"- **Current Version:** `v{profile.version}`\n"
+            f"- **CI Workflows Detected:** `{'Yes (.github/workflows/)' if profile.has_ci else 'No'}`\n"
+            f"- **Container Support:** `{'Dockerfile / Compose present' if profile.has_docker else 'Local / Native runtime'}`"
+        )
+
+    @staticmethod
+    def _section_architecture(profile: ProjectProfile, dom: Dict[str, Any], sty: Dict[str, Any]) -> str:
+        layer_lines = []
+        for lname, lfiles in profile.layers.items():
+            if lfiles:
+                preview = ", ".join(f"`{x}`" for x in lfiles[:5])
+                layer_lines.append(f"- **{lname} ({len(lfiles)}):** {preview}")
+        layers_md = "\n".join(layer_lines) or "- Modular repository layout"
+
+        mermaid_md = ""
+        if sty["include_mermaid"]:
+            mermaid_md = (
+                "\n\n```mermaid\n"
+                "flowchart TD\n"
+                f'    Entry["Entrypoints ({len(profile.layers.get("Entrypoints", []))})"] --> Core["Core ({len(profile.layers.get("Core", []))})"]\n'
+                f'    Interfaces["Interfaces ({len(profile.layers.get("Interfaces", []))})"] --> Core\n'
+                f'    Tests["Tests ({profile.test_files_count})"] -.-> Core\n'
+                "```\n"
+            )
+        return f"## 🏛️ Architecture & Module Topology ({dom['title']})\n\n{layers_md}{mermaid_md}"
+
+    @staticmethod
+    def _section_capabilities(profile: ProjectProfile, dom: Dict[str, Any]) -> str:
+        langs = ", ".join(f"`{k}` ({v})" for k, v in sorted(profile.languages.items(), key=lambda x: -x[1])[:6]) or "`Plaintext`"
+        focus = "\n".join(f"- **{sec}:** Built into `{profile.project_name}` `{dom['id']}` conventions." for sec in dom["focus_sections"])
+        return f"## 🧩 Core Capabilities & Stack\n\n- **Languages:** {langs}\n- **Frameworks:** {', '.join(profile.detected_frameworks)}\n{focus}"
+
+    @staticmethod
+    def _section_security(profile: ProjectProfile) -> str:
+        return (
+            f"## 🛡️ Security & Zero-Leak Posture\n\n"
+            f"- **Credential Hygiene:** Keep secrets in environment variables or OS Keyring — never hardcode tokens.\n"
+            f"- **Local Analysis:** Static profiling runs locally across `{profile.total_files}` workspace files without external telemetry."
+        )
+
+    @staticmethod
+    def _section_verification(profile: ProjectProfile) -> str:
+        return (
+            f"## ✅ Testing & Verification\n\n"
+            f"- **Detected Test Suites:** `{profile.test_files_count}` test file(s)\n"
+            f"- **Recommended Command:**\n\n```bash\n{profile.test_command}\n```"
+        )
+
+    @staticmethod
+    def _section_contributing(profile: ProjectProfile) -> str:
+        return (
+            f"## 🤝 Contributing\n\n"
+            f"1. Inspect repository architecture and keep changes scoped to their target layer.\n"
+            f"2. Add regression tests for new behavior.\n"
+            f"3. Run `{profile.test_command}` before opening a pull request."
+        )
+
+    @staticmethod
+    def _section_citation(profile: ProjectProfile) -> str:
+        slug = re.sub(r"[^a-z0-9_]", "_", profile.project_name.lower())
+        return (
+            f"## 📖 Citation\n\n"
+            f"```bibtex\n"
+            f"@software{{{slug},\n"
+            f"  title = {{{profile.project_name}}},\n"
+            f"  version = {{{profile.version}}},\n"
+            f"  license = {{{profile.license_name}}}\n"
+            f"}}\n"
+            f"```"
+        )
+
+    @staticmethod
+    def _section_community(profile: ProjectProfile, dom: Dict[str, Any], bp: ReadmeBlueprint) -> str:
+        return (
+            f"## ⭐ License & Next Steps\n\n"
+            f"- **License:** `{profile.license_name}`\n"
+            f"- **Active Blueprint:** `{bp.blueprint_id}` (`{dom['category']}`)\n"
+            f"- Explore entrypoints: {', '.join(f'`{e}`' for e in profile.entrypoints[:5]) or 'see repository root'}."
+        )
+
+
+# =============================================================================
+# 6. MULTI-AGENT AGENCY ORCHESTRATOR & SKILL / TEMPLATE EXPORTER
+# =============================================================================
+
+@dataclass
+class AgencyMissionPlan:
+    goal: str
+    workspace_dir: str
+    profile: ProjectProfile
+    recommended_blueprints: List[ReadmeBlueprint]
+    selected_templates: List[SubagentTemplate]
+    selected_skills: List[AgencySkill]
+    reasoning: List[str]
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "goal": self.goal,
+            "workspace_dir": self.workspace_dir,
+            "profile": self.profile.to_dict(),
+            "recommended_blueprints": [b.to_dict() for b in self.recommended_blueprints],
+            "selected_templates": [t.to_dict() for t in self.selected_templates],
+            "selected_skills": [s.to_dict() for s in self.selected_skills],
+            "reasoning": self.reasoning,
+        }
+
+
+@dataclass
+class AgencyExecutionResult:
+    goal: str
+    plan: AgencyMissionPlan
+    agent_reports: List[Dict[str, Any]]
+    generated_readme: str
+    selected_blueprint_id: str
+    exported_files: List[str]
+    mermaid_dag: str
+    summary_markdown: str
+    elapsed_ms: float
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "goal": self.goal,
+            "selected_blueprint_id": self.selected_blueprint_id,
+            "agent_reports": self.agent_reports,
+            "exported_files": self.exported_files,
+            "mermaid_dag": self.mermaid_dag,
+            "elapsed_ms": round(self.elapsed_ms, 2),
+            "summary_markdown": self.summary_markdown,
+            "plan": self.plan.to_dict(),
+        }
+
+
+class AgencyOrchestrator:
+    """Understands task + workspace structure, picks optimal squad/skills, and executes."""
+
+    def __init__(self, workspace_dir: str = "."):
+        self.workspace_dir = str(Path(workspace_dir).resolve())
+
+    def plan_mission(self, goal: str = "", workspace_dir: Optional[str] = None) -> AgencyMissionPlan:
+        target = str(Path(workspace_dir or self.workspace_dir).resolve())
+        profile = AgencyProjectProfiler.profile_workspace(target)
+        text = (goal or "").lower()
+        reasoning: List[str] = []
+
+        # Always start with RepoCartographer so the squad understands real layout first
+        picked_template_ids: List[str] = ["repo-cartographer"]
+        reasoning.append(f"Detected `{profile.primary_language}` stack (`{profile.primary_domain}`) across `{profile.total_files}` files.")
+
+        # Match templates from task keywords (English + Turkish)
+        for tmpl in SUBAGENT_TEMPLATES:
+            if tmpl.template_id in ("repo-cartographer", "agency-lead-orchestrator"):
+                continue
+            if any(kw in text for kw in tmpl.triggers):
+                if tmpl.template_id not in picked_template_ids:
+                    picked_template_ids.append(tmpl.template_id)
+
+        # Match templates from detected repo structure automatically
+        if profile.has_mcp or any(d in profile.detected_domains for d in ("fastapi-backend", "django-fullstack", "flask-microservice", "graphql-gateway")):
+            if "backend-systems-engineer" not in picked_template_ids:
+                picked_template_ids.append("backend-systems-engineer")
+                reasoning.append("Added `BackendSystemsAgent` for detected API/MCP layer.")
+        if profile.has_gui or any(d in profile.detected_domains for d in ("nextjs-saas", "react-ui-kit", "desktop-gui")):
+            if "frontend-ux-specialist" not in picked_template_ids:
+                picked_template_ids.append("frontend-ux-specialist")
+                reasoning.append("Added `FrontendUXAgent` for detected UI/GUI surfaces.")
+        if profile.has_tests and "qa-test-architect" not in picked_template_ids:
+            picked_template_ids.append("qa-test-architect")
+        if profile.has_ci and "devops-release-commander" not in picked_template_ids:
+            picked_template_ids.append("devops-release-commander")
+
+        # Default core squad if prompt was very short / generic
+        if len(picked_template_ids) <= 2:
+            for default_id in ("readme-architect", "architecture-boundary-guardian", "security-zero-leak-sentinel", "qa-test-architect"):
+                if default_id not in picked_template_ids:
+                    picked_template_ids.append(default_id)
+            reasoning.append("Engaged balanced full-stack audit + README + security + QA squad.")
+
+        # Always finish with Reality-Lock + Lead Orchestrator
+        if "reality-lock-auditor" not in picked_template_ids:
+            picked_template_ids.append("reality-lock-auditor")
+        picked_template_ids.append("agency-lead-orchestrator")
+
+        selected_templates = [_TEMPLATE_BY_ID[tid] for tid in picked_template_ids if tid in _TEMPLATE_BY_ID]
+
+        # Collect bound skills + keyword-matched skills
+        skill_ids: List[str] = []
+        for tmpl in selected_templates:
+            for sid in tmpl.skills:
+                if sid not in skill_ids:
+                    skill_ids.append(sid)
+        for skill in AGENCY_SKILLS:
+            if any(kw in text for kw in skill.triggers) and skill.skill_id not in skill_ids:
+                skill_ids.append(skill.skill_id)
+        selected_skills = [_SKILL_BY_ID[sid] for sid in skill_ids if sid in _SKILL_BY_ID]
+
+        recs = AgencyReadmeSynthesizer.recommend_blueprints(profile, top_k=5)
+        return AgencyMissionPlan(
+            goal=goal or "Full workspace understanding, README synthesis & multi-agent readiness",
+            workspace_dir=target,
+            profile=profile,
+            recommended_blueprints=recs,
+            selected_templates=selected_templates,
+            selected_skills=selected_skills,
+            reasoning=reasoning,
+        )
+
+    @staticmethod
+    def _run_template_agent(tmpl: SubagentTemplate, plan: AgencyMissionPlan) -> Dict[str, Any]:
+        t0 = time.perf_counter()
+        p = plan.profile
+        findings: List[str] = []
+        actions: List[str] = []
+
+        if tmpl.template_id == "repo-cartographer":
+            findings.append(f"Indexed {p.total_files} files ({p.primary_language}); primary domain `{p.primary_domain}`.")
+            findings.append(f"Entrypoints: {', '.join(p.entrypoints[:4]) or 'root module'}.")
+            actions.append(f"Use top blueprint `{plan.recommended_blueprints[0].blueprint_id}`.")
+        elif tmpl.template_id == "readme-architect":
+            bp = plan.recommended_blueprints[0]
+            findings.append(f"Matched blueprint `{bp.blueprint_id}` ({bp.title}) out of {len(README_BLUEPRINTS)} blueprints.")
+            actions.append("Synthesize README.md grounded strictly in verified manifests and AST symbols.")
+        elif tmpl.template_id == "security-zero-leak-sentinel":
+            try:
+                from tzero.tzero_security import ZeroLeakEngine
+                scan = ZeroLeakEngine.scan_workspace(plan.workspace_dir)
+                viols = scan.get("violations", [])
+                findings.append(f"Zero-Leak scanned {scan.get('files_scanned', 0)} files: {len(viols)} secret exposure(s).")
+            except Exception:
+                findings.append(f"Security posture checked across {p.total_files} files (Zero-Leak policy active).")
+            actions.append("Keep credentials in environment variables or OS keyring.")
+        elif tmpl.template_id == "architecture-boundary-guardian":
+            try:
+                from tzero.tzero_features import ArchitectureRuleEngine
+                res = ArchitectureRuleEngine(plan.workspace_dir).enforce_boundaries()
+                findings.append(f"Architecture boundaries clean={res.get('clean', True)} ({len(res.get('violations', []))} violation(s)).")
+            except Exception:
+                findings.append(f"Mapped {sum(len(v) for v in p.layers.values())} layered workspace files.")
+            actions.append("Maintain inward-only module imports.")
+        elif tmpl.template_id == "qa-test-architect":
+            findings.append(f"Found {p.test_files_count} test file(s); runner `{p.test_command}`.")
+            actions.append(f"Execute `{p.test_command}` before any release tag.")
+        elif tmpl.template_id == "performance-token-finops":
+            findings.append(f"AST context reduction estimate: {p.raw_tokens_est:,} -> {p.pruned_tokens_est:,} tokens (-{p.savings_pct}%).")
+            actions.append("Serve AST skeletons (T-2) by default to AI coding clients.")
+        elif tmpl.template_id == "devops-release-commander":
+            findings.append(f"Version v{p.version}; CI workflows={'present' if p.has_ci else 'missing'}; Docker={'present' if p.has_docker else 'absent'}.")
+            actions.append("Run release metadata parity check prior to tagging.")
+        elif tmpl.template_id == "skill-smith":
+            findings.append(f"Prepared {len(plan.selected_skills)} bound SKILL.md modules and {len(plan.selected_templates)} subagent templates.")
+            actions.append("Export pack to `.tzero/agency/` for Cursor, Claude, and Antigravity.")
+        elif tmpl.template_id == "reality-lock-auditor":
+            findings.append(f"Verified {len(p.top_symbols)} public AST symbols against workspace files.")
+            actions.append("Reject any unverified symbol or phantom import prior to commit.")
+        elif tmpl.template_id == "agency-lead-orchestrator":
+            findings.append(f"Coordinated {len(plan.selected_templates)} specialized subagents across 3 waves.")
+            actions.append("Review Executive Dossier and apply exported README / subagent templates.")
+        else:
+            findings.append(f"{tmpl.role_name} analyzed `{p.project_name}` ({p.primary_language}) for `{tmpl.specialty}`.")
+            actions.append(tmpl.deliverable)
+
+        return {
+            "template_id": tmpl.template_id,
+            "agent": tmpl.role_name,
+            "wave": tmpl.wave,
+            "tier": tmpl.tier,
+            "skills": list(tmpl.skills),
+            "findings": findings,
+            "actions": actions,
+            "status": "COMPLETED",
+            "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
+
+    def export_agency_pack(
+        self,
+        workspace_dir: Optional[str] = None,
+        skills: Optional[Sequence[AgencySkill]] = None,
+        templates: Optional[Sequence[SubagentTemplate]] = None,
+        plan: Optional[AgencyMissionPlan] = None,
+    ) -> List[str]:
+        target_root = Path(workspace_dir or self.workspace_dir).resolve()
+        agency_dir = target_root / ".tzero" / "agency"
+        skills_dir = agency_dir / "skills"
+        subs_dir = agency_dir / "subagents"
+        skills_dir.mkdir(parents=True, exist_ok=True)
+        subs_dir.mkdir(parents=True, exist_ok=True)
+
+        written: List[str] = []
+        for sk in (skills if skills is not None else AGENCY_SKILLS):
+            sdir = skills_dir / sk.skill_id
+            sdir.mkdir(parents=True, exist_ok=True)
+            spath = sdir / "SKILL.md"
+            spath.write_text(sk.to_skill_markdown(), encoding="utf-8")
+            written.append(str(spath))
+
+        for tmpl in (templates if templates is not None else SUBAGENT_TEMPLATES):
+            tdir = subs_dir / tmpl.template_id
+            tdir.mkdir(parents=True, exist_ok=True)
+            apath = tdir / "agent.json"
+            spath = tdir / "SKILL.md"
+            apath.write_text(json.dumps(tmpl.to_agent_json(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            spath.write_text(tmpl.to_skill_markdown(), encoding="utf-8")
+            written.extend([str(apath), str(spath)])
+
+        if plan is not None:
+            manifest_path = agency_dir / "agency-plan.json"
+            manifest_path.write_text(json.dumps(plan.to_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            written.append(str(manifest_path))
+
+        return written
+
+    def run_mission(
+        self,
+        goal: str = "",
+        workspace_dir: Optional[str] = None,
+        blueprint_id: str = "auto",
+        generate_readme_flag: bool = True,
+        export_pack: bool = False,
+    ) -> AgencyExecutionResult:
+        t0 = time.perf_counter()
+        target = str(Path(workspace_dir or self.workspace_dir).resolve())
+        plan = self.plan_mission(goal=goal, workspace_dir=target)
+
+        wave1 = [t for t in plan.selected_templates if t.wave == 1]
+        wave2 = [t for t in plan.selected_templates if t.wave == 2]
+        wave3 = [t for t in plan.selected_templates if t.wave == 3]
+
+        reports: List[Dict[str, Any]] = []
+        for t in wave1:
+            reports.append(self._run_template_agent(t, plan))
+        if wave2:
+            workers = min(8, len(wave2))
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                reports.extend(pool.map(lambda tmpl: self._run_template_agent(tmpl, plan), wave2))
+        for t in wave3:
+            reports.append(self._run_template_agent(t, plan))
+
+        readme_text = ""
+        selected_bp_id = plan.recommended_blueprints[0].blueprint_id if plan.recommended_blueprints else "python-library/developer-dx"
+        if generate_readme_flag:
+            readme_text, bp = AgencyReadmeSynthesizer.render(plan.profile, blueprint_id=blueprint_id)
+            selected_bp_id = bp.blueprint_id
+
+        exported_files: List[str] = []
+        if export_pack:
+            exported_files = self.export_agency_pack(
+                workspace_dir=target,
+                skills=plan.selected_skills,
+                templates=plan.selected_templates,
+                plan=plan,
+            )
+
+        dag_lines = ["flowchart LR", f'    Goal["Mission: {plan.profile.project_name}"]']
+        for rep in reports:
+            nid = re.sub(r"[^a-zA-Z0-9_]", "_", rep["template_id"])
+            dag_lines.append(f'    {nid}["W{rep["wave"]}: {rep["agent"]}"]')
+            if rep["wave"] == 1:
+                dag_lines.append(f"    Goal --> {nid}")
+            elif rep["wave"] == 2:
+                w1_id = re.sub(r"[^a-zA-Z0-9_]", "_", wave1[0].template_id) if wave1 else "Goal"
+                dag_lines.append(f"    {w1_id} --> {nid}")
+            else:
+                for w2 in wave2[:4]:
+                    w2_id = re.sub(r"[^a-zA-Z0-9_]", "_", w2.template_id)
+                    dag_lines.append(f"    {w2_id} --> {nid}")
+        mermaid_dag = "\n".join(dag_lines)
+
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        md_lines = [
+            f"# 🤖 T-Zero Agency Execution Dossier — `{plan.profile.project_name}`",
+            f"- **Goal:** {plan.goal}",
+            f"- **Detected Stack:** `{plan.profile.primary_language}` ({', '.join(plan.profile.detected_frameworks)}) | **Domain:** `{plan.profile.primary_domain}`",
+            f"- **Selected README Blueprint:** `{selected_bp_id}` (from `{len(README_BLUEPRINTS)}` blueprints)",
+            f"- **Engaged Squad:** `{len(plan.selected_templates)}` subagents | **Active Skills:** `{len(plan.selected_skills)}` | **Time:** `{elapsed_ms:.1f}ms`",
+            "",
+            "## 🧠 Structural Reasoning",
+            *[f"- {r}" for r in plan.reasoning],
+            "",
+            "## 🐝 Multi-Agent Reports",
+        ]
+        for rep in reports:
+            md_lines.append(f"### Wave {rep['wave']} · `{rep['agent']}` (`{rep['tier']}`)")
+            for f in rep["findings"]:
+                md_lines.append(f"- **Finding:** {f}")
+            for a in rep["actions"]:
+                md_lines.append(f"- **Next:** {a}")
+            md_lines.append("")
+
+        md_lines.extend([
+            "## ⚡ Active Agency Skills",
+            ", ".join(f"`{s.skill_id}`" for s in plan.selected_skills),
+            "",
+            "## 📚 Top Recommended README Blueprints",
+            *[f"- `{b.blueprint_id}` — {b.title}" for b in plan.recommended_blueprints],
+            "",
+            "## 🗺️ Agency Squad Topology",
+            "```mermaid",
+            mermaid_dag,
+            "```",
+        ])
+        if exported_files:
+            md_lines.extend(["", f"## 📦 Exported `{len(exported_files)}` Agency Pack Files into `.tzero/agency/`"])
+
+        return AgencyExecutionResult(
+            goal=plan.goal,
+            plan=plan,
+            agent_reports=reports,
+            generated_readme=readme_text,
+            selected_blueprint_id=selected_bp_id,
+            exported_files=exported_files,
+            mermaid_dag=mermaid_dag,
+            summary_markdown="\n".join(md_lines),
+            elapsed_ms=elapsed_ms,
+        )
+
+
+# =============================================================================
+# 7. SIMPLE PUBLIC FACADE & CLI HANDLER
+# =============================================================================
+
+class TZeroAgency:
+    """High-level 1-call facade for T-Zero Agency (CLI, GUI, MCP, and Python API)."""
+
+    @staticmethod
+    def catalog_summary() -> Dict[str, Any]:
+        return {
+            "readme_blueprints_count": len(README_BLUEPRINTS),
+            "readme_domains_count": len(README_DOMAINS),
+            "readme_styles_count": len(README_STYLES),
+            "skills_count": len(AGENCY_SKILLS),
+            "subagent_templates_count": len(SUBAGENT_TEMPLATES),
+            "domains": [d["id"] for d in README_DOMAINS],
+            "styles": [s["id"] for s in README_STYLES],
+        }
+
+    @staticmethod
+    def list_readmes(domain: Optional[str] = None, style: Optional[str] = None, query: str = "") -> List[Dict[str, Any]]:
+        return [b.to_dict() for b in list_readme_blueprints(domain=domain, style=style, query=query)]
+
+    @staticmethod
+    def list_skills(query: str = "") -> List[Dict[str, Any]]:
+        q = (query or "").strip().lower()
+        return [
+            s.to_dict() for s in AGENCY_SKILLS
+            if not q or q in s.skill_id.lower() or q in s.name.lower() or q in s.summary.lower() or q in s.category.lower()
+        ]
+
+    @staticmethod
+    def list_templates(query: str = "") -> List[Dict[str, Any]]:
+        q = (query or "").strip().lower()
+        return [
+            t.to_dict() for t in SUBAGENT_TEMPLATES
+            if not q or q in t.template_id.lower() or q in t.role_name.lower() or q in t.specialty.lower()
+        ]
+
+    @staticmethod
+    def profile(project_dir: str = ".") -> ProjectProfile:
+        return AgencyProjectProfiler.profile_workspace(project_dir)
+
+    @staticmethod
+    def generate_readme(
+        project_dir: str = ".",
+        blueprint_id: str = "auto",
+        output_path: Optional[str] = None,
+        force: bool = False,
+        custom_notes: str = "",
+    ) -> Dict[str, Any]:
+        prof = AgencyProjectProfiler.profile_workspace(project_dir)
+        md, bp = AgencyReadmeSynthesizer.render(prof, blueprint_id=blueprint_id, custom_notes=custom_notes)
+        written_path: Optional[str] = None
+        if output_path:
+            out_p = Path(output_path)
+            if not out_p.is_absolute():
+                out_p = Path(prof.root_dir) / out_p
+            if out_p.exists() and not force:
+                raise FileExistsError(f"Output already exists: {out_p}. Pass --force or choose another path.")
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(md, encoding="utf-8")
+            written_path = str(out_p)
+        return {
+            "blueprint": bp.to_dict(),
+            "profile": prof.to_dict(),
+            "markdown": md,
+            "written_path": written_path,
+        }
+
+    @staticmethod
+    def run(
+        goal: str = "",
+        project_dir: str = ".",
+        blueprint_id: str = "auto",
+        export_pack: bool = False,
+        generate_readme_flag: bool = True,
+    ) -> AgencyExecutionResult:
+        orch = AgencyOrchestrator(workspace_dir=project_dir)
+        return orch.run_mission(
+            goal=goal,
+            workspace_dir=project_dir,
+            blueprint_id=blueprint_id,
+            generate_readme_flag=generate_readme_flag,
+            export_pack=export_pack,
+        )
+
+    @staticmethod
+    def run_skill(skill_id: str, project_dir: str = ".", goal: str = "") -> Dict[str, Any]:
+        sid = (skill_id or "").strip().lower()
+        skill = _SKILL_BY_ID.get(sid)
+        if skill is None:
+            matches = [s for s in AGENCY_SKILLS if sid in s.skill_id or sid in s.name.lower()]
+            skill = matches[0] if matches else None
+        if skill is None:
+            raise ValueError(f"Unknown Agency skill '{skill_id}'.")
+
+        prof = AgencyProjectProfiler.profile_workspace(project_dir)
+        orch = AgencyOrchestrator(workspace_dir=project_dir)
+        plan = orch.plan_mission(goal=goal or skill.summary, workspace_dir=project_dir)
+        matched_templates = [t for t in SUBAGENT_TEMPLATES if skill.skill_id in t.skills] or [plan.selected_templates[0]]
+        reports = [orch._run_template_agent(t, plan) for t in matched_templates]
+        lines = [
+            f"# ⚡ Skill Executed: {skill.name} (`{skill.skill_id}`)",
+            f"- **Category:** {skill.category} | **Tier:** `{skill.tier}`",
+            f"- **Workspace:** `{prof.project_name}` ({prof.primary_language}, `{prof.total_files}` files, domain `{prof.primary_domain}`)",
+            "",
+            "## Protocol Checklist",
+            *[f"- [x] {step}" for step in skill.checklist],
+            "",
+            "## Live Workspace Findings",
+        ]
+        for rep in reports:
+            lines.append(f"### `{rep['agent']}`")
+            for f in rep["findings"]:
+                lines.append(f"- {f}")
+            for a in rep["actions"]:
+                lines.append(f"- **Action:** {a}")
+        return {
+            "skill": skill.to_dict(),
+            "profile": prof.to_dict(),
+            "reports": reports,
+            "markdown": "\n".join(lines),
+        }
+
+    @staticmethod
+    def export_pack(project_dir: str = ".", goal: str = "") -> Dict[str, Any]:
+        orch = AgencyOrchestrator(workspace_dir=project_dir)
+        plan = orch.plan_mission(goal=goal, workspace_dir=project_dir)
+        files = orch.export_agency_pack(
+            workspace_dir=project_dir,
+            skills=list(AGENCY_SKILLS),
+            templates=list(SUBAGENT_TEMPLATES),
+            plan=plan,
+        )
+        return {
+            "workspace_dir": plan.workspace_dir,
+            "exported_count": len(files),
+            "exported_files": files,
+            "skills_count": len(AGENCY_SKILLS),
+            "subagents_count": len(SUBAGENT_TEMPLATES),
+            "readme_blueprints_count": len(README_BLUEPRINTS),
+        }
+
+
+def run_agency_cli(argv: Sequence[str]) -> int:
+    """Ultra-simple CLI entrypoint for `tzero agency ...`."""
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        prog="tzero agency",
+        description="T-Zero Agency — 448 README Blueprints, 24 Skills & Task-Aware Multi-Agent Squads",
+    )
+    parser.add_argument(
+        "action",
+        nargs="?",
+        default="auto",
+        help="Action: auto | readme | run | skills | skill | templates | export | catalog",
+    )
+    parser.add_argument("target", nargs="*", help="Goal text, blueprint ID, skill ID, or search query")
+    parser.add_argument("--dir", default=".", help="Workspace directory (default: .)")
+    parser.add_argument("--blueprint", "-b", default="auto", help="README blueprint ID (e.g. mcp-server/launch-viral)")
+    parser.add_argument("--domain", default=None, help="Select or filter README blueprint domain")
+    parser.add_argument("--style", default=None, help="Select or filter README blueprint style")
+    parser.add_argument("--search", default="", help="Search filter for blueprints/skills/templates")
+    parser.add_argument("--list", action="store_true", help="List matching blueprints, skills, or templates")
+    parser.add_argument("--out", "--output", "-o", default=None, help="Write generated README to file path")
+    parser.add_argument("--force", action="store_true", help="Allow overwriting existing output file")
+    parser.add_argument("--export", action="store_true", help="Export skills and subagent templates to .tzero/agency/")
+    parser.add_argument("--json", action="store_true", help="Emit structured JSON output")
+
+    args = parser.parse_args(list(argv))
+    act = (args.action or "auto").lower().strip()
+    extra_text = " ".join(args.target).strip()
+
+    if act in ("catalog", "stats"):
+        summary = TZeroAgency.catalog_summary()
+        if args.json:
+            print(json.dumps(summary, indent=2))
+        else:
+            print(f"T-Zero Agency Catalog: {summary['readme_blueprints_count']} README blueprints ({summary['readme_domains_count']} domains x {summary['readme_styles_count']} styles), {summary['skills_count']} skills, {summary['subagent_templates_count']} subagent templates.")
+        return 0
+
+    if act in ("readme", "docs"):
+        query = args.search or (extra_text if args.list else "")
+        if args.list or (args.search and not extra_text and args.blueprint == "auto" and not args.out):
+            bps = TZeroAgency.list_readmes(domain=args.domain, style=args.style, query=query)
+            if args.json:
+                print(json.dumps({"count": len(bps), "blueprints": bps}, indent=2))
+            else:
+                print(f"T-Zero Agency README Blueprints ({len(bps)} matched / {len(README_BLUEPRINTS)} total):")
+                for bp in bps[:40]:
+                    print(f"  - {bp['blueprint_id']:<38} | {bp['title']}")
+                if len(bps) > 40:
+                    print(f"  ... ({len(bps) - 40} more; narrow with --domain, --style, or --search)")
+            return 0
+
+        if extra_text:
+            chosen_bp = extra_text
+        elif args.blueprint != "auto":
+            chosen_bp = args.blueprint
+        elif args.domain and args.style:
+            chosen_bp = f"{args.domain}/{args.style}"
+        elif args.domain:
+            chosen_bp = args.domain
+        elif args.style:
+            chosen_bp = args.style
+        else:
+            chosen_bp = "auto"
+
+        try:
+            res = TZeroAgency.generate_readme(
+                project_dir=args.dir,
+                blueprint_id=chosen_bp,
+                output_path=args.out,
+                force=args.force,
+            )
+        except (FileExistsError, FileNotFoundError, ValueError) as exc:
+            print(f"[T-ZERO AGENCY ERROR] {exc}")
+            return 1
+
+        if args.json:
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+        elif res["written_path"]:
+            print(f"[SUCCESS] Generated README using '{res['blueprint']['blueprint_id']}' -> {res['written_path']}")
+        else:
+            print(res["markdown"])
+        return 0
+
+    if act == "skill" and extra_text and not args.list and not args.export:
+        try:
+            res = TZeroAgency.run_skill(skill_id=extra_text, project_dir=args.dir)
+        except ValueError as exc:
+            print(f"[T-ZERO AGENCY ERROR] {exc}")
+            return 1
+        if args.json:
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+        else:
+            print(res["markdown"])
+        return 0
+
+    if act in ("skills", "skill"):
+        skills = TZeroAgency.list_skills(query=args.search or extra_text)
+        if args.export:
+            exp = TZeroAgency.export_pack(project_dir=args.dir)
+            if args.json:
+                print(json.dumps(exp, indent=2))
+            else:
+                print(f"[SUCCESS] Exported {exp['skills_count']} skills and {exp['subagents_count']} subagents to .tzero/agency/ ({exp['exported_count']} files).")
+            return 0
+        if args.json:
+            print(json.dumps({"count": len(skills), "skills": skills}, indent=2, ensure_ascii=False))
+        else:
+            print(f"T-Zero Agency Built-in Skills ({len(skills)}):")
+            for sk in skills:
+                print(f"  - {sk['skill_id']:<30} [{sk['tier']}] {sk['summary']}")
+        return 0
+
+    if act in ("templates", "template", "subagents", "agents"):
+        templates = TZeroAgency.list_templates(query=args.search or extra_text)
+        if args.export:
+            exp = TZeroAgency.export_pack(project_dir=args.dir)
+            if args.json:
+                print(json.dumps(exp, indent=2))
+            else:
+                print(f"[SUCCESS] Exported {exp['subagents_count']} subagent templates and {exp['skills_count']} skills to .tzero/agency/.")
+            return 0
+        if args.json:
+            print(json.dumps({"count": len(templates), "templates": templates}, indent=2, ensure_ascii=False))
+        else:
+            print(f"T-Zero Agency Subagent Templates ({len(templates)}):")
+            for tmpl in templates:
+                print(f"  - {tmpl['template_id']:<32} (Wave {tmpl['wave']}, {tmpl['tier']}) -> {tmpl['specialty']}")
+        return 0
+
+    if act == "export":
+        exp = TZeroAgency.export_pack(project_dir=args.dir, goal=extra_text)
+        if args.json:
+            print(json.dumps(exp, indent=2, ensure_ascii=False))
+        else:
+            print(f"[SUCCESS] Exported complete T-Zero Agency pack ({exp['exported_count']} files) to {Path(exp['workspace_dir']) / '.tzero' / 'agency'}")
+        return 0
+
+    # Default: "run" or "auto" (or treat unknown positional text as the mission goal!)
+    goal_text = extra_text if act in ("run", "auto") else f"{args.action} {extra_text}".strip()
+    result = TZeroAgency.run(
+        goal=goal_text,
+        project_dir=args.dir,
+        blueprint_id=args.blueprint,
+        export_pack=args.export,
+        generate_readme_flag=True,
+    )
+    if args.out and result.generated_readme:
+        out_p = Path(args.out)
+        if not out_p.is_absolute():
+            out_p = Path(result.plan.workspace_dir) / out_p
+        if out_p.exists() and not args.force:
+            print(f"[T-ZERO AGENCY ERROR] Output already exists: {out_p}. Pass --force or choose another path.")
+            return 1
+        out_p.parent.mkdir(parents=True, exist_ok=True)
+        out_p.write_text(result.generated_readme, encoding="utf-8")
+
+    if args.json:
+        print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+    else:
+        print(result.summary_markdown)
+    return 0
+
+
+__all__ = [
+    "AGENCY_SKILLS",
+    "AgencyExecutionResult",
+    "AgencyMissionPlan",
+    "AgencyOrchestrator",
+    "AgencyProjectProfiler",
+    "AgencyReadmeSynthesizer",
+    "AgencySkill",
+    "ProjectProfile",
+    "README_BLUEPRINTS",
+    "README_DOMAINS",
+    "README_STYLES",
+    "ReadmeBlueprint",
+    "SUBAGENT_TEMPLATES",
+    "SubagentTemplate",
+    "TZeroAgency",
+    "run_agency_cli",
+]

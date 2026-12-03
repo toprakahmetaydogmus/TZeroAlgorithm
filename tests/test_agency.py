@@ -1,0 +1,275 @@
+# -*- coding: utf-8 -*-
+"""Comprehensive verification tests for T-Zero Agency (448 READMEs, 24 Skills, 16 Subagents)."""
+
+import asyncio
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+from urllib.request import Request, urlopen
+
+from tzero.tzero_agency import (
+    AGENCY_SKILLS,
+    AgencyOrchestrator,
+    AgencyProjectProfiler,
+    AgencyReadmeSynthesizer,
+    README_BLUEPRINTS,
+    README_DOMAINS,
+    README_STYLES,
+    SUBAGENT_TEMPLATES,
+    TZeroAgency,
+    list_readme_blueprints,
+)
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
+
+
+def _make_sample_python_project(root: Path) -> None:
+    (root / "pyproject.toml").write_text(
+        '[project]\nname = "SampleForge"\nversion = "2.4.0"\n'
+        'description = "Fast local developer workflow engine"\n'
+        'license = "MIT"\ndependencies = ["fastapi>=0.110.0", "mcp>=1.0.0"]\n'
+        '[project.scripts]\nsampleforge = "sampleforge.cli:main"\n',
+        encoding="utf-8",
+    )
+    pkg = root / "sampleforge"
+    pkg.mkdir(parents=True, exist_ok=True)
+    (pkg / "__init__.py").write_text('"""SampleForge core package."""\n', encoding="utf-8")
+    (pkg / "cli.py").write_text(
+        '"""CLI entrypoint."""\n\nclass ForgeRunner:\n    pass\n\ndef main() -> int:\n    return 0\n',
+        encoding="utf-8",
+    )
+    (root / "main.py").write_text("from sampleforge.cli import main\nif __name__ == '__main__':\n    raise SystemExit(main())\n", encoding="utf-8")
+    tests_dir = root / "tests"
+    tests_dir.mkdir(exist_ok=True)
+    (tests_dir / "test_cli.py").write_text("import unittest\nclass T(unittest.TestCase):\n    def test_ok(self):\n        self.assertTrue(True)\n", encoding="utf-8")
+
+
+class TestTZeroAgencyCatalogAndGeneration(unittest.TestCase):
+    def test_catalog_meets_400_plus_blueprints_and_unique_skills_templates(self):
+        self.assertEqual(len(README_DOMAINS), 28)
+        self.assertEqual(len(README_STYLES), 16)
+        self.assertEqual(len(README_BLUEPRINTS), 448)
+        self.assertGreaterEqual(len(README_BLUEPRINTS), 400)
+        self.assertEqual(len(AGENCY_SKILLS), 24)
+        self.assertEqual(len(SUBAGENT_TEMPLATES), 16)
+        self.assertEqual(len({s.skill_id for s in AGENCY_SKILLS}), 24)
+        self.assertEqual(len({t.template_id for t in SUBAGENT_TEMPLATES}), 16)
+
+    def test_all_448_readme_blueprints_render_distinct_repo_grounded_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_sample_python_project(root)
+            with mock.patch("urllib.request.urlopen", side_effect=AssertionError("Must stay 100% local")):
+                profile = AgencyProjectProfiler.profile_workspace(str(root))
+                self.assertEqual(profile.project_name, "SampleForge")
+                self.assertEqual(profile.version, "2.4.0")
+                self.assertIn("mcp-server", profile.detected_domains)
+
+                rendered_set = set()
+                for bp_id in README_BLUEPRINTS:
+                    md, bp = AgencyReadmeSynthesizer.render(profile, blueprint_id=bp_id)
+                    self.assertIn("# SampleForge", md)
+                    self.assertIn(bp.blueprint_id, md)
+                    self.assertTrue(md.strip())
+                    rendered_set.add(md)
+
+                self.assertEqual(len(rendered_set), 448, "Every one of the 448 blueprints must emit a distinct README")
+
+    def test_filter_and_search_blueprints_skills_templates(self):
+        mcp_bps = list_readme_blueprints(domain="mcp-server")
+        self.assertEqual(len(mcp_bps), 16)
+        tr_bps = list_readme_blueprints(style="bilingual-tr-en")
+        self.assertEqual(len(tr_bps), 28)
+        filtered = TZeroAgency.list_readmes(query="fastapi enterprise")
+        self.assertTrue(any(b["blueprint_id"] == "fastapi-backend/enterprise-rfc" for b in filtered))
+        self.assertGreaterEqual(len(TZeroAgency.list_skills("security")), 1)
+        self.assertGreaterEqual(len(TZeroAgency.list_templates("security")), 1)
+
+    def test_task_aware_orchestration_english_and_turkish(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_sample_python_project(root)
+            orch = AgencyOrchestrator(str(root))
+
+            plan_tr = orch.plan_mission("güvenlik sızıntı denetimi ve readme oluştur")
+            tr_ids = [t.template_id for t in plan_tr.selected_templates]
+            self.assertIn("security-zero-leak-sentinel", tr_ids)
+            self.assertIn("readme-architect", tr_ids)
+
+            res = TZeroAgency.run(
+                goal="Audit security, map API endpoints, and verify tests",
+                project_dir=str(root),
+                export_pack=True,
+            )
+            self.assertIn("SampleForge", res.generated_readme)
+            self.assertIn("flowchart LR", res.mermaid_dag)
+            self.assertGreaterEqual(len(res.agent_reports), 4)
+            self.assertGreater(len(res.exported_files), 0)
+            self.assertTrue((root / ".tzero" / "agency" / "agency-plan.json").is_file())
+
+    def test_run_skill_and_export_all_skills_and_templates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_sample_python_project(root)
+            exp = TZeroAgency.export_pack(project_dir=str(root))
+            self.assertEqual(exp["skills_count"], 24)
+            self.assertEqual(exp["subagents_count"], 16)
+            self.assertEqual(exp["readme_blueprints_count"], 448)
+            self.assertTrue((root / ".tzero" / "agency" / "skills" / "readme-448-synthesizer" / "SKILL.md").is_file())
+            self.assertTrue((root / ".tzero" / "agency" / "subagents" / "readme-architect" / "agent.json").is_file())
+
+            skill_res = TZeroAgency.run_skill("readme-448-synthesizer", project_dir=str(root))
+            self.assertIn("SampleForge", skill_res["markdown"])
+            self.assertIn("readme-448-synthesizer", skill_res["markdown"])
+
+
+class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
+    def test_cli_agency_subcommands_end_to_end(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_sample_python_project(root)
+            out_readme = root / "GENERATED_README.md"
+
+            cat = subprocess.run(
+                [sys.executable, "tzero.py", "agency", "catalog", "--json"],
+                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(cat.returncode, 0, cat.stderr)
+            cat_json = json.loads(cat.stdout)
+            self.assertEqual(cat_json["readme_blueprints_count"], 448)
+            self.assertEqual(cat_json["skills_count"], 24)
+            self.assertEqual(cat_json["subagent_templates_count"], 16)
+
+            gen = subprocess.run(
+                [
+                    sys.executable, "tzero.py", "agency", "readme",
+                    "--dir", str(root),
+                    "--style", "bilingual-tr-en",
+                    "--out", str(out_readme),
+                ],
+                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(gen.returncode, 0, gen.stderr)
+            self.assertTrue(out_readme.is_file())
+            text = out_readme.read_text(encoding="utf-8")
+            self.assertIn("SampleForge", text)
+            self.assertIn("Yönetici Özeti", text)
+
+            run_cmd = subprocess.run(
+                [sys.executable, "tzero.py", "agency", "run", "security and readme", "--dir", str(root), "--json"],
+                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(run_cmd.returncode, 0, run_cmd.stderr)
+            run_data = json.loads(run_cmd.stdout)
+            self.assertGreaterEqual(len(run_data["agent_reports"]), 4)
+
+    def test_mcp_agency_integration_preserves_tool_counts(self):
+        from tzero import tzero_mcp
+
+        with mock.patch.dict(os.environ, {"TZERO_MCP_TOOL_MODE": "all"}):
+            server = tzero_mcp.create_mcp_server()
+            tools = asyncio.run(server.list_tools())
+            self.assertEqual(len(tools), 58)
+
+            res = asyncio.run(server.call_tool(
+                "execute_codebase_workflow",
+                {"action": "agency_catalog", "target": "."},
+            ))
+            txt = res[0].text if isinstance(res, list) else res.content[0].text
+            data = json.loads(txt)
+            self.assertEqual(data["readme_blueprints_count"], 448)
+
+            res_swarm = asyncio.run(server.call_tool(
+                "orchestrate_agent_swarm",
+                {"goal": "Analyze repo and generate README", "orchestration_mode": "agency", "project_root": str(ROOT_DIR)},
+            ))
+            swarm_txt = res_swarm[0].text if isinstance(res_swarm, list) else res_swarm.content[0].text
+            self.assertIn("T-Zero Agency Execution Dossier", swarm_txt)
+
+    def test_dashboard_agency_endpoints(self):
+        from tzero.tzero_dashboard import start_dashboard_server
+
+        server = start_dashboard_server(port=0, open_browser=False)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        port = server.server_address[1]
+        old_no_proxy = os.environ.get("NO_PROXY")
+        os.environ["NO_PROXY"] = "127.0.0.1,localhost"
+        try:
+            with urlopen(f"http://127.0.0.1:{port}/api/agency/catalog", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                cat = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(cat["success"])
+                self.assertEqual(cat["readme_blueprints_count"], 448)
+
+            req = Request(
+                f"http://127.0.0.1:{port}/api/agency/readme",
+                data=json.dumps({"path": ".", "blueprint_id": "mcp-server/launch-viral"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with urlopen(req, timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                rm = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(rm["success"])
+                self.assertEqual(rm["blueprint"]["blueprint_id"], "mcp-server/launch-viral")
+        finally:
+            if old_no_proxy is None:
+                os.environ.pop("NO_PROXY", None)
+            else:
+                os.environ["NO_PROXY"] = old_no_proxy
+            server.shutdown()
+            server.server_close()
+
+    def test_gui_agency_studio_and_quick_readme(self):
+        try:
+            import tkinter as tk
+            root = tk.Tk()
+            root.withdraw()
+        except Exception as exc:
+            raise unittest.SkipTest(f"Tkinter display not available: {exc}")
+
+        try:
+            from tzero.tzero_v3 import AutoReadmeGUI
+
+            with mock.patch("tzero.tzero_growth.get_live_community_stats"), mock.patch("threading.Thread"):
+                app = AutoReadmeGUI(root)
+                root.update()
+
+            self.assertTrue(hasattr(app, "agency_header_btn"))
+            self.assertTrue(hasattr(app, "open_agency_btn"))
+            self.assertTrue(hasattr(app, "agency_readme_btn"))
+            self.assertTrue(hasattr(app, "agency_studio_tmpl_btn"))
+
+            # Verify quick README callback updates preview panels cleanly
+            res = TZeroAgency.generate_readme(project_dir=str(ROOT_DIR), blueprint_id="mcp-server/minimalist-zen")
+            app._on_agency_readme_done(res)
+            root.update()
+            self.assertIn("mcp-server/minimalist-zen", app.preview_text.get("1.0", "end"))
+
+            # Verify Agency Studio dialog opens without blocking or errors
+            app.open_agency_studio_dialog(initial_tab=0)
+            root.update()
+            top_levels = [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)]
+            self.assertGreaterEqual(len(top_levels), 1)
+            for tl in top_levels:
+                tl.destroy()
+            time.sleep(0.05)
+        finally:
+            try:
+                import gc
+                app = None
+                gc.collect()
+                root.destroy()
+            except Exception:
+                pass
+
+
+if __name__ == "__main__":
+    unittest.main()

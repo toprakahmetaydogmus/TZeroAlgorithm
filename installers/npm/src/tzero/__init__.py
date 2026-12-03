@@ -7,7 +7,7 @@
 
 from importlib import import_module
 
-__version__ = "12.3.6"
+__version__ = "12.3.7"
 __author__ = "Toprak Ahmet Aydoğmuş"
 __license__ = "AGPL-3.0-only"
 
@@ -42,6 +42,13 @@ _EXPORTS = {
     'superdesign_list': 'tzero.tzero_superdesign',
     'superdesign_gallery': 'tzero.tzero_superdesign',
     'create_mcp_server': 'tzero.tzero_mcp',
+    'TZeroAgency': 'tzero.tzero_agency',
+    'AgencyOrchestrator': 'tzero.tzero_agency',
+    'AgencyProjectProfiler': 'tzero.tzero_agency',
+    'list_readme_blueprints': 'tzero.tzero_agency',
+    'README_BLUEPRINTS': 'tzero.tzero_agency',
+    'AGENCY_SKILLS': 'tzero.tzero_agency',
+    'SUBAGENT_TEMPLATES': 'tzero.tzero_agency',
 }
 _OPTIONAL_EXPORTS = {
     'create_mcp_server',

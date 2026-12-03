@@ -457,7 +457,7 @@ HTML_PAGE = """<!DOCTYPE html>
       <div class="brand-logo">T0</div>
       <div>
         <div class="brand-title">T-Zero Developer Console</div>
-        <div class="brand-sub" id="headerBrandSub">Enterprise AST Context Architect &bull; v12.3.6</div>
+        <div class="brand-sub" id="headerBrandSub">Enterprise AST Context Architect &bull; v12.3.7</div>
       </div>
     </div>
     <div class="header-actions">
@@ -770,6 +770,7 @@ impl SwarmCluster {
           <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('federation', this)">Federation</button>
           <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('hooks', this)">Hooks Guard</button>
           <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('scip', this)">SCIP Graph</button>
+          <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('agency', this)">🤖 Agency (448+)</button>
         </div>
         <div id="tab-debt" class="suite-pane" style="display:block;">
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -844,13 +845,24 @@ x = 2
             <button class="btn-run" onclick="runSuiteApi('/api/scip/summary', 'POST', {path: document.getElementById('scipPath').value})">Inspect SCIP / LSIF Summary</button>
           </div>
         </div>
+        <div id="tab-agency" class="suite-pane" style="display:none;">
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+            <input id="agencyGoal" value="Analyze project structure and synthesize tailored README" placeholder="Mission goal (EN or TR)" style="flex:2; min-width:220px; padding:8px 12px; background:var(--bg-canvas); color:var(--text-main); border:1px solid var(--border); border-radius:6px; font-family:var(--font-code);" />
+            <input id="agencyBlueprint" value="auto" placeholder="Blueprint ID (e.g. auto or mcp-server/launch-viral)" style="flex:1; min-width:180px; padding:8px 12px; background:var(--bg-canvas); color:var(--text-main); border:1px solid var(--border); border-radius:6px; font-family:var(--font-code);" />
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <button class="btn-run" onclick="runSuiteApi('/api/agency/catalog', 'GET')">Browse 448 Blueprints & Skills</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/agency/readme', 'POST', {blueprint_id: document.getElementById('agencyBlueprint').value})">Generate Agency README</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {goal: document.getElementById('agencyGoal').value, blueprint_id: document.getElementById('agencyBlueprint').value})">Run Multi-Agent Squad</button>
+          </div>
+        </div>
         <pre id="suiteResult" style="margin-top:14px; padding:14px; background:var(--bg-canvas); border:1px solid var(--border); border-radius:8px; font-family:var(--font-code); font-size:12px; color:var(--sky); max-height:260px; overflow:auto;">Select an Enterprise Suite tab and execute a local AST operation.</pre>
       </div>
     </section>
   </main>
 
   <footer>
-    <span id="footerBrand">T-Zero Context Architect v12.3.6</span> &bull; Developer: Toprak Ahmet Aydoğmuş &bull; Siber Akademi
+    <span id="footerBrand">T-Zero Context Architect v12.3.7</span> &bull; Developer: Toprak Ahmet Aydoğmuş &bull; Siber Akademi
   </footer>
 
   <script>
@@ -1481,7 +1493,7 @@ def compute_live_dashboard_stats(workspace_dir: str = ".") -> Dict[str, Any]:
     if cached is not None and (now - _DASHBOARD_STATS_CACHE["ts"]) < 60.0:
         return cached
 
-    version = "12.3.6"
+    version = "12.3.7"
     tools_count = 57
     try:
         from tzero import tzero_mcp
@@ -1659,6 +1671,18 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
             try:
                 from tzero.tzero_hooks import build_claude_cursor_hook_config
                 resp = {"success": True, "config": build_claude_cursor_hook_config()}
+            except Exception as e:
+                resp = {"success": False, "error": str(e)}
+            self._send_json(resp)
+        elif parsed.path == "/api/agency/catalog":
+            try:
+                from tzero.tzero_agency import TZeroAgency
+                resp = {
+                    "success": True,
+                    **TZeroAgency.catalog_summary(),
+                    "skills": TZeroAgency.list_skills(),
+                    "subagent_templates": TZeroAgency.list_templates(),
+                }
             except Exception as e:
                 resp = {"success": False, "error": str(e)}
             self._send_json(resp)
@@ -1962,6 +1986,29 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
                         from tzero.tzero_scip import ScipIndexImporter
                         graph = ScipIndexImporter.load(scip_path)
                         resp = {"success": True, **graph.export_tzero_graph()}
+            except Exception as e:
+                resp = {"success": False, "error": str(e)}
+            self._send_json(resp)
+        elif parsed.path == "/api/agency/readme":
+            try:
+                from tzero.tzero_agency import TZeroAgency
+                payload = self._read_json_body()
+                target_p = self._resolve_safe_api_path(payload.get("path", "."))
+                bp_id = str(payload.get("blueprint_id") or "auto")
+                res = TZeroAgency.generate_readme(project_dir=target_p, blueprint_id=bp_id)
+                resp = {"success": True, **res}
+            except Exception as e:
+                resp = {"success": False, "error": str(e)}
+            self._send_json(resp)
+        elif parsed.path == "/api/agency/run":
+            try:
+                from tzero.tzero_agency import TZeroAgency
+                payload = self._read_json_body()
+                target_p = self._resolve_safe_api_path(payload.get("path", "."))
+                goal = str(payload.get("goal") or "")
+                bp_id = str(payload.get("blueprint_id") or "auto")
+                res = TZeroAgency.run(goal=goal, project_dir=target_p, blueprint_id=bp_id)
+                resp = {"success": True, **res.to_dict()}
             except Exception as e:
                 resp = {"success": False, "error": str(e)}
             self._send_json(resp)

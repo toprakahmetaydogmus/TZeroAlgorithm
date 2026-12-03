@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tzero-mcp"
-version = "12.3.6"
+version = "12.3.7"
 description = "Local AST context compression, code analysis and MCP tools"
 readme = "README.md"
 requires-python = ">=3.11"

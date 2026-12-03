@@ -1,6 +1,6 @@
 [package]
 name = "tzero-core"
-version = "12.3.6"
+version = "12.3.7"
 edition = "2021"
 authors = ["Toprak Ahmet Aydoğmuş (Siber Akademi) <toprakahmetaydogmus0@gmail.com>"]
 description = "T-Zero Turbo Rust Hybrid Core — Ultra-High Performance Multi-Language AST Pruning, Shannon Entropy Zero-Leak Guard & BPE Tokenizer"
