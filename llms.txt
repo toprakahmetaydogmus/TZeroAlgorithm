@@ -1,5 +1,5 @@
 # T-Zero (Token Zero) Context Architect & MCP Suite
-> Version: 12.3.7 | License: AGPL-3.0-only | Author: Toprak Ahmet Aydoğmuş (Siber Akademi)
+> Version: 12.3.8 | License: AGPL-3.0-only | Author: Toprak Ahmet Aydoğmuş (Siber Akademi)
 > Repository: https://github.com/toprakahmetaydogmus/TZeroAlgorithm
 > Live Benchmark: https://tzero-indol.vercel.app | PyPI: https://pypi.org/project/tzero-mcp/ | npm: https://www.npmjs.com/package/tzero-mcp
 
@@ -54,9 +54,9 @@ tzero install-ide
 ```
 
 ### 3. CLI Commands
-- `tzero agency` : T-Zero Agency workspace profiler, 448 README blueprints, 24 skills & 16 subagent templates.
-- `tzero agency readme --out README.md` : Auto-pick best matching blueprint from 448 domain x style blueprints.
-- `tzero agency run "<goal>"` : Run task-aware multi-agent squad grounded in repository AST.
+- `tzero agency` : T-Zero Agency deep workspace profiler, 512 README blueprints, 28 executable skills, 20 specialized subagents & 6 presets.
+- `tzero agency readme --out README.md` : Auto-pick best matching blueprint from 512 domain x style blueprints.
+- `tzero agency run "<goal>"` : Run task-aware multi-agent squad (with `--preset` support) grounded in repository AST.
 - `tzero --tree .` : Generate 4-tier hierarchical AST context tree (-88% to -95% token reduction).
 - `tzero --benchmark` : Run multi-model token savings & financial ROI benchmark.
 - `tzero --cost` : Display real-time token cost & financial ROI comparison across Claude 3.7, GPT-4o, Gemini 2.5.

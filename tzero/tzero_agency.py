@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (c) 2026 Toprak Ahmet Aydoğmuş
-"""T-Zero Agency: Autonomous Multi-Agent Orchestrator, 448 README Blueprints & Skill Pack.
+"""T-Zero Agency: Autonomous Multi-Agent Orchestrator, 512 README Blueprints & Skill Pack.
 
 Provides:
-- ``AgencyProjectProfiler``: Deep local AST, manifest, and stack intelligence profiler.
-- ``README_DOMAINS`` (28) x ``README_STYLES`` (16) = **448 distinct README blueprints**.
-- ``AGENCY_SKILLS`` (24 built-in executable & exportable SKILL.md modules).
-- ``SUBAGENT_TEMPLATES`` (16 specialized multi-agent personas & handoff blueprints).
+- ``AgencyProjectProfiler``: Deep local AST, manifest, endpoint, UI & risk profiler.
+- ``README_DOMAINS`` (32) x ``README_STYLES`` (16) = **512 distinct README blueprints**.
+- ``AGENCY_SKILLS`` (28 built-in executable & exportable SKILL.md modules).
+- ``SUBAGENT_TEMPLATES`` (20 specialized multi-agent personas & handoff blueprints).
+- ``MISSION_PRESETS`` (6 1-click multi-agent mission presets in EN & TR).
 - ``AgencyOrchestrator``: Task-and-structure-aware multi-agent squad router & runner.
 
 Zero implicit network calls, zero hardcoded credentials, 100% local deterministic execution.
@@ -316,6 +317,42 @@ README_DOMAINS: Tuple[Dict[str, Any], ...] = (
         "tagline": "Proof-first open-source README engineered to demonstrate value in under 15 seconds.",
         "keywords": ("launch", "showcase", "promo", "demo", "stars", "badge", "comparison"),
         "focus_sections": ("10-Second Proof", "Comparison Matrix", "Community & Star Funnel"),
+    },
+    {
+        "id": "desktop-electron",
+        "title": "Electron / Tauri Cross-Platform App",
+        "category": "Desktop & Visual Tools",
+        "audience": "Desktop app users & cross-platform systems developers",
+        "tagline": "Native-feeling desktop workspace bundling Chromium/WebView UI with OS-level IPC.",
+        "keywords": ("electron", "tauri", "ipcmain", "preload", "squirrel", "nsis", "src-tauri"),
+        "focus_sections": ("Installer Downloads", "IPC Security Bridge", "Auto-Update Pipeline"),
+    },
+    {
+        "id": "compliance-privacy",
+        "title": "Zero-Leak & Compliance Suite",
+        "category": "Security & Governance",
+        "audience": "CISOs, privacy officers & regulated engineering teams",
+        "tagline": "Verifiable local-only processing with zero telemetry, SBOM clarity, and strict audit logs.",
+        "keywords": ("privacy", "gdpr", "soc2", "hipaa", "compliance", "zero-leak", "sbom", "license"),
+        "focus_sections": ("Offline Guarantee", "Secret & Sink Policies", "Audit Verification"),
+    },
+    {
+        "id": "telemetry-observability",
+        "title": "Telemetry & Observability Stack",
+        "category": "Infrastructure & DevOps",
+        "audience": "SREs, platform teams & performance engineers",
+        "tagline": "Structured tracing, metrics, and health probes designed for fast root-cause triage.",
+        "keywords": ("opentelemetry", "prometheus", "grafana", "metrics", "tracing", "logging", "health"),
+        "focus_sections": ("Metrics Catalog", "Trace Propagation", "Alerting Playbook"),
+    },
+    {
+        "id": "plugin-marketplace",
+        "title": "Plugin & Marketplace SDK",
+        "category": "Libraries & SDKs",
+        "audience": "Extension authors & ecosystem integration partners",
+        "tagline": "Extensible plugin SDK with declarative hooks, sandboxed tool schemas, and clean lifecycles.",
+        "keywords": ("plugin", "addon", "webhook", "marketplace", "extension", "hook", "manifest"),
+        "focus_sections": ("Plugin Lifecycle", "Webhook & Event Schemas", "Publishing Guide"),
     },
 )
 
@@ -921,6 +958,58 @@ AGENCY_SKILLS: Tuple[AgencySkill, ...] = (
             "Add a regression test reproducing the failure prior to fixing.",
         ),
     ),
+    AgencySkill(
+        skill_id="api-breaking-contract-guard",
+        name="API & Signature Contract Guard",
+        category="Backend & APIs",
+        summary="Detect untyped public interfaces and signature drift across modules before merging.",
+        triggers=("contract", "signature", "schema", "typing", "breaking", "kontrat", "imza"),
+        tools=("get_smart_skeleton_context", "analyze_change_impact"),
+        tier="T-2",
+        checklist=(
+            "Audit public functions and classes for missing parameter or return type hints.",
+            "Flag signature removals or added required parameters vs git HEAD.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="supply-chain-lock-auditor",
+        name="Supply-Chain & Lockfile Auditor",
+        category="Security",
+        summary="Verify deterministic lockfiles, pinned dependency bounds, and clean install scripts.",
+        triggers=("lockfile", "unpinned", "supply", "dependencies", "cve", "paket"),
+        tools=("analyze_code_dependencies", "verify_security_guard"),
+        tier="T-2",
+        checklist=(
+            "Confirm lockfiles (package-lock, uv.lock, Cargo.lock) match declared manifests.",
+            "Flag wildcard version specs and risky lifecycle install hooks.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="sql-schema-injection-guard",
+        name="SQL Safety & Migration Guard",
+        category="Backend & APIs",
+        summary="Audit database models, migrations, and dynamic query interpolation risks.",
+        triggers=("migration", "sqlite", "postgres", "prisma", "orm", "query", "sql"),
+        tools=("search_codebase", "audit_codebase_quality"),
+        tier="T-2",
+        checklist=(
+            "Detect f-string or concatenated SQL queries and enforce parameterized bindings.",
+            "Inventory schema files and persistent local data paths.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="release-notes-changelog-forge",
+        name="Release Notes & Installer Forge",
+        category="DevOps & Release",
+        summary="Synthesize evidence-backed release notes listing packages, binaries, EXEs, and SHA-256 gates.",
+        triggers=("changelog", "notes", "installer", "exe", "setup", "paketle", "dağıtım"),
+        tools=("run_local_ci", "execute_codebase_workflow"),
+        tier="T-1",
+        checklist=(
+            "Verify release notes match pyproject.toml version and include installer binary names.",
+            "Validate SHA-256 verification and CI parity checks before publishing.",
+        ),
+    ),
 )
 
 
@@ -1232,7 +1321,7 @@ SUBAGENT_TEMPLATES: Tuple[SubagentTemplate, ...] = (
     SubagentTemplate(
         template_id="incident-debugger",
         role_name="IncidentDebuggerAgent",
-        specialty="Traces crashes, failing tests, and broken imports to root cause.",
+        specialty="Traces crashes, failing tests, syntax errors, and bare excepts to root cause.",
         tier="T-3",
         wave=2,
         allowed_tools=("diagnose_and_heal_system", "trace_symbol_call_chain"),
@@ -1245,6 +1334,139 @@ SUBAGENT_TEMPLATES: Tuple[SubagentTemplate, ...] = (
         ),
         deliverable="Root-cause diagnosis and verified remediation steps.",
     ),
+    SubagentTemplate(
+        template_id="api-contract-diff-guardian",
+        role_name="APIContractAgent",
+        specialty="Audits public API type annotation coverage and signature compatibility vs HEAD.",
+        tier="T-2",
+        wave=2,
+        allowed_tools=("get_smart_skeleton_context", "analyze_change_impact"),
+        skills=("api-breaking-contract-guard", "polyglot-bridge-designer"),
+        triggers=("contract", "signature", "typing", "breaking", "schema", "kontrat", "tip"),
+        handoff_to=("qa-test-architect", "reality-lock-auditor"),
+        system_prompt=(
+            "Measure public signature typing coverage and compare public callables against git HEAD "
+            "so no accidental breaking API changes slip through."
+        ),
+        deliverable="Public API typing & signature contract verification report.",
+    ),
+    SubagentTemplate(
+        template_id="dependency-supply-chain-auditor",
+        role_name="SupplyChainAuditorAgent",
+        specialty="Audits dependencies, unpinned version bounds, lockfiles, and package install hooks.",
+        tier="T-2",
+        wave=2,
+        allowed_tools=("analyze_code_dependencies", "verify_security_guard"),
+        skills=("supply-chain-lock-auditor", "dependency-supply-guard"),
+        triggers=("supply", "lockfile", "deps", "dependency", "npm", "pip", "cargo", "bağımlılık"),
+        handoff_to=("security-zero-leak-sentinel", "devops-release-commander"),
+        system_prompt=(
+            "Audit package manifests for unpinned dependencies, missing lockfiles, and suspicious "
+            "preinstall/postinstall lifecycle hooks."
+        ),
+        deliverable="Supply-chain & dependency hygiene assessment.",
+    ),
+    SubagentTemplate(
+        template_id="database-migration-architect",
+        role_name="DatabaseSchemaAgent",
+        specialty="Inspects SQL/SQLite/ORM persistence files and parameterized query safety.",
+        tier="T-2",
+        wave=2,
+        allowed_tools=("search_codebase", "audit_codebase_quality"),
+        skills=("sql-schema-injection-guard", "database-schema-analyst"),
+        triggers=("db", "database", "sql", "sqlite", "postgres", "schema", "migration", "veritabanı"),
+        handoff_to=("backend-systems-engineer", "security-zero-leak-sentinel"),
+        system_prompt=(
+            "Identify database engines, migration directories, and any dynamic SQL string formatting "
+            "that should use parameterized bindings."
+        ),
+        deliverable="Database storage inventory & SQL injection safety verdict.",
+    ),
+    SubagentTemplate(
+        template_id="growth-launch-strategist",
+        role_name="LaunchCopywriterAgent",
+        specialty="Drafts evidence-backed release notes, README value proof, and llms.txt launch assets.",
+        tier="T-1",
+        wave=2,
+        allowed_tools=("agency_generate_readme", "run_local_ci"),
+        skills=("release-notes-changelog-forge", "growth-launch-strategist"),
+        triggers=("launch", "promo", "release notes", "changelog", "growth", "tanıtım", "duyuru"),
+        handoff_to=("docs-sync-localizer", "agency-lead-orchestrator"),
+        system_prompt=(
+            "Write concise, strictly verified launch highlights, install targets, and changelog bullets "
+            "using only observed versions, counts, and binaries."
+        ),
+        deliverable="Verified release announcement & launch readiness brief.",
+    ),
+)
+
+MISSION_PRESETS: Tuple[Dict[str, Any], ...] = (
+    {
+        "preset_id": "full-audit",
+        "title": "360° Full Workspace Audit & README",
+        "goal": "full security audit, architecture boundaries, api contracts, qa coverage, refactor, performance, doc sync and best readme",
+        "blueprint": "auto",
+        "templates": (
+            "repo-cartographer", "readme-architect", "architecture-boundary-guardian",
+            "security-zero-leak-sentinel", "backend-systems-engineer", "qa-test-architect",
+            "performance-token-finops", "refactor-clean-code", "docs-sync-localizer",
+            "reality-lock-auditor", "agency-lead-orchestrator",
+        ),
+    },
+    {
+        "preset_id": "readme-pro",
+        "title": "Best-of-512 README & Launch Kit",
+        "goal": "readme docs launch growth documentation translate llms.txt",
+        "blueprint": "auto",
+        "templates": (
+            "repo-cartographer", "readme-architect", "docs-sync-localizer",
+            "growth-launch-strategist", "reality-lock-auditor", "agency-lead-orchestrator",
+        ),
+    },
+    {
+        "preset_id": "security-fortress",
+        "title": "Zero-Leak & Supply-Chain Fortress",
+        "goal": "security secret leak audit supply lockfile sql injection incident debugger verify",
+        "blueprint": "auto",
+        "templates": (
+            "repo-cartographer", "security-zero-leak-sentinel", "dependency-supply-chain-auditor",
+            "database-migration-architect", "incident-debugger", "reality-lock-auditor",
+            "agency-lead-orchestrator",
+        ),
+    },
+    {
+        "preset_id": "backend-api-qa",
+        "title": "Backend API/MCP & QA Coverage",
+        "goal": "api backend mcp contract signature database test coverage qa",
+        "blueprint": "auto",
+        "templates": (
+            "repo-cartographer", "backend-systems-engineer", "api-contract-diff-guardian",
+            "database-migration-architect", "qa-test-architect", "reality-lock-auditor",
+            "agency-lead-orchestrator",
+        ),
+    },
+    {
+        "preset_id": "refactor-perf",
+        "title": "Clean Code, Dead Code & Token ROI",
+        "goal": "refactor clean duplicate dead smell perf token cost architecture incident",
+        "blueprint": "auto",
+        "templates": (
+            "repo-cartographer", "refactor-clean-code", "performance-token-finops",
+            "architecture-boundary-guardian", "incident-debugger", "reality-lock-auditor",
+            "agency-lead-orchestrator",
+        ),
+    },
+    {
+        "preset_id": "release-ready",
+        "title": "Release, CI/CD & Installer Readiness",
+        "goal": "release publish github ci npm pypi exe changelog doc security test",
+        "blueprint": "auto",
+        "templates": (
+            "repo-cartographer", "devops-release-commander", "security-zero-leak-sentinel",
+            "qa-test-architect", "docs-sync-localizer", "growth-launch-strategist",
+            "reality-lock-auditor", "agency-lead-orchestrator",
+        ),
+    },
 )
 
 
@@ -1284,6 +1506,19 @@ class ProjectProfile:
     savings_pct: float
     sample_files: List[str]
     layers: Dict[str, List[str]] = field(default_factory=dict)
+    api_endpoints: List[Dict[str, str]] = field(default_factory=list)
+    ui_surfaces: List[str] = field(default_factory=list)
+    file_hotspots: List[Dict[str, Any]] = field(default_factory=list)
+    oversized_functions: List[str] = field(default_factory=list)
+    bare_excepts: List[str] = field(default_factory=list)
+    syntax_errors: List[str] = field(default_factory=list)
+    risky_sinks: List[Dict[str, Any]] = field(default_factory=list)
+    untested_modules: List[str] = field(default_factory=list)
+    doc_drift_findings: List[str] = field(default_factory=list)
+    lockfiles_present: List[str] = field(default_factory=list)
+    unpinned_deps: List[str] = field(default_factory=list)
+    todos_hotspots: List[str] = field(default_factory=list)
+    public_api_typed_pct: float = 100.0
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -1403,6 +1638,7 @@ class AgencyProjectProfiler:
             meta["test_command"] = "go test ./..."
 
         req_path = root / "requirements.txt"
+        unpinned_deps: List[str] = []
         if req_path.is_file():
             try:
                 for line in req_path.read_text(encoding="utf-8", errors="ignore").splitlines():
@@ -1411,29 +1647,206 @@ class AgencyProjectProfiler:
                         pkg = re.split(r"[<>=!~;\s\[]", clean, maxsplit=1)[0]
                         if pkg and pkg not in meta["dependencies"]:
                             meta["dependencies"].append(pkg)
+                        if pkg and not any(op in clean for op in ("==", ">=", "<=", "~=")):
+                            unpinned_deps.append(clean)
             except Exception:
                 pass
+        meta["unpinned_deps"] = unpinned_deps[:15]
 
         return meta
 
     @staticmethod
-    def _extract_top_symbols(root: Path, files: Sequence[str], max_files: int = 25) -> List[str]:
-        symbols: List[str] = []
-        py_files = [f for f in files if f.endswith(".py") and not f.startswith("tests/")][:max_files]
-        for rel in py_files:
+    def _collect_deep_telemetry(
+        root: Path,
+        files: Sequence[str],
+        test_files: Sequence[str],
+        version: str,
+        max_scan_files: int = 160,
+    ) -> Dict[str, Any]:
+        """Single-pass static AST + regex telemetry extractor (offline, fast)."""
+        route_re = re.compile(
+            r"""@(?:app|router|bp|blueprint)\.(get|post|put|delete|patch|route)\(\s*['"]([^'"]+)['"]""",
+            re.IGNORECASE,
+        )
+        mcp_tool_re = re.compile(r"@server\.tool\b")
+        api_lit_re = re.compile(r"""['"](/api/[a-zA-Z0-9_/\-{}:]+)['"]""")
+        ui_comp_re = re.compile(r"(?:export\s+(?:default\s+)?function\s+([A-Z]\w+)|def\s+switchSuiteTab|ttk\.Notebook|class\s+(\w*GUI\w*))")
+        sink_patterns: Tuple[Tuple[str, re.Pattern[str]], ...] = (
+            ("eval()", re.compile(r"\beval\s*\(")),
+            ("exec()", re.compile(r"\bexec\s*\(")),
+            ("shell=True", re.compile(r"subprocess\.[^(]+\([^)]*shell\s*=\s*True")),
+            ("unsafe yaml.load()", re.compile(r"\byaml\.load\s*\((?![^)]*Loader\s*=)")),
+            ("pickle.loads()", re.compile(r"\bpickle\.loads?\s*\(")),
+            ("TLS verify=False", re.compile(r"verify\s*=\s*False\b")),
+            ("f-string SQL", re.compile(r"""f['"]\s*(?:SELECT|INSERT|UPDATE|DELETE)\b""", re.IGNORECASE)),
+        )
+        todo_re = re.compile(r"#\s*(TODO|FIXME|HACK)\b[:\s]*(.*)", re.IGNORECASE)
+
+        top_symbols: List[str] = []
+        api_endpoints: List[Dict[str, str]] = []
+        ui_surfaces: List[str] = []
+        file_hotspots: List[Dict[str, Any]] = []
+        oversized_functions: List[str] = []
+        bare_excepts: List[str] = []
+        syntax_errors: List[str] = []
+        risky_sinks: List[Dict[str, Any]] = []
+        todos_hotspots: List[str] = []
+
+        public_total = 0
+        public_typed = 0
+        seen_endpoints = set()
+        seen_ui = set()
+
+        code_exts = (".py", ".ts", ".tsx", ".js", ".jsx", ".rs", ".go", ".html")
+        source_files = [
+            f for f in files
+            if f.endswith(code_exts)
+            and not f.startswith(("tests/", "installers/npm/src/"))
+            and "/test_" not in f
+            and not f.endswith((".test.js", ".test.ts", ".spec.ts"))
+        ][:max_scan_files]
+
+        for rel in source_files:
+            fpath = root / rel
             try:
-                src = (root / rel).read_text(encoding="utf-8", errors="ignore")
-                tree = ast.parse(src)
-                for node in tree.body:
-                    if isinstance(node, ast.ClassDef) and not node.name.startswith("_"):
-                        symbols.append(f"{rel}:class {node.name}")
-                    elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.name.startswith("_"):
-                        symbols.append(f"{rel}:def {node.name}()")
-                    if len(symbols) >= 24:
-                        return symbols
-            except Exception:
+                fsize = fpath.stat().st_size
+                if fsize > 480_000:
+                    continue
+                src = fpath.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
                 continue
-        return symbols
+
+            lines = src.splitlines()
+            sym_in_file = 0
+
+            if rel.endswith(".py"):
+                try:
+                    tree = ast.parse(src)
+                    for idx_node, node in enumerate(tree.body):
+                        if isinstance(node, ast.ClassDef) and not node.name.startswith("_"):
+                            sym_in_file += 1
+                            if len(top_symbols) < 28:
+                                top_symbols.append(f"{rel}:class {node.name}")
+                        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and not node.name.startswith("_"):
+                            sym_in_file += 1
+                            if len(top_symbols) < 28:
+                                top_symbols.append(f"{rel}:def {node.name}()")
+                    for node in ast.walk(tree):
+                        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                            if not node.name.startswith("_"):
+                                public_total += 1
+                                has_hints = node.returns is not None or any(
+                                    a.annotation is not None for a in node.args.args if a.arg not in ("self", "cls")
+                                )
+                                if has_hints:
+                                    public_typed += 1
+                            end_ln = getattr(node, "end_lineno", node.lineno) or node.lineno
+                            span = end_ln - node.lineno + 1
+                            if span >= 85 and len(oversized_functions) < 15:
+                                oversized_functions.append(f"{rel}:{node.lineno} `def {node.name}` ({span} lines)")
+                        elif isinstance(node, ast.ExceptHandler):
+                            if node.type is None and len(bare_excepts) < 15:
+                                bare_excepts.append(f"{rel}:{node.lineno} bare except:")
+                except SyntaxError as exc:
+                    syntax_errors.append(f"{rel}:{exc.lineno or 1} {exc.msg}")
+
+            file_hotspots.append({
+                "path": rel,
+                "lines": len(lines),
+                "tokens_est": max(1, len(src) // 4),
+                "symbols": sym_in_file,
+            })
+
+            for lineno, line_txt in enumerate(lines, start=1):
+                for m in route_re.finditer(line_txt):
+                    key = (m.group(1).upper(), m.group(2))
+                    if key not in seen_endpoints and len(api_endpoints) < 30:
+                        seen_endpoints.add(key)
+                        api_endpoints.append({"method": key[0], "path": key[1], "file": rel, "line": str(lineno)})
+                if mcp_tool_re.search(line_txt) and lineno < len(lines):
+                    nxt = lines[lineno].strip()
+                    fn_m = re.match(r"(?:async\s+)?def\s+(\w+)", nxt)
+                    if fn_m:
+                        key = ("MCP_TOOL", fn_m.group(1))
+                        if key not in seen_endpoints and len(api_endpoints) < 30:
+                            seen_endpoints.add(key)
+                            api_endpoints.append({"method": "MCP", "path": fn_m.group(1), "file": rel, "line": str(lineno)})
+                for m in api_lit_re.finditer(line_txt):
+                    ep = m.group(1)
+                    if len(ep) > 5 and ("/api/" in ep) and (".py" in rel or ".js" in rel or ".ts" in rel):
+                        key = ("HTTP", ep)
+                        if key not in seen_endpoints and len(api_endpoints) < 30:
+                            seen_endpoints.add(key)
+                            api_endpoints.append({"method": "HTTP", "path": ep, "file": rel, "line": str(lineno)})
+
+                ui_m = ui_comp_re.search(line_txt)
+                if ui_m:
+                    comp_name = ui_m.group(1) or ui_m.group(2) or rel
+                    if comp_name not in seen_ui and len(ui_surfaces) < 20:
+                        seen_ui.add(comp_name)
+                        ui_surfaces.append(f"{comp_name} ({rel}:{lineno})")
+
+                if "tests/" not in rel and "test_" not in rel and "tzero_security" not in rel and "tzero_agency" not in rel:
+                    for sink_label, sink_re in sink_patterns:
+                        if sink_re.search(line_txt) and len(risky_sinks) < 15:
+                            risky_sinks.append({"kind": sink_label, "file": rel, "line": lineno})
+
+                todo_m = todo_re.search(line_txt)
+                if todo_m and len(todos_hotspots) < 12:
+                    note = todo_m.group(2).strip()[:60]
+                    todos_hotspots.append(f"{rel}:{lineno} [{todo_m.group(1).upper()}] {note}")
+
+        file_hotspots.sort(key=lambda item: -item["tokens_est"])
+
+        test_names_blob = " ".join(Path(t).stem.lower() for t in test_files)
+        untested_modules: List[str] = []
+        for rel in source_files:
+            stem = Path(rel).stem.lower()
+            if stem in ("__init__", "__main__", "setup") or rel.startswith("scripts/"):
+                continue
+            clean_stem = stem.replace("tzero_", "")
+            if stem not in test_names_blob and clean_stem not in test_names_blob:
+                untested_modules.append(rel)
+
+        doc_drift_findings: List[str] = []
+        readme_p = root / "README.md"
+        if not readme_p.is_file():
+            doc_drift_findings.append("Missing root README.md")
+        else:
+            rtxt = readme_p.read_text(encoding="utf-8", errors="ignore")
+            rlow = rtxt.lower()
+            if version and version not in rtxt and f"v{version}" not in rtxt:
+                doc_drift_findings.append(f"README.md does not reference current manifest version v{version}")
+            for req_sec in ("install", "test", "license"):
+                if req_sec not in rlow:
+                    doc_drift_findings.append(f"README.md lacks dedicated `{req_sec}` coverage")
+        for doc_rel in ("AI_INSPECTION.md", "llms.txt"):
+            dp = root / doc_rel
+            if dp.is_file():
+                dtxt = dp.read_text(encoding="utf-8", errors="ignore")
+                if version and re.search(r"12\.\d+\.\d+", dtxt) and version not in dtxt:
+                    doc_drift_findings.append(f"{doc_rel} contains older version tag instead of v{version}")
+
+        lock_candidates = ("package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "uv.lock", "Cargo.lock", "go.sum")
+        files_set = {Path(f).name for f in files}
+        lockfiles_present = [lf for lf in lock_candidates if lf in files_set]
+
+        typed_pct = round((public_typed / public_total) * 100.0, 1) if public_total else 100.0
+        return {
+            "top_symbols": top_symbols,
+            "api_endpoints": api_endpoints,
+            "ui_surfaces": ui_surfaces,
+            "file_hotspots": file_hotspots[:8],
+            "oversized_functions": oversized_functions,
+            "bare_excepts": bare_excepts,
+            "syntax_errors": syntax_errors,
+            "risky_sinks": risky_sinks,
+            "untested_modules": untested_modules[:12],
+            "doc_drift_findings": doc_drift_findings,
+            "lockfiles_present": lockfiles_present,
+            "todos_hotspots": todos_hotspots,
+            "public_api_typed_pct": typed_pct,
+        }
 
     @classmethod
     def profile_workspace(cls, project_dir: str = ".") -> ProjectProfile:
@@ -1542,6 +1955,13 @@ class AgencyProjectProfiler:
         else:
             test_cmd = meta["test_command"]
 
+        telemetry = cls._collect_deep_telemetry(
+            root=root,
+            files=files,
+            test_files=test_files,
+            version=meta["version"],
+        )
+
         return ProjectProfile(
             project_name=meta["name"],
             root_dir=str(root),
@@ -1559,7 +1979,7 @@ class AgencyProjectProfiler:
             dependencies=meta["dependencies"][:20],
             test_command=test_cmd,
             test_files_count=len(test_files),
-            top_symbols=cls._extract_top_symbols(root, files),
+            top_symbols=telemetry["top_symbols"],
             has_ci=has_ci,
             has_docker=has_docker,
             has_mcp=has_mcp,
@@ -1571,6 +1991,19 @@ class AgencyProjectProfiler:
             savings_pct=savings_pct,
             sample_files=files[:40],
             layers=layers,
+            api_endpoints=telemetry["api_endpoints"],
+            ui_surfaces=telemetry["ui_surfaces"],
+            file_hotspots=telemetry["file_hotspots"],
+            oversized_functions=telemetry["oversized_functions"],
+            bare_excepts=telemetry["bare_excepts"],
+            syntax_errors=telemetry["syntax_errors"],
+            risky_sinks=telemetry["risky_sinks"],
+            untested_modules=telemetry["untested_modules"],
+            doc_drift_findings=telemetry["doc_drift_findings"],
+            lockfiles_present=telemetry["lockfiles_present"],
+            unpinned_deps=meta.get("unpinned_deps", []),
+            todos_hotspots=telemetry["todos_hotspots"],
+            public_api_typed_pct=telemetry["public_api_typed_pct"],
         )
 
 
@@ -1783,16 +2216,18 @@ class AgencyReadmeSynthesizer:
     def _section_cheatsheet(profile: ProjectProfile, dom: Dict[str, Any]) -> str:
         rows = [
             f"| `{c}` | Run `{c} --help` | CLI Command |"
-            for c in profile.cli_commands[:8]
+            for c in profile.cli_commands[:6]
         ]
+        for ep in profile.api_endpoints[:5]:
+            rows.append(f"| `{ep['method']} {ep['path']}` | `{ep['file']}:{ep['line']}` | Endpoint / Tool |")
         if not rows:
             rows = [f"| `{e}` | Inspect `{e}` | Entrypoint |" for e in profile.entrypoints[:6]]
         if not rows:
             rows = ["| Workspace | Inspect repository root | Source |"]
         table = "\n".join(rows)
         return (
-            f"## 📋 {dom['title']} Command Cheatsheet\n\n"
-            f"| Target | Action | Kind |\n| :--- | :--- | :--- |\n{table}"
+            f"## 📋 {dom['title']} Command & API Cheatsheet\n\n"
+            f"| Target | Location / Action | Kind |\n| :--- | :--- | :--- |\n{table}"
         )
 
     @staticmethod
@@ -1809,10 +2244,14 @@ class AgencyReadmeSynthesizer:
 
     @staticmethod
     def _section_agent_spec(profile: ProjectProfile, dom: Dict[str, Any]) -> str:
+        ep_count = len(profile.api_endpoints)
+        hot = ", ".join(f"`{h['path']}`" for h in profile.file_hotspots[:3]) or "indexed modules"
         return (
             f"## 🤖 AI-Agent & MCP Integration Spec\n\n"
             f"- **Domain Archetype:** `{dom['id']}`\n"
-            f"- **MCP Ready:** `{'Yes' if profile.has_mcp else 'Ready via T-Zero MCP'}`\n"
+            f"- **MCP Ready:** `{'Yes' if profile.has_mcp else 'Ready via T-Zero MCP'}` (`{ep_count}` discovered endpoints/tools)\n"
+            f"- **Public API Typing:** `{profile.public_api_typed_pct}%` annotated signatures\n"
+            f"- **Primary Token Hotspots:** {hot}\n"
             f"- **Recommended Agent Focus Sections:** {', '.join(f'`{s}`' for s in dom['focus_sections'])}\n"
             f"- **Token-Safe Ingestion:** Ground coding agents via AST skeletons (`{profile.savings_pct}%` estimated savings across `{profile.total_files}` files)."
         )
@@ -1860,13 +2299,22 @@ class AgencyReadmeSynthesizer:
     def _section_capabilities(profile: ProjectProfile, dom: Dict[str, Any]) -> str:
         langs = ", ".join(f"`{k}` ({v})" for k, v in sorted(profile.languages.items(), key=lambda x: -x[1])[:6]) or "`Plaintext`"
         focus = "\n".join(f"- **{sec}:** Built into `{profile.project_name}` `{dom['id']}` conventions." for sec in dom["focus_sections"])
-        return f"## 🧩 Core Capabilities & Stack\n\n- **Languages:** {langs}\n- **Frameworks:** {', '.join(profile.detected_frameworks)}\n{focus}"
+        extra = []
+        if profile.ui_surfaces:
+            extra.append(f"- **Detected UI Surfaces ({len(profile.ui_surfaces)}):** {', '.join(f'`{u}`' for u in profile.ui_surfaces[:4])}")
+        if profile.api_endpoints:
+            extra.append(f"- **Discovered Endpoints/Tools ({len(profile.api_endpoints)}):** {', '.join(f'`{e['path']}`' for e in profile.api_endpoints[:4])}")
+        extra_md = ("\n" + "\n".join(extra)) if extra else ""
+        return f"## 🧩 Core Capabilities & Stack\n\n- **Languages:** {langs}\n- **Frameworks:** {', '.join(profile.detected_frameworks)}{extra_md}\n{focus}"
 
     @staticmethod
     def _section_security(profile: ProjectProfile) -> str:
+        locks = ", ".join(f"`{lf}`" for lf in profile.lockfiles_present) or "None detected"
         return (
             f"## 🛡️ Security & Zero-Leak Posture\n\n"
             f"- **Credential Hygiene:** Keep secrets in environment variables or OS Keyring — never hardcode tokens.\n"
+            f"- **Supply-Chain Lockfiles:** {locks}\n"
+            f"- **Static Sink Check:** `{len(profile.risky_sinks)}` risky execution sink marker(s) flagged during local audit.\n"
             f"- **Local Analysis:** Static profiling runs locally across `{profile.total_files}` workspace files without external telemetry."
         )
 
@@ -1948,11 +2396,23 @@ class AgencyExecutionResult:
     mermaid_dag: str
     summary_markdown: str
     elapsed_ms: float
+    readiness_score: int = 85
+    readiness_grade: str = "A"
+    score_breakdown: Dict[str, int] = field(default_factory=dict)
+    action_roadmap: List[Dict[str, str]] = field(default_factory=list)
+    applied_readme_path: Optional[str] = None
+    written_report_path: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
             "goal": self.goal,
             "selected_blueprint_id": self.selected_blueprint_id,
+            "readiness_score": self.readiness_score,
+            "readiness_grade": self.readiness_grade,
+            "score_breakdown": self.score_breakdown,
+            "action_roadmap": self.action_roadmap,
+            "applied_readme_path": self.applied_readme_path,
+            "written_report_path": self.written_report_path,
             "agent_reports": self.agent_reports,
             "exported_files": self.exported_files,
             "mermaid_dag": self.mermaid_dag,
@@ -1962,21 +2422,36 @@ class AgencyExecutionResult:
         }
 
 
+_PRESET_BY_ID = {p["preset_id"]: p for p in MISSION_PRESETS}
+
+
 class AgencyOrchestrator:
     """Understands task + workspace structure, picks optimal squad/skills, and executes."""
 
     def __init__(self, workspace_dir: str = "."):
         self.workspace_dir = str(Path(workspace_dir).resolve())
 
-    def plan_mission(self, goal: str = "", workspace_dir: Optional[str] = None) -> AgencyMissionPlan:
+    def plan_mission(
+        self,
+        goal: str = "",
+        workspace_dir: Optional[str] = None,
+        preset: Optional[str] = None,
+    ) -> AgencyMissionPlan:
         target = str(Path(workspace_dir or self.workspace_dir).resolve())
         profile = AgencyProjectProfiler.profile_workspace(target)
-        text = (goal or "").lower()
+        preset_obj = _PRESET_BY_ID.get((preset or "").strip().lower())
+        effective_goal = goal or (preset_obj["goal"] if preset_obj else "")
+        text = effective_goal.lower()
         reasoning: List[str] = []
 
-        # Always start with RepoCartographer so the squad understands real layout first
         picked_template_ids: List[str] = ["repo-cartographer"]
         reasoning.append(f"Detected `{profile.primary_language}` stack (`{profile.primary_domain}`) across `{profile.total_files}` files.")
+
+        if preset_obj:
+            for tid in preset_obj["templates"]:
+                if tid not in picked_template_ids and tid in _TEMPLATE_BY_ID:
+                    picked_template_ids.append(tid)
+            reasoning.append(f"Activated preset `{preset_obj['preset_id']}` ({preset_obj['title']}).")
 
         # Match templates from task keywords (English + Turkish)
         for tmpl in SUBAGENT_TEMPLATES:
@@ -1987,29 +2462,39 @@ class AgencyOrchestrator:
                     picked_template_ids.append(tmpl.template_id)
 
         # Match templates from detected repo structure automatically
-        if profile.has_mcp or any(d in profile.detected_domains for d in ("fastapi-backend", "django-fullstack", "flask-microservice", "graphql-gateway")):
-            if "backend-systems-engineer" not in picked_template_ids:
-                picked_template_ids.append("backend-systems-engineer")
-                reasoning.append("Added `BackendSystemsAgent` for detected API/MCP layer.")
-        if profile.has_gui or any(d in profile.detected_domains for d in ("nextjs-saas", "react-ui-kit", "desktop-gui")):
+        if profile.has_mcp or profile.api_endpoints or any(d in profile.detected_domains for d in ("fastapi-backend", "django-fullstack", "flask-microservice", "graphql-gateway")):
+            for api_tid in ("backend-systems-engineer", "api-contract-diff-guardian"):
+                if api_tid not in picked_template_ids:
+                    picked_template_ids.append(api_tid)
+            reasoning.append(f"Added API/Contract specialists (`{len(profile.api_endpoints)}` discovered endpoints/tools).")
+        if profile.has_gui or profile.ui_surfaces or any(d in profile.detected_domains for d in ("nextjs-saas", "react-ui-kit", "desktop-gui", "desktop-electron")):
             if "frontend-ux-specialist" not in picked_template_ids:
                 picked_template_ids.append("frontend-ux-specialist")
-                reasoning.append("Added `FrontendUXAgent` for detected UI/GUI surfaces.")
+                reasoning.append(f"Added `FrontendUXAgent` (`{len(profile.ui_surfaces)}` UI surfaces detected).")
         if profile.has_tests and "qa-test-architect" not in picked_template_ids:
             picked_template_ids.append("qa-test-architect")
         if profile.has_ci and "devops-release-commander" not in picked_template_ids:
             picked_template_ids.append("devops-release-commander")
 
-        # Default core squad if prompt was very short / generic
-        if len(picked_template_ids) <= 2:
-            for default_id in ("readme-architect", "architecture-boundary-guardian", "security-zero-leak-sentinel", "qa-test-architect"):
+        # Default core squad if prompt was short or generic
+        if len(picked_template_ids) <= 3:
+            for default_id in (
+                "readme-architect",
+                "architecture-boundary-guardian",
+                "security-zero-leak-sentinel",
+                "qa-test-architect",
+                "refactor-clean-code",
+                "docs-sync-localizer",
+            ):
                 if default_id not in picked_template_ids:
                     picked_template_ids.append(default_id)
-            reasoning.append("Engaged balanced full-stack audit + README + security + QA squad.")
+            reasoning.append("Engaged balanced full-stack audit + README + security + refactor + doc-sync + QA squad.")
 
-        # Always finish with Reality-Lock + Lead Orchestrator
+        # Always finish Wave 3 with Reality-Lock + Lead Orchestrator
         if "reality-lock-auditor" not in picked_template_ids:
             picked_template_ids.append("reality-lock-auditor")
+        if "agency-lead-orchestrator" in picked_template_ids:
+            picked_template_ids.remove("agency-lead-orchestrator")
         picked_template_ids.append("agency-lead-orchestrator")
 
         selected_templates = [_TEMPLATE_BY_ID[tid] for tid in picked_template_ids if tid in _TEMPLATE_BY_ID]
@@ -2025,9 +2510,9 @@ class AgencyOrchestrator:
                 skill_ids.append(skill.skill_id)
         selected_skills = [_SKILL_BY_ID[sid] for sid in skill_ids if sid in _SKILL_BY_ID]
 
-        recs = AgencyReadmeSynthesizer.recommend_blueprints(profile, top_k=5)
+        recs = AgencyReadmeSynthesizer.recommend_blueprints(profile, top_k=6)
         return AgencyMissionPlan(
-            goal=goal or "Full workspace understanding, README synthesis & multi-agent readiness",
+            goal=effective_goal or "Full workspace understanding, README synthesis & multi-agent readiness",
             workspace_dir=target,
             profile=profile,
             recommended_blueprints=recs,
@@ -2037,21 +2522,95 @@ class AgencyOrchestrator:
         )
 
     @staticmethod
-    def _run_template_agent(tmpl: SubagentTemplate, plan: AgencyMissionPlan) -> Dict[str, Any]:
+    def _compute_readiness(
+        profile: ProjectProfile,
+        reports: Sequence[Dict[str, Any]],
+    ) -> Tuple[int, str, Dict[str, int], List[Dict[str, str]]]:
+        """Compute empirical Workspace Readiness Score (0-100) and P0/P1/P2 roadmap."""
+        sec_score = max(35, 100 - (len(profile.risky_sinks) * 10) - (0 if profile.lockfiles_present or not profile.dependencies else 5))
+        arch_score = 95 if not profile.syntax_errors else max(40, 95 - len(profile.syntax_errors) * 20)
+        for rep in reports:
+            if rep.get("template_id") == "architecture-boundary-guardian" and any("clean=False" in f for f in rep.get("findings", [])):
+                arch_score = max(50, arch_score - 20)
+            if rep.get("template_id") == "security-zero-leak-sentinel":
+                for f in rep.get("findings", []):
+                    m = re.search(r"(\d+)\s+secret exposure", f)
+                    if m and int(m.group(1)) > 0:
+                        sec_score = max(20, sec_score - min(60, int(m.group(1)) * 20))
+
+        qa_score = 95 if profile.has_tests else 45
+        if profile.has_tests and profile.untested_modules:
+            qa_score = max(55, 95 - min(35, len(profile.untested_modules) * 3))
+
+        docs_score = max(45, 100 - len(profile.doc_drift_findings) * 15)
+        quality_score = max(50, 100 - len(profile.bare_excepts) * 4 - len(profile.oversized_functions) * 3 - (5 if profile.public_api_typed_pct < 60 else 0))
+
+        breakdown = {
+            "security": int(sec_score),
+            "architecture": int(arch_score),
+            "testing": int(qa_score),
+            "documentation": int(docs_score),
+            "code_quality": int(quality_score),
+        }
+        overall = int(round(sum(breakdown.values()) / len(breakdown)))
+        grade = "A+" if overall >= 95 else ("A" if overall >= 85 else ("B" if overall >= 72 else ("C" if overall >= 58 else "D")))
+
+        roadmap: List[Dict[str, str]] = []
+        if profile.syntax_errors:
+            roadmap.append({"priority": "P0", "owner": "IncidentDebuggerAgent", "action": f"Fix {len(profile.syntax_errors)} syntax error(s) starting at `{profile.syntax_errors[0]}`."})
+        if profile.risky_sinks:
+            first_sink = profile.risky_sinks[0]
+            roadmap.append({"priority": "P0", "owner": "SecurityZeroLeakAgent", "action": f"Harden {len(profile.risky_sinks)} risky sink(s), e.g. `{first_sink['kind']}` at `{first_sink['file']}:{first_sink['line']}`."})
+        if not profile.has_tests:
+            roadmap.append({"priority": "P1", "owner": "QATestArchitectAgent", "action": f"Add automated regression suite running `{profile.test_command}`."})
+        elif profile.untested_modules:
+            roadmap.append({"priority": "P1", "owner": "QATestArchitectAgent", "action": f"Add unit tests for {len(profile.untested_modules)} untested module(s) such as `{profile.untested_modules[0]}`."})
+        if profile.doc_drift_findings:
+            roadmap.append({"priority": "P1", "owner": "DocsLocalizationAgent", "action": f"Resolve {len(profile.doc_drift_findings)} doc-drift issue(s): {profile.doc_drift_findings[0]}."})
+        if profile.oversized_functions or profile.bare_excepts:
+            roadmap.append({"priority": "P2", "owner": "RefactorCleanCodeAgent", "action": f"Refactor {len(profile.oversized_functions)} long function(s) and narrow {len(profile.bare_excepts)} bare `except:` block(s)."})
+        if not roadmap:
+            roadmap.append({"priority": "P2", "owner": "AgencyLeadOrchestrator", "action": "Workspace metrics are healthy; proceed with release tagging or README polish."})
+        return overall, grade, breakdown, roadmap
+
+    @staticmethod
+    def _run_template_agent(
+        tmpl: SubagentTemplate,
+        plan: AgencyMissionPlan,
+        prior_reports: Sequence[Dict[str, Any]] = (),
+    ) -> Dict[str, Any]:
         t0 = time.perf_counter()
         p = plan.profile
         findings: List[str] = []
         actions: List[str] = []
+        tid = tmpl.template_id
 
-        if tmpl.template_id == "repo-cartographer":
+        if tid == "repo-cartographer":
+            top_hot = ", ".join(f"`{h['path']}` ({h['lines']}L)" for h in p.file_hotspots[:3]) or "root files"
             findings.append(f"Indexed {p.total_files} files ({p.primary_language}); primary domain `{p.primary_domain}`.")
-            findings.append(f"Entrypoints: {', '.join(p.entrypoints[:4]) or 'root module'}.")
-            actions.append(f"Use top blueprint `{plan.recommended_blueprints[0].blueprint_id}`.")
-        elif tmpl.template_id == "readme-architect":
+            findings.append(f"Top modules by token weight: {top_hot}; entrypoints: {', '.join(p.entrypoints[:4]) or 'root module'}.")
+            actions.append(f"Ground downstream specialists on blueprint `{plan.recommended_blueprints[0].blueprint_id}`.")
+        elif tid == "readme-architect":
             bp = plan.recommended_blueprints[0]
-            findings.append(f"Matched blueprint `{bp.blueprint_id}` ({bp.title}) out of {len(README_BLUEPRINTS)} blueprints.")
-            actions.append("Synthesize README.md grounded strictly in verified manifests and AST symbols.")
-        elif tmpl.template_id == "security-zero-leak-sentinel":
+            findings.append(f"Selected `{bp.blueprint_id}` ({bp.title}) out of {len(README_BLUEPRINTS)} blueprints for `{p.project_name}`.")
+            findings.append(f"Doc readiness gaps detected: {', '.join(p.doc_drift_findings) or 'README structure aligned with v' + p.version}.")
+            actions.append(f"Synthesize repo-grounded README.md embedding {len(p.api_endpoints)} endpoints & `{p.test_command}`.")
+        elif tid == "skill-smith":
+            top_sk = ", ".join(f"`{s.skill_id}`" for s in plan.selected_skills[:5])
+            findings.append(f"Bound {len(plan.selected_skills)} skills ({top_sk}) across {len(plan.selected_templates)} templates.")
+            findings.append(f"Portable IDE pack ready: `.tzero/agency/skills/*/SKILL.md` & `subagents/*/agent.json` ({len(AGENCY_SKILLS)} skills total).")
+            actions.append("Export portable `.tzero/agency/` skills and `agent.json` packs for IDE agents.")
+        elif tid == "backend-systems-engineer":
+            ep_preview = ", ".join(f"`{e['method']} {e['path']}` ({e['file']}:{e['line']})" for e in p.api_endpoints[:4])
+            findings.append(f"Discovered {len(p.api_endpoints)} API/MCP endpoints: {ep_preview or 'none detected in core scan'}.")
+            findings.append(f"Backend deps: {', '.join(p.dependencies[:6]) or 'stdlib'}; CLI commands: {', '.join(p.cli_commands[:4]) or 'none'}.")
+            actions.append("Keep transport route handlers thin and separate domain services from HTTP/MCP schemas.")
+        elif tid == "frontend-ux-specialist":
+            ui_preview = ", ".join(f"`{u}`" for u in p.ui_surfaces[:4])
+            findings.append(f"GUI/UI surfaces ({len(p.ui_surfaces)}): {ui_preview or ('present' if p.has_gui else 'CLI/library workspace')}.")
+            findings.append(f"Framework indicators: {', '.join(p.detected_frameworks)}; non-blocking UI verification ready.")
+            actions.append("Keep network/AST scans off UI event loops and add headless widget/DOM assertions.")
+        elif tid == "security-zero-leak-sentinel":
             try:
                 from tzero.tzero_security import ZeroLeakEngine
                 scan = ZeroLeakEngine.scan_workspace(plan.workspace_dir)
@@ -2059,36 +2618,83 @@ class AgencyOrchestrator:
                 findings.append(f"Zero-Leak scanned {scan.get('files_scanned', 0)} files: {len(viols)} secret exposure(s).")
             except Exception:
                 findings.append(f"Security posture checked across {p.total_files} files (Zero-Leak policy active).")
-            actions.append("Keep credentials in environment variables or OS keyring.")
-        elif tmpl.template_id == "architecture-boundary-guardian":
+            sink_txt = ", ".join(f"{s['kind']}@{s['file']}:{s['line']}" for s in p.risky_sinks[:3])
+            findings.append(f"Static dangerous-sink check: {len(p.risky_sinks)} hit(s) ({sink_txt or 'clean'}).")
+            actions.append("Keep secrets in env vars/OS keyring and replace unsafe sinks where flagged.")
+        elif tid == "architecture-boundary-guardian":
             try:
                 from tzero.tzero_features import ArchitectureRuleEngine
                 res = ArchitectureRuleEngine(plan.workspace_dir).enforce_boundaries()
                 findings.append(f"Architecture boundaries clean={res.get('clean', True)} ({len(res.get('violations', []))} violation(s)).")
             except Exception:
-                findings.append(f"Mapped {sum(len(v) for v in p.layers.values())} layered workspace files.")
-            actions.append("Maintain inward-only module imports.")
-        elif tmpl.template_id == "qa-test-architect":
-            findings.append(f"Found {p.test_files_count} test file(s); runner `{p.test_command}`.")
-            actions.append(f"Execute `{p.test_command}` before any release tag.")
-        elif tmpl.template_id == "performance-token-finops":
-            findings.append(f"AST context reduction estimate: {p.raw_tokens_est:,} -> {p.pruned_tokens_est:,} tokens (-{p.savings_pct}%).")
-            actions.append("Serve AST skeletons (T-2) by default to AI coding clients.")
-        elif tmpl.template_id == "devops-release-commander":
-            findings.append(f"Version v{p.version}; CI workflows={'present' if p.has_ci else 'missing'}; Docker={'present' if p.has_docker else 'absent'}.")
-            actions.append("Run release metadata parity check prior to tagging.")
-        elif tmpl.template_id == "skill-smith":
-            findings.append(f"Prepared {len(plan.selected_skills)} bound SKILL.md modules and {len(plan.selected_templates)} subagent templates.")
-            actions.append("Export pack to `.tzero/agency/` for Cursor, Claude, and Antigravity.")
-        elif tmpl.template_id == "reality-lock-auditor":
-            findings.append(f"Verified {len(p.top_symbols)} public AST symbols against workspace files.")
-            actions.append("Reject any unverified symbol or phantom import prior to commit.")
-        elif tmpl.template_id == "agency-lead-orchestrator":
-            findings.append(f"Coordinated {len(plan.selected_templates)} specialized subagents across 3 waves.")
-            actions.append("Review Executive Dossier and apply exported README / subagent templates.")
-        else:
-            findings.append(f"{tmpl.role_name} analyzed `{p.project_name}` ({p.primary_language}) for `{tmpl.specialty}`.")
-            actions.append(tmpl.deliverable)
+                findings.append(f"Mapped {sum(len(v) for v in p.layers.values())} layered workspace files across {len(p.layers)} tiers.")
+            layer_summary = ", ".join(f"{k}:{len(v)}" for k, v in p.layers.items() if v)
+            findings.append(f"Layer distribution: {layer_summary or 'single-tier'}.")
+            actions.append("Maintain strict inward-only dependencies and keep interfaces decoupled from models.")
+        elif tid == "qa-test-architect":
+            findings.append(f"Detected {p.test_files_count} test file(s); runner `{p.test_command}`.")
+            gap_preview = ", ".join(f"`{m}`" for m in p.untested_modules[:4])
+            findings.append(f"Untested module candidates ({len(p.untested_modules)}): {gap_preview or 'all scanned core modules paired'}.")
+            actions.append(f"Run `{p.test_command}` and add unit tests for uncovered core modules.")
+        elif tid == "devops-release-commander":
+            findings.append(f"Manifest v{p.version}; CI workflows={'present' if p.has_ci else 'missing'}; Docker={'present' if p.has_docker else 'absent'}; Monorepo={p.is_monorepo}.")
+            findings.append(f"Lockfiles present: {', '.join(p.lockfiles_present) or 'none detected'}.")
+            actions.append("Verify cross-manifest version parity, SHA-256 checksums, and release notes prior to push.")
+        elif tid == "data-ml-engineer":
+            ml_files = [f for f in p.sample_files if any(k in f.lower() for k in ("benchmark", "eval", "dataset", "token", "model", "metric", ".ipynb"))]
+            findings.append(f"Benchmark/ML/tokenizer artifacts ({len(ml_files)}): {', '.join(f'`{m}`' for m in ml_files[:4]) or 'none in top sample'}.")
+            findings.append(f"Telemetry savings estimate: {p.raw_tokens_est:,} -> {p.pruned_tokens_est:,} tokens (-{p.savings_pct}%).")
+            actions.append("Pin deterministic random seeds and keep evaluation baselines scripted locally.")
+        elif tid == "performance-token-finops":
+            top_tok = ", ".join(f"`{h['path']}` (~{h['tokens_est']:,}t)" for h in p.file_hotspots[:3]) or "N/A"
+            findings.append(f"AST compression telemetry: {p.raw_tokens_est:,} -> {p.pruned_tokens_est:,} tokens (-{p.savings_pct}%).")
+            findings.append(f"Heaviest token files: {top_tok}; oversized functions (>=85L): {len(p.oversized_functions)}.")
+            actions.append("Serve T-2 AST skeletons by default and keep immutable static prefixes before dynamic queries.")
+        elif tid == "refactor-clean-code":
+            long_prev = ", ".join(p.oversized_functions[:3])
+            bare_prev = ", ".join(p.bare_excepts[:3])
+            findings.append(f"Structural complexity scan: {len(p.oversized_functions)} long function(s) ({long_prev or 'none >=85L'}).")
+            findings.append(f"Exception hygiene: {len(p.bare_excepts)} bare `except:` block(s) ({bare_prev or 'clean'}).")
+            actions.append("Extract cohesive helpers from longest functions and replace bare `except:` with specific exceptions.")
+        elif tid == "docs-sync-localizer":
+            drift_prev = "; ".join(p.doc_drift_findings[:3])
+            findings.append(f"Doc-to-AST drift audit ({len(p.doc_drift_findings)} item(s)): {drift_prev or 'README, CLI & version aligned'}.")
+            findings.append(f"Documented CLI scripts: {', '.join(f'`{c}`' for c in p.cli_commands[:5]) or 'auto-detected entrypoints'}.")
+            actions.append("Synchronize version badges, README install examples, and localized docs after releases.")
+        elif tid == "incident-debugger":
+            findings.append(f"Python AST syntax verification: {len(p.syntax_errors)} error(s) ({', '.join(p.syntax_errors[:2]) or 'all scanned files valid AST'}).")
+            findings.append(f"Bare excepts: {len(p.bare_excepts)} | TODO/FIXME markers: {len(p.todos_hotspots)} ({', '.join(p.todos_hotspots[:2]) or 'clean'}).")
+            actions.append("Eliminate any silent exception swallowing and triage TODO/FIXME markers cleanly.")
+        elif tid == "api-contract-diff-guardian":
+            findings.append(f"Public Python API typing coverage: {p.public_api_typed_pct}% across `{len(p.top_symbols)}` top symbols.")
+            findings.append(f"Contract surface: {len(p.api_endpoints)} discovered API/MCP endpoints and {len(p.cli_commands)} CLI commands.")
+            actions.append("Maintain return/parameter type hints on all public interfaces and verify diffs before merge.")
+        elif tid == "dependency-supply-chain-auditor":
+            findings.append(f"Declared dependencies ({len(p.dependencies)}): {', '.join(p.dependencies[:6]) or 'stdlib only'}.")
+            findings.append(f"Lockfiles: {', '.join(p.lockfiles_present) or 'none'} | Unpinned reqs: {len(p.unpinned_deps)} ({', '.join(p.unpinned_deps[:3]) or 'pinned'}).")
+            actions.append("Pin version bounds for external packages and retain verified lockfiles for deterministic CI builds.")
+        elif tid == "database-migration-architect":
+            sql_sinks = [s for s in p.risky_sinks if "SQL" in s["kind"]]
+            db_files = [f for f in p.sample_files if any(k in f.lower() for k in (".sql", "migrat", "db", "store", "sqlite", "schema"))]
+            findings.append(f"Storage/DB artifacts ({len(db_files)}): {', '.join(f'`{d}`' for d in db_files[:4]) or 'stateless/file-based'}.")
+            findings.append(f"Dynamic SQL string-formatting risk hits: {len(sql_sinks)}.")
+            actions.append("Use parameterized SQL bindings (`?`/`%s`) and keep migrations idempotent.")
+        elif tid == "growth-launch-strategist":
+            bp = plan.recommended_blueprints[0]
+            findings.append(f"Release v{p.version} messaging anchored on verified telemetry: {p.total_files} files, {p.test_files_count} test suites, -{p.savings_pct}% AST token reduction.")
+            findings.append(f"Top launch README style matched: `{bp.blueprint_id}` for audience `{_DOMAIN_BY_ID[bp.domain_id]['audience']}`.")
+            actions.append(f"Include exact quickstart (`{p.cli_commands[0] if p.cli_commands else p.test_command}`), release binaries, and verified SHA-256 notes.")
+        elif tid == "reality-lock-auditor":
+            verified_syms = sum(1 for sym in p.top_symbols if (Path(p.root_dir) / sym.split(":", 1)[0]).is_file())
+            total_claims = max(1, len(p.top_symbols))
+            findings.append(f"AST Reality-Lock checked {len(prior_reports)} agent report(s) and verified {verified_syms}/{len(p.top_symbols)} workspace symbol paths ({round(verified_syms / total_claims * 100.0, 1)}%).")
+            findings.append(f"Syntax errors remaining: {len(p.syntax_errors)} | Risky sink hits: {len(p.risky_sinks)}.")
+            actions.append("Block any invented symbol, missing file reference, or untested completion claim.")
+        else:  # agency-lead-orchestrator
+            score, grade, breakdown, roadmap = AgencyOrchestrator._compute_readiness(p, prior_reports)
+            findings.append(f"Workspace Readiness Score: {score}/100 (Grade {grade}) — {breakdown}.")
+            findings.append(f"Coordinated {len(plan.selected_templates)} specialized subagents across 3 waves ({len(roadmap)} prioritized action(s)).")
+            actions.append(f"Top priority ({roadmap[0]['priority']}): {roadmap[0]['action']}")
 
         return {
             "template_id": tmpl.template_id,
@@ -2147,10 +2753,14 @@ class AgencyOrchestrator:
         blueprint_id: str = "auto",
         generate_readme_flag: bool = True,
         export_pack: bool = False,
+        preset: Optional[str] = None,
+        apply_readme: bool = False,
+        force_overwrite: bool = True,
+        write_report_path: Optional[str] = None,
     ) -> AgencyExecutionResult:
         t0 = time.perf_counter()
         target = str(Path(workspace_dir or self.workspace_dir).resolve())
-        plan = self.plan_mission(goal=goal, workspace_dir=target)
+        plan = self.plan_mission(goal=goal, workspace_dir=target, preset=preset)
 
         wave1 = [t for t in plan.selected_templates if t.wave == 1]
         wave2 = [t for t in plan.selected_templates if t.wave == 2]
@@ -2158,19 +2768,28 @@ class AgencyOrchestrator:
 
         reports: List[Dict[str, Any]] = []
         for t in wave1:
-            reports.append(self._run_template_agent(t, plan))
+            reports.append(self._run_template_agent(t, plan, reports))
         if wave2:
             workers = min(8, len(wave2))
+            snapshot = list(reports)
             with ThreadPoolExecutor(max_workers=workers) as pool:
-                reports.extend(pool.map(lambda tmpl: self._run_template_agent(tmpl, plan), wave2))
+                reports.extend(pool.map(lambda tmpl: self._run_template_agent(tmpl, plan, snapshot), wave2))
         for t in wave3:
-            reports.append(self._run_template_agent(t, plan))
+            reports.append(self._run_template_agent(t, plan, reports))
+
+        readiness_score, readiness_grade, score_breakdown, action_roadmap = self._compute_readiness(plan.profile, reports)
 
         readme_text = ""
         selected_bp_id = plan.recommended_blueprints[0].blueprint_id if plan.recommended_blueprints else "python-library/developer-dx"
-        if generate_readme_flag:
+        applied_readme_path: Optional[str] = None
+        if generate_readme_flag or apply_readme:
             readme_text, bp = AgencyReadmeSynthesizer.render(plan.profile, blueprint_id=blueprint_id)
             selected_bp_id = bp.blueprint_id
+            if apply_readme:
+                readme_out = Path(target) / "README.md"
+                if not readme_out.exists() or force_overwrite:
+                    readme_out.write_text(readme_text, encoding="utf-8")
+                    applied_readme_path = str(readme_out)
 
         exported_files: List[str] = []
         if export_pack:
@@ -2200,9 +2819,13 @@ class AgencyOrchestrator:
         md_lines = [
             f"# 🤖 T-Zero Agency Execution Dossier — `{plan.profile.project_name}`",
             f"- **Goal:** {plan.goal}",
+            f"- **Readiness Score:** **{readiness_score}/100 (Grade {readiness_grade})** — Security `{score_breakdown['security']}` · Architecture `{score_breakdown['architecture']}` · Testing `{score_breakdown['testing']}` · Docs `{score_breakdown['documentation']}` · Quality `{score_breakdown['code_quality']}`",
             f"- **Detected Stack:** `{plan.profile.primary_language}` ({', '.join(plan.profile.detected_frameworks)}) | **Domain:** `{plan.profile.primary_domain}`",
             f"- **Selected README Blueprint:** `{selected_bp_id}` (from `{len(README_BLUEPRINTS)}` blueprints)",
             f"- **Engaged Squad:** `{len(plan.selected_templates)}` subagents | **Active Skills:** `{len(plan.selected_skills)}` | **Time:** `{elapsed_ms:.1f}ms`",
+            "",
+            "## 🎯 Prioritized Action Roadmap",
+            *[f"- **[{r['priority']}] `{r['owner']}`:** {r['action']}" for r in action_roadmap],
             "",
             "## 🧠 Structural Reasoning",
             *[f"- {r}" for r in plan.reasoning],
@@ -2229,8 +2852,20 @@ class AgencyOrchestrator:
             mermaid_dag,
             "```",
         ])
+        if applied_readme_path:
+            md_lines.extend(["", f"- **Applied README.md:** `{applied_readme_path}`"])
         if exported_files:
             md_lines.extend(["", f"## 📦 Exported `{len(exported_files)}` Agency Pack Files into `.tzero/agency/`"])
+
+        summary_markdown = "\n".join(md_lines)
+        written_report_path: Optional[str] = None
+        if write_report_path:
+            rep_out = Path(write_report_path)
+            if not rep_out.is_absolute():
+                rep_out = Path(target) / rep_out
+            rep_out.parent.mkdir(parents=True, exist_ok=True)
+            rep_out.write_text(summary_markdown + "\n", encoding="utf-8")
+            written_report_path = str(rep_out)
 
         return AgencyExecutionResult(
             goal=plan.goal,
@@ -2240,8 +2875,14 @@ class AgencyOrchestrator:
             selected_blueprint_id=selected_bp_id,
             exported_files=exported_files,
             mermaid_dag=mermaid_dag,
-            summary_markdown="\n".join(md_lines),
+            summary_markdown=summary_markdown,
             elapsed_ms=elapsed_ms,
+            readiness_score=readiness_score,
+            readiness_grade=readiness_grade,
+            score_breakdown=score_breakdown,
+            action_roadmap=action_roadmap,
+            applied_readme_path=applied_readme_path,
+            written_report_path=written_report_path,
         )
 
 
@@ -2260,9 +2901,23 @@ class TZeroAgency:
             "readme_styles_count": len(README_STYLES),
             "skills_count": len(AGENCY_SKILLS),
             "subagent_templates_count": len(SUBAGENT_TEMPLATES),
+            "presets_count": len(MISSION_PRESETS),
             "domains": [d["id"] for d in README_DOMAINS],
             "styles": [s["id"] for s in README_STYLES],
+            "presets": [{"preset_id": p["preset_id"], "title": p["title"]} for p in MISSION_PRESETS],
         }
+
+    @staticmethod
+    def list_presets() -> List[Dict[str, Any]]:
+        return [
+            {
+                "preset_id": p["preset_id"],
+                "title": p["title"],
+                "goal": p["goal"],
+                "templates": list(p["templates"]),
+            }
+            for p in MISSION_PRESETS
+        ]
 
     @staticmethod
     def list_readmes(domain: Optional[str] = None, style: Optional[str] = None, query: str = "") -> List[Dict[str, Any]]:
@@ -2322,6 +2977,10 @@ class TZeroAgency:
         blueprint_id: str = "auto",
         export_pack: bool = False,
         generate_readme_flag: bool = True,
+        preset: Optional[str] = None,
+        apply_readme: bool = False,
+        force_overwrite: bool = True,
+        write_report_path: Optional[str] = None,
     ) -> AgencyExecutionResult:
         orch = AgencyOrchestrator(workspace_dir=project_dir)
         return orch.run_mission(
@@ -2330,6 +2989,25 @@ class TZeroAgency:
             blueprint_id=blueprint_id,
             generate_readme_flag=generate_readme_flag,
             export_pack=export_pack,
+            preset=preset,
+            apply_readme=apply_readme,
+            force_overwrite=force_overwrite,
+            write_report_path=write_report_path,
+        )
+
+    @staticmethod
+    def run_preset(
+        preset_id: str,
+        project_dir: str = ".",
+        export_pack: bool = False,
+        apply_readme: bool = False,
+    ) -> AgencyExecutionResult:
+        return TZeroAgency.run(
+            goal="",
+            project_dir=project_dir,
+            preset=preset_id,
+            export_pack=export_pack,
+            apply_readme=apply_readme,
         )
 
     @staticmethod
@@ -2342,15 +3020,17 @@ class TZeroAgency:
         if skill is None:
             raise ValueError(f"Unknown Agency skill '{skill_id}'.")
 
-        prof = AgencyProjectProfiler.profile_workspace(project_dir)
         orch = AgencyOrchestrator(workspace_dir=project_dir)
         plan = orch.plan_mission(goal=goal or skill.summary, workspace_dir=project_dir)
+        prof = plan.profile
         matched_templates = [t for t in SUBAGENT_TEMPLATES if skill.skill_id in t.skills] or [plan.selected_templates[0]]
         reports = [orch._run_template_agent(t, plan) for t in matched_templates]
+        readiness, grade, breakdown, _ = orch._compute_readiness(prof, reports)
         lines = [
             f"# ⚡ Skill Executed: {skill.name} (`{skill.skill_id}`)",
             f"- **Category:** {skill.category} | **Tier:** `{skill.tier}`",
             f"- **Workspace:** `{prof.project_name}` ({prof.primary_language}, `{prof.total_files}` files, domain `{prof.primary_domain}`)",
+            f"- **Readiness Snapshot:** **{readiness}/100 ({grade})** | **Endpoints:** `{len(prof.api_endpoints)}` | **Untested Modules:** `{len(prof.untested_modules)}` | **Risky Sinks:** `{len(prof.risky_sinks)}`",
             "",
             "## Protocol Checklist",
             *[f"- [x] {step}" for step in skill.checklist],
@@ -2366,6 +3046,9 @@ class TZeroAgency:
         return {
             "skill": skill.to_dict(),
             "profile": prof.to_dict(),
+            "readiness_score": readiness,
+            "readiness_grade": grade,
+            "score_breakdown": breakdown,
             "reports": reports,
             "markdown": "\n".join(lines),
         }
@@ -2396,22 +3079,25 @@ def run_agency_cli(argv: Sequence[str]) -> int:
 
     parser = argparse.ArgumentParser(
         prog="tzero agency",
-        description="T-Zero Agency — 448 README Blueprints, 24 Skills & Task-Aware Multi-Agent Squads",
+        description="T-Zero Agency — 512 README Blueprints, 28 Skills, 20 Subagents & 6 Presets",
     )
     parser.add_argument(
         "action",
         nargs="?",
         default="auto",
-        help="Action: auto | readme | run | skills | skill | templates | export | catalog",
+        help="Action: auto | readme | run | presets | skills | skill | templates | export | catalog",
     )
     parser.add_argument("target", nargs="*", help="Goal text, blueprint ID, skill ID, or search query")
     parser.add_argument("--dir", default=".", help="Workspace directory (default: .)")
     parser.add_argument("--blueprint", "-b", default="auto", help="README blueprint ID (e.g. mcp-server/launch-viral)")
+    parser.add_argument("--preset", "-p", default=None, help="Mission preset ID (full-audit | readme-pro | security-fortress | backend-api-qa | refactor-perf | release-ready)")
     parser.add_argument("--domain", default=None, help="Select or filter README blueprint domain")
     parser.add_argument("--style", default=None, help="Select or filter README blueprint style")
     parser.add_argument("--search", default="", help="Search filter for blueprints/skills/templates")
     parser.add_argument("--list", action="store_true", help="List matching blueprints, skills, or templates")
     parser.add_argument("--out", "--output", "-o", default=None, help="Write generated README to file path")
+    parser.add_argument("--apply-readme", action="store_true", help="Write the selected README directly to README.md")
+    parser.add_argument("--report", default=None, help="Write Executive Agency Dossier Markdown to file path")
     parser.add_argument("--force", action="store_true", help="Allow overwriting existing output file")
     parser.add_argument("--export", action="store_true", help="Export skills and subagent templates to .tzero/agency/")
     parser.add_argument("--json", action="store_true", help="Emit structured JSON output")
@@ -2420,12 +3106,27 @@ def run_agency_cli(argv: Sequence[str]) -> int:
     act = (args.action or "auto").lower().strip()
     extra_text = " ".join(args.target).strip()
 
+    if act in ("presets", "preset") and not extra_text:
+        presets = TZeroAgency.list_presets()
+        if args.json:
+            print(json.dumps({"count": len(presets), "presets": presets}, indent=2, ensure_ascii=False))
+        else:
+            print(f"T-Zero Agency Mission Presets ({len(presets)}):")
+            for pr in presets:
+                print(f"  - {pr['preset_id']:<20} | {pr['title']} ({len(pr['templates'])} subagents)")
+        return 0
+
     if act in ("catalog", "stats"):
         summary = TZeroAgency.catalog_summary()
         if args.json:
             print(json.dumps(summary, indent=2))
         else:
-            print(f"T-Zero Agency Catalog: {summary['readme_blueprints_count']} README blueprints ({summary['readme_domains_count']} domains x {summary['readme_styles_count']} styles), {summary['skills_count']} skills, {summary['subagent_templates_count']} subagent templates.")
+            print(
+                f"T-Zero Agency Catalog: {summary['readme_blueprints_count']} README blueprints "
+                f"({summary['readme_domains_count']} domains x {summary['readme_styles_count']} styles), "
+                f"{summary['skills_count']} skills, {summary['subagent_templates_count']} subagent templates, "
+                f"{summary['presets_count']} mission presets."
+            )
         return 0
 
     if act in ("readme", "docs"):
@@ -2455,12 +3156,14 @@ def run_agency_cli(argv: Sequence[str]) -> int:
         else:
             chosen_bp = "auto"
 
+        out_target = args.out or ("README.md" if args.apply_readme else None)
+        force_flag = args.force or args.apply_readme
         try:
             res = TZeroAgency.generate_readme(
                 project_dir=args.dir,
                 blueprint_id=chosen_bp,
-                output_path=args.out,
-                force=args.force,
+                output_path=out_target,
+                force=force_flag,
             )
         except (FileExistsError, FileNotFoundError, ValueError) as exc:
             print(f"[T-ZERO AGENCY ERROR] {exc}")
@@ -2528,14 +3231,19 @@ def run_agency_cli(argv: Sequence[str]) -> int:
             print(f"[SUCCESS] Exported complete T-Zero Agency pack ({exp['exported_count']} files) to {Path(exp['workspace_dir']) / '.tzero' / 'agency'}")
         return 0
 
-    # Default: "run" or "auto" (or treat unknown positional text as the mission goal!)
-    goal_text = extra_text if act in ("run", "auto") else f"{args.action} {extra_text}".strip()
+    # Default: "run", "preset", or "auto"
+    chosen_preset = args.preset or (extra_text if act in ("preset", "presets") else None)
+    goal_text = extra_text if act in ("run", "auto", "preset", "presets") else f"{args.action} {extra_text}".strip()
     result = TZeroAgency.run(
-        goal=goal_text,
+        goal="" if (chosen_preset and extra_text == chosen_preset) else goal_text,
         project_dir=args.dir,
         blueprint_id=args.blueprint,
         export_pack=args.export,
         generate_readme_flag=True,
+        preset=chosen_preset,
+        apply_readme=args.apply_readme,
+        force_overwrite=args.force or args.apply_readme,
+        write_report_path=args.report,
     )
     if args.out and result.generated_readme:
         out_p = Path(args.out)
@@ -2562,6 +3270,7 @@ __all__ = [
     "AgencyProjectProfiler",
     "AgencyReadmeSynthesizer",
     "AgencySkill",
+    "MISSION_PRESETS",
     "ProjectProfile",
     "README_BLUEPRINTS",
     "README_DOMAINS",

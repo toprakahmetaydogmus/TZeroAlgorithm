@@ -457,7 +457,7 @@ HTML_PAGE = """<!DOCTYPE html>
       <div class="brand-logo">T0</div>
       <div>
         <div class="brand-title">T-Zero Developer Console</div>
-        <div class="brand-sub" id="headerBrandSub">Enterprise AST Context Architect &bull; v12.3.7</div>
+        <div class="brand-sub" id="headerBrandSub">Enterprise AST Context Architect &bull; v12.3.8</div>
       </div>
     </div>
     <div class="header-actions">
@@ -770,7 +770,7 @@ impl SwarmCluster {
           <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('federation', this)">Federation</button>
           <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('hooks', this)">Hooks Guard</button>
           <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('scip', this)">SCIP Graph</button>
-          <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('agency', this)">🤖 Agency (448+)</button>
+          <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('agency', this)">🤖 Agency (512+)</button>
         </div>
         <div id="tab-debt" class="suite-pane" style="display:block;">
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -850,10 +850,13 @@ x = 2
             <input id="agencyGoal" value="Analyze project structure and synthesize tailored README" placeholder="Mission goal (EN or TR)" style="flex:2; min-width:220px; padding:8px 12px; background:var(--bg-canvas); color:var(--text-main); border:1px solid var(--border); border-radius:6px; font-family:var(--font-code);" />
             <input id="agencyBlueprint" value="auto" placeholder="Blueprint ID (e.g. auto or mcp-server/launch-viral)" style="flex:1; min-width:180px; padding:8px 12px; background:var(--bg-canvas); color:var(--text-main); border:1px solid var(--border); border-radius:6px; font-family:var(--font-code);" />
           </div>
-          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-            <button class="btn-run" onclick="runSuiteApi('/api/agency/catalog', 'GET')">Browse 448 Blueprints & Skills</button>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button class="btn-run" onclick="runSuiteApi('/api/agency/catalog', 'GET')">Browse 512 Blueprints & 28 Skills</button>
             <button class="btn-run" onclick="runSuiteApi('/api/agency/readme', 'POST', {blueprint_id: document.getElementById('agencyBlueprint').value})">Generate Agency README</button>
             <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {goal: document.getElementById('agencyGoal').value, blueprint_id: document.getElementById('agencyBlueprint').value})">Run Multi-Agent Squad</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {preset: 'full-audit'})">360° Full Audit Preset</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {preset: 'security-fortress'})">Security Fortress</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {preset: 'release-ready'})">Release Gate</button>
           </div>
         </div>
         <pre id="suiteResult" style="margin-top:14px; padding:14px; background:var(--bg-canvas); border:1px solid var(--border); border-radius:8px; font-family:var(--font-code); font-size:12px; color:var(--sky); max-height:260px; overflow:auto;">Select an Enterprise Suite tab and execute a local AST operation.</pre>
@@ -862,7 +865,7 @@ x = 2
   </main>
 
   <footer>
-    <span id="footerBrand">T-Zero Context Architect v12.3.7</span> &bull; Developer: Toprak Ahmet Aydoğmuş &bull; Siber Akademi
+    <span id="footerBrand">T-Zero Context Architect v12.3.8</span> &bull; Developer: Toprak Ahmet Aydoğmuş &bull; Siber Akademi
   </footer>
 
   <script>
@@ -1493,7 +1496,7 @@ def compute_live_dashboard_stats(workspace_dir: str = ".") -> Dict[str, Any]:
     if cached is not None and (now - _DASHBOARD_STATS_CACHE["ts"]) < 60.0:
         return cached
 
-    version = "12.3.7"
+    version = "12.3.8"
     tools_count = 57
     try:
         from tzero import tzero_mcp
@@ -2007,8 +2010,19 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
                 target_p = self._resolve_safe_api_path(payload.get("path", "."))
                 goal = str(payload.get("goal") or "")
                 bp_id = str(payload.get("blueprint_id") or "auto")
-                res = TZeroAgency.run(goal=goal, project_dir=target_p, blueprint_id=bp_id)
-                resp = {"success": True, **res.to_dict()}
+                preset = payload.get("preset")
+                skill_id = payload.get("skill_id")
+                if skill_id:
+                    sres = TZeroAgency.run_skill(skill_id=str(skill_id), project_dir=target_p, goal=goal)
+                    resp = {"success": True, **sres}
+                else:
+                    res = TZeroAgency.run(
+                        goal=goal,
+                        project_dir=target_p,
+                        blueprint_id=bp_id,
+                        preset=str(preset) if preset else None,
+                    )
+                    resp = {"success": True, **res.to_dict()}
             except Exception as e:
                 resp = {"success": False, "error": str(e)}
             self._send_json(resp)

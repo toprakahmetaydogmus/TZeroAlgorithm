@@ -1,6 +1,6 @@
 # T-Zero Autonomous AI Agent Inspection & Execution Guide
 > **Canonical System Overview for AI Coding Assistants (Claude Code, Cursor, Windsurf, Copilot, ChatGPT, Antigravity)**
-> Version: `12.3.7` | License: `AGPL-3.0-only` | Rating: `100% Zero-Leak Certified` | Architecture: `Dual-Engine Hybrid (Rust + Python)`
+> Version: `12.3.8` | License: `AGPL-3.0-only` | Rating: `100% Zero-Leak Certified` | Architecture: `Dual-Engine Hybrid (Rust + Python)`
 > Author: **Toprak Ahmet Aydoğmuş** (Siber Akademi)
 > Repository: [https://github.com/toprakahmetaydogmus/TZeroAlgorithm](https://github.com/toprakahmetaydogmus/TZeroAlgorithm)
 > Web Benchmark & Live Suite: [https://tzero-indol.vercel.app](https://tzero-indol.vercel.app)
@@ -96,8 +96,9 @@ pip install -e .
 | Command | Description |
 | :--- | :--- |
 | `tzero --tree <dir>` | Generates a 4-Tier hierarchical AST context tree (-88% to -95% tokens). |
-| `tzero agency` | Runs **T-Zero Agency**: profiles repo, selects from 448 README blueprints, 24 skills & 16 subagent templates. |
-| `tzero agency readme` | Synthesizes a repo-grounded `README.md` across 28 domains x 16 styles (448 blueprints). |
+| `tzero agency` | Runs **T-Zero Agency**: profiles repo, computes Readiness score, selects from 512 README blueprints, 28 skills & 20 deep subagent templates. |
+| `tzero agency readme` | Synthesizes a repo-grounded `README.md` across 32 domains x 16 styles (512 blueprints). |
+| `tzero agency run --preset full-audit` | Runs 1-click multi-agent preset (`full-audit`, `readme-pro`, `security-fortress`, `backend-api-qa`, `refactor-perf`, `release-ready`). |
 | `tzero agency run "<goal>"` | Matches task + repo topology to an autonomous multi-agent squad & exports `.tzero/agency/`. |
 | `tzero --benchmark` | Runs multi-model token savings & financial ROI benchmark. |
 | `tzero --cost` | Calculates real-time dollar savings across Claude 3.7, GPT-4o, and Gemini 2.5. |

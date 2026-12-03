@@ -37,7 +37,7 @@ AUTHOR = "Toprak Ahmet Aydoğmuş"
 ORGANIZATION = "Siber Akademi"
 PYPI_PKG = "tzero-mcp"
 NPM_PKG = "tzero-mcp"
-CANONICAL_VERSION = "v12.3.7"
+CANONICAL_VERSION = "v12.3.8"
 
 
 def get_current_version() -> str:

@@ -94,10 +94,27 @@ def build_vscode_extension():
 
 
 def build_windows_executables():
-    log("Compiling Windows Executables (TZeroAlgorithm, TZeroCLI, TZeroMCP, AddMCP)...")
+    log("Compiling Windows Executables (TZeroAlgorithm, TZeroCLI, TZeroMCP, AddMCP, TZeroCI)...")
     compile_script = ROOT_DIR / "scripts" / "build" / "compile.py"
     subprocess.run([sys.executable, str(compile_script)], cwd=ROOT_DIR, check=True)
     log("Windows executables built successfully.")
+
+
+def build_advanced_installer_package(version: str):
+    adv_script = ROOT_DIR / "scripts" / "build" / "build_advanced_installer.py"
+    if not adv_script.is_file():
+        return
+    try:
+        from build_advanced_installer import find_advanced_installer
+    except ImportError:
+        sys.path.insert(0, str(ROOT_DIR / "scripts" / "build"))
+        from build_advanced_installer import find_advanced_installer
+    if not find_advanced_installer():
+        log("AdvancedInstaller.com not found on host; skipping native .exe setup installer.")
+        return
+    log(f"Building Windows Setup Installer (TZero-v{version}-Setup.exe) via Advanced Installer...")
+    subprocess.run([sys.executable, str(adv_script)], cwd=ROOT_DIR, check=True)
+    log("Advanced Installer setup built successfully.")
 
 
 def generate_checksums():
@@ -146,6 +163,7 @@ def main():
 
     if not args.skip_exe and os.name == "nt":
         build_windows_executables()
+        build_advanced_installer_package(version)
 
     generate_checksums()
     print_dist_summary(version)

@@ -494,7 +494,7 @@ def calculate_token_cost(token_count: int, provider_name: str) -> float:
 # i18n Translations
 TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "en": {
-        "title": "T-Zero Developer Console & Context Architect v12.3.7",
+        "title": "T-Zero Developer Console & Context Architect v12.3.8",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -531,7 +531,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "audit_btn": "🛡️ SECURITY AUDIT"
     },
     "tr": {
-        "title": "T-Zero Developer Console & Context Architect v12.3.7",
+        "title": "T-Zero Developer Console & Context Architect v12.3.8",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -5659,7 +5659,7 @@ class AutoReadmeGUI:
 
         self.open_agency_btn = CanvasPillButton(
             q_inner,
-            text="🤖 T-ZERO AGENCY (448 READMEs • SWARM)",
+            text="🤖 T-ZERO AGENCY (512 READMEs • SWARM)",
             command=self.open_agency_studio_dialog,
             height=28,
             radius=14,
@@ -7705,12 +7705,12 @@ class AutoReadmeGUI:
         self.gen_status_lbl = tk.Label(toolbar, text="Ready", font=("Segoe UI", 9), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"])
         self.gen_status_lbl.pack(side=tk.RIGHT)
 
-        # Agency 1-Click README & Squad Strip (448+ Blueprints)
+        # Agency 1-Click README & Squad Strip (512+ Blueprints)
         agency_bar = GlassCard(f)
         agency_bar.grid(row=1, column=0, sticky="ew", pady=(0, 8))
         agency_bar.config(padx=12, pady=6)
 
-        tk.Label(agency_bar, text="🤖 AGENCY README (448 Blueprints):", font=("Segoe UI", 8, "bold"), fg=PALETTE["accent_purple"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT, padx=(0, 6))
+        tk.Label(agency_bar, text="🤖 AGENCY README (512 Blueprints):", font=("Segoe UI", 8, "bold"), fg=PALETTE["accent_purple"], bg=PALETTE["card_bg"]).pack(side=tk.LEFT, padx=(0, 6))
         self.agency_bp_var = tk.StringVar(value="auto")
         bp_choices = ["auto", "mcp-server/launch-viral", "ai-agent-framework/launch-viral", "python-cli/developer-dx", "python-library/minimalist-zen", "fastapi-backend/enterprise-rfc", "nextjs-saas/launch-viral", "open-source-launch/bilingual-tr-en", "cybersecurity-tool/security-zero-trust"]
         try:
@@ -7727,7 +7727,7 @@ class AutoReadmeGUI:
         self.agency_studio_btn = apply_modern_hover(tk.Button(agency_bar, text="🧭 Open Agency Studio (Squads & Skills)", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=self.open_agency_studio_dialog, cursor="hand2"), hover_bg=PALETTE["accent_cyan"], hover_fg="#000000")
         self.agency_studio_btn.pack(side=tk.LEFT, padx=3, ipady=2, ipadx=8)
 
-        self.agency_hint_lbl = tk.Label(agency_bar, text="0 API key required • 24 Skills • 16 Subagents", font=("Segoe UI", 8), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"])
+        self.agency_hint_lbl = tk.Label(agency_bar, text="0 API key • 28 Skills • 20 Subagents • 6 Presets", font=("Segoe UI", 8), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"])
         self.agency_hint_lbl.pack(side=tk.RIGHT)
         
         # Split pane in generate tab for raw markdown vs styled markdown preview
@@ -7866,6 +7866,7 @@ class AutoReadmeGUI:
         try:
             from tzero.tzero_agency import (
                 AGENCY_SKILLS,
+                MISSION_PRESETS,
                 README_BLUEPRINTS,
                 README_DOMAINS,
                 README_STYLES,
@@ -7887,7 +7888,7 @@ class AutoReadmeGUI:
                 siber_akademi_icon.apply_window_icon(dialog)
             except Exception:
                 pass
-        dialog.title("🤖 T-Zero Agency Studio — 448 READMEs • 24 Skills • 16 Subagents")
+        dialog.title(f"🤖 T-Zero Agency Studio — {len(README_BLUEPRINTS)} READMEs • {len(AGENCY_SKILLS)} Skills • {len(SUBAGENT_TEMPLATES)} Subagents")
         dialog.geometry("1040x700")
         dialog.configure(bg=PALETTE["bg_start"])
         dialog.transient(self.root)
@@ -8033,11 +8034,24 @@ class AutoReadmeGUI:
         tk.Button(rm_actions, text="⚡ Auto-Best Match", bg=PALETTE["accent_green"], fg="#000000", relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=lambda: render_selected_bp("auto"), cursor="hand2").pack(side=tk.LEFT, padx=(0, 6), ipady=4, ipadx=10)
         tk.Button(rm_actions, text="▶ Generate Selected", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=on_generate_selected, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=10)
         tk.Button(rm_actions, text="📥 Load in Main Preview", bg=PALETTE["card_border"], fg=PALETTE["accent_purple"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=on_send_to_main, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=10)
+
+        def on_apply_readme_workspace():
+            txt = rm_preview.get("1.0", tk.END).strip()
+            if not txt:
+                res = TZeroAgency.generate_readme(project_dir=target_dir, blueprint_id="auto", output_path="README.md", force=True)
+                self.show_toast(f"💾 Wrote README.md ({res['blueprint']['blueprint_id']})", "success")
+                return
+            out_p = os.path.join(target_dir, "README.md")
+            with open(out_p, "w", encoding="utf-8") as fp:
+                fp.write(txt + "\n")
+            self.show_toast("💾 Applied README.md to workspace!", "success")
+
+        tk.Button(rm_actions, text="🚀 Write README.md", bg=PALETTE["card_border"], fg=PALETTE["accent_green"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=on_apply_readme_workspace, cursor="hand2").pack(side=tk.RIGHT, padx=(4, 0), ipady=4, ipadx=10)
         tk.Button(rm_actions, text="💾 Save As...", bg=PALETTE["card_border"], fg=PALETTE["text_main"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=on_save_readme_file, cursor="hand2").pack(side=tk.RIGHT, ipady=4, ipadx=10)
 
         refresh_blueprints()
 
-        # --- STUDIO TAB 2: MULTI-AGENT SQUAD & 16 SUBAGENTS ---
+        # --- STUDIO TAB 2: MULTI-AGENT SQUAD & 20 SUBAGENTS ---
         sq_top = tk.Frame(tab_squad, bg=PALETTE["bg_start"])
         sq_top.pack(fill=tk.X, pady=(0, 6))
         tk.Label(sq_top, text="Task / Goal (EN or TR):", font=("Segoe UI", 9, "bold"), fg=PALETTE["accent_cyan"], bg=PALETTE["bg_start"]).pack(side=tk.LEFT, padx=(0, 6))
@@ -8045,24 +8059,39 @@ class AutoReadmeGUI:
         goal_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=4, padx=(0, 8))
         goal_entry.insert(0, "Analyze codebase structure, prepare README, security & test plan")
 
+        def on_run_preset(preset_id: str, preset_goal: str):
+            goal_entry.delete(0, tk.END)
+            goal_entry.insert(0, preset_goal)
+            sq_output.delete("1.0", tk.END)
+            sq_output.insert("1.0", f"Executing Agency Preset '{preset_id}'...\n")
+
+            def work():
+                try:
+                    res = TZeroAgency.run_preset(preset_id=preset_id, project_dir=target_dir)
+                    self.safe_after(0, lambda r=res: (
+                        dialog.winfo_exists() and (
+                            sq_output.delete("1.0", tk.END),
+                            sq_output.insert("1.0", r.summary_markdown),
+                            self.show_toast(f"🐝 Readiness {r.readiness_score}/100 ({r.readiness_grade}) • {len(r.agent_reports)} agents", "success"),
+                        )
+                    ))
+                except Exception as exc:
+                    self.safe_after(0, lambda m=str(exc): dialog.winfo_exists() and sq_output.insert(tk.END, f"\n[ERROR] {m}"))
+
+            threading.Thread(target=work, daemon=True).start()
+
         sq_presets = tk.Frame(tab_squad, bg=PALETTE["bg_start"])
         sq_presets.pack(fill=tk.X, pady=(0, 8))
-        for label, preset_goal in (
-            ("📄 README + Docs", "Analyze project architecture and synthesize optimal README & docs"),
-            ("🛡️ Security & Zero-Leak", "Run zero-leak secret audit, boundary checks, and supply-chain verification"),
-            ("🔌 API + Tests", "Map API/MCP endpoints, check types, and build test coverage plan"),
-            ("🧹 Refactor & Debt", "Find duplicate blocks, dead code, complexity hotspots, and plan cleanup"),
-            ("🚀 Release Readiness", "Verify CI workflows, version sync, tests, and release readiness"),
-        ):
+        for pr in MISSION_PRESETS:
             tk.Button(
                 sq_presets,
-                text=label,
+                text=pr["title"],
                 bg=PALETTE["card_border"],
                 fg=PALETTE["text_main"],
                 relief=tk.FLAT,
                 font=("Segoe UI", 8),
                 cursor="hand2",
-                command=lambda g=preset_goal: (goal_entry.delete(0, tk.END), goal_entry.insert(0, g)),
+                command=lambda pid=pr["preset_id"], pg=pr["goal"]: on_run_preset(pid, pg),
             ).pack(side=tk.LEFT, padx=3)
 
         sq_paned = tk.PanedWindow(tab_squad, orient=tk.HORIZONTAL, bg=PALETTE["bg_start"], bd=0, sashwidth=4)
@@ -8196,7 +8225,7 @@ class AutoReadmeGUI:
         sk_actions.pack(fill=tk.X)
         tk.Button(sk_actions, text="▶ Run Selected Skill", bg=PALETTE["accent_green"], fg="#000000", relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=on_run_skill, cursor="hand2").pack(side=tk.LEFT, padx=(0, 6), ipady=4, ipadx=10)
         tk.Button(sk_actions, text="📥 Load into Template Workbench", bg=PALETTE["card_border"], fg=PALETTE["accent_purple"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=on_load_skill_to_workbench, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=10)
-        tk.Button(sk_actions, text="📤 Export All 24 Skills", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=on_export_pack, cursor="hand2").pack(side=tk.RIGHT, ipady=4, ipadx=10)
+        tk.Button(sk_actions, text=f"📤 Export All {len(AGENCY_SKILLS)} Skills", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=on_export_pack, cursor="hand2").pack(side=tk.RIGHT, ipady=4, ipadx=10)
 
         if 0 <= initial_tab <= 2:
             studio_tabs.select(initial_tab)
@@ -8601,7 +8630,7 @@ Custom Requirements:
         self.optimize_prompt_btn = apply_modern_hover(tk.Button(toolbar, text="🧠 Optimize Prompts Heuristic", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=self.run_prompt_optimization_check, cursor="hand2"), hover_bg=PALETTE["accent_cyan"], hover_fg="#000000")
         self.optimize_prompt_btn.pack(side=tk.LEFT, padx=5)
 
-        self.agency_studio_tmpl_btn = apply_modern_hover(tk.Button(toolbar, text="🤖 Agency Studio (448 READMEs • Skills • Subagents)", bg=PALETTE["card_border"], fg=PALETTE["accent_purple"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=lambda: self.open_agency_studio_dialog(initial_tab=2), cursor="hand2"), hover_bg=PALETTE["accent_purple"], hover_fg="#ffffff")
+        self.agency_studio_tmpl_btn = apply_modern_hover(tk.Button(toolbar, text="🤖 Agency Studio (512 READMEs • Skills • Subagents)", bg=PALETTE["card_border"], fg=PALETTE["accent_purple"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=lambda: self.open_agency_studio_dialog(initial_tab=2), cursor="hand2"), hover_bg=PALETTE["accent_purple"], hover_fg="#ffffff")
         self.agency_studio_tmpl_btn.pack(side=tk.LEFT, padx=5)
 
         tk.Label(toolbar, text="Use tokens: {{PROJECT_NAME}}, {{MODULES_REFERENCE}}, {{HALLUCINATION_GUARDRAILS}}", font=("Segoe UI", 9), fg=PALETTE["text_muted"], bg=PALETTE["card_bg"]).pack(side=tk.RIGHT)
@@ -10012,7 +10041,7 @@ def main():
                         default="o200k_base", help="BPE encoding for --symbol-context")
     parser.add_argument("--cache-aligned", action="store_true", help="Order context for KV-cache prefix stability (immutable static prefix before dynamic query suffix)")
     parser.add_argument("--commit-msg", action="store_true", help="Generate Conventional Commit message from local AST git diff ($0 local engine)")
-    parser.add_argument("--changelog", nargs="?", const="v12.3.7", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
+    parser.add_argument("--changelog", nargs="?", const="v12.3.8", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
     parser.add_argument("--ci", choices=["github", "gitlab", "pre-commit", "local", "all"], default=None, help="Install CI/CD workflow or run local verification suite")
     parser.add_argument("--local-ci", action="store_true", help="Run comprehensive Local CI & Pre-Push verification battery ($0 quota burn)")
     parser.add_argument("--quick-ci", action="store_true", help="Run fast Local CI smoke checks in seconds")
@@ -10076,12 +10105,12 @@ def main():
     parser.add_argument("--card", "--badge", nargs="?", const="assets/tzero_badge_card.svg", default=None, metavar="FILE", help="Generate viral dark-mode SVG banner card and GitHub README badges")
     parser.add_argument("--showcase", nargs="?", const="tzero_showcase.html", default=None, metavar="FILE", help="Generate interactive split-screen HTML5 comparison showcase slider")
     parser.add_argument("--marketing", "--growth", action="store_true", help="Launch $0-budget viral growth engine and export campaign materials for Reddit, HN, X, and Product Hunt")
-    parser.add_argument("--agency-readme", nargs="?", const="auto", default=None, metavar="BLUEPRINT", help="Generate repo-grounded README from 448 T-Zero Agency blueprints")
-    parser.add_argument("--agency-skills", action="store_true", help="List all 24 T-Zero Agency built-in skills")
-    parser.add_argument("--agency-templates", action="store_true", help="List all 16 T-Zero Agency subagent templates")
+    parser.add_argument("--agency-readme", nargs="?", const="auto", default=None, metavar="BLUEPRINT", help="Generate repo-grounded README from 512 T-Zero Agency blueprints")
+    parser.add_argument("--agency-skills", action="store_true", help="List all 28 T-Zero Agency built-in skills")
+    parser.add_argument("--agency-templates", action="store_true", help="List all 20 T-Zero Agency subagent templates")
     parser.add_argument("--agency-export", action="store_true", help="Export Agency skills and subagent templates to .tzero/agency/")
     parser.add_argument("--agency-run", nargs="?", const="", default=None, metavar="GOAL", help="Run task-and-structure-aware T-Zero Agency multi-agent squad")
-    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.3.7 Master Edition (engine v4.1.0)")
+    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.3.8 Master Edition (engine v4.1.0)")
 
 
     def print_master_tutorial():
@@ -10190,7 +10219,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
     def print_quickstart_guide():
         print("""
 ================================================================================
-⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.3.7 MASTER (engine v4.1.0)
+⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.3.8 MASTER (engine v4.1.0)
 ================================================================================
 🎯 %95'e Varan Token Tasarrufu & Otonom Yapay Zeka Mimari Bağlam Motoru
 
@@ -10233,11 +10262,12 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
 9️⃣  Hugging Face Space & Canlı Web Paneli:
     $ tzero hf
 
-🤖 T-ZERO AGENCY (448 README Blueprints • 24 Skills • 16 Subagents):
+🤖 T-ZERO AGENCY (512 README Blueprints • 28 Skills • 20 Subagents • 6 Presets):
     $ tzero agency                              # Yapıyı analiz et, en uygun ekip ve README öner
-    $ tzero agency readme --out README.md       # 448 şablondan en uygununu seçip README üret
+    $ tzero agency run --preset full-audit      # Tek komutla 360° çoklu ajan denetimi çalıştır
+    $ tzero agency readme --out README.md       # 512 şablondan en uygununu seçip README üret
     $ tzero agency run "API ve testleri kur"    # Göreve özel çoklu ajan ekibini çalıştır
-    $ tzero agency skills / templates / export  # 24 skill & 16 subagent şablonunu dışa aktar
+    $ tzero agency skills / templates / export  # 28 skill & 20 subagent şablonunu dışa aktar
 
 🔬 v11 FRONTIER CAPABILITIES:
     $ tzero --lsp                              # Zero-Leak Language Server (stdio JSON-RPC)
@@ -11152,7 +11182,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
         if not os.path.exists(app_path):
             app_path = os.path.join(os.getcwd(), "huggingface-space", "app.py")
         print("\033[36m" + "=" * 80)
-        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.3.7)")
+        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.3.8)")
         print("=" * 80 + "\033[0m")
         print("🌐 Official Live Space : https://huggingface.co/spaces/toprakke4/tzero-token-reducer")
         print(f"📁 Local Application   : {app_path}")

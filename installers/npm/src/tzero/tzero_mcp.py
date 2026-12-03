@@ -33,7 +33,7 @@ import ast
 import inspect
 import logging
 
-SERVER_VERSION = "12.3.7"
+SERVER_VERSION = "12.3.8"
 
 # Version checks must not initialize the MCP SDK or dependency bootstrap. Besides
 # being needlessly expensive, that path may wait on package discovery/network
@@ -4685,22 +4685,38 @@ def create_mcp_server():
                 return json.dumps(get_summary(workspace_dir=target_dir), indent=2)
             return render_report(workspace_dir=target_dir)
 
-        elif act in ("agency", "agency_run", "agency_readme", "agency_skills", "agency_templates", "agency_export", "agency_catalog"):
+        elif act in ("agency", "agency_run", "agency_readme", "agency_skills", "agency_templates", "agency_presets", "agency_skill", "agency_export", "agency_catalog"):
             from tzero.tzero_agency import TZeroAgency
             target_dir = target if os.path.isdir(target) else "."
             if act == "agency_catalog":
                 return json.dumps(TZeroAgency.catalog_summary(), indent=2)
+            if act == "agency_presets":
+                return json.dumps({"presets": TZeroAgency.list_presets()}, indent=2, ensure_ascii=False)
             if act == "agency_skills":
                 return json.dumps({"skills": TZeroAgency.list_skills(query=query)}, indent=2, ensure_ascii=False)
             if act == "agency_templates":
                 return json.dumps({"templates": TZeroAgency.list_templates(query=query)}, indent=2, ensure_ascii=False)
+            if act == "agency_skill":
+                return TZeroAgency.run_skill(skill_id=query or str(opts.get("skill_id", "repo-architect-profiler")), project_dir=target_dir)["markdown"]
             if act == "agency_export":
                 return json.dumps(TZeroAgency.export_pack(project_dir=target_dir, goal=query), indent=2, ensure_ascii=False)
             if act == "agency_readme":
                 bp = opts.get("blueprint_id", query or "auto")
-                res = TZeroAgency.generate_readme(project_dir=target_dir, blueprint_id=bp)
+                res = TZeroAgency.generate_readme(
+                    project_dir=target_dir,
+                    blueprint_id=bp,
+                    output_path="README.md" if opts.get("apply_readme") else None,
+                    force=bool(opts.get("apply_readme")),
+                )
                 return res["markdown"]
-            res = TZeroAgency.run(goal=query, project_dir=target_dir, blueprint_id=opts.get("blueprint_id", "auto"), export_pack=bool(opts.get("export", False)))
+            res = TZeroAgency.run(
+                goal=query,
+                project_dir=target_dir,
+                blueprint_id=opts.get("blueprint_id", "auto"),
+                export_pack=bool(opts.get("export", False)),
+                preset=opts.get("preset"),
+                apply_readme=bool(opts.get("apply_readme", False)),
+            )
             return res.summary_markdown
 
         # Fallback to general dispatch
@@ -4747,18 +4763,19 @@ def create_mcp_server():
         return TZeroAgency.run(goal=goal, project_dir=project_root, export_pack=export_pack).summary_markdown
 
     def agency_generate_readme(project_root: str = ".", blueprint_id: str = "auto") -> str:
-        """Generate repo-grounded README from 448 T-Zero Agency domain x style blueprints."""
+        """Generate repo-grounded README from 512 T-Zero Agency domain x style blueprints."""
         from tzero.tzero_agency import TZeroAgency
         return TZeroAgency.generate_readme(project_dir=project_root, blueprint_id=blueprint_id)["markdown"]
 
     def agency_list_catalog(query: str = "") -> str:
-        """List T-Zero Agency 448 README blueprints, 24 skills, and 16 subagent templates."""
+        """List T-Zero Agency 512 README blueprints, 28 skills, 20 subagent templates, and 6 presets."""
         from tzero.tzero_agency import TZeroAgency
         return json.dumps({
             "summary": TZeroAgency.catalog_summary(),
             "matching_blueprints": TZeroAgency.list_readmes(query=query)[:25],
             "skills": TZeroAgency.list_skills(query=query),
             "subagent_templates": TZeroAgency.list_templates(query=query),
+            "presets": TZeroAgency.list_presets(),
         }, indent=2, ensure_ascii=False)
 
     # Register canonical mappings
@@ -4967,8 +4984,8 @@ def create_mcp_server():
 
     @server.resource(
         "tzero://agency/catalog",
-        name="T-Zero Agency 448 README Blueprints & Subagent Catalog",
-        description="Summary of all 448 README blueprints, 24 built-in skills, and 16 subagent templates",
+        name="T-Zero Agency 512 README Blueprints & Subagent Catalog",
+        description="Summary of all 512 README blueprints, 28 built-in skills, 20 subagent templates, and 6 presets",
         mime_type="application/json"
     )
     def resource_agency_catalog() -> str:
@@ -4977,17 +4994,18 @@ def create_mcp_server():
             "summary": TZeroAgency.catalog_summary(),
             "skills": TZeroAgency.list_skills(),
             "subagent_templates": TZeroAgency.list_templates(),
+            "presets": TZeroAgency.list_presets(),
         }, indent=2, ensure_ascii=False)
 
     @server.prompt(
         name="tzero_agency",
-        description="Guides task-aware multi-agent squad assembly, skill selection, and 448-blueprint README generation."
+        description="Guides task-aware multi-agent squad assembly, skill selection, and 512-blueprint README generation."
     )
     def tzero_agency_prompt(goal: str = "Analyze workspace and generate tailored README", project_root: str = ".") -> str:
         return (
             f"Run T-Zero Agency for '{goal}' in '{project_root}':\n"
             f"1. Call `execute_codebase_workflow(action='agency', target='{project_root}', query='{goal}')` to profile the workspace and run the matched subagent squad + skills.\n"
-            f"2. Call `execute_codebase_workflow(action='agency_readme', target='{project_root}', query='auto')` to synthesize a repo-grounded README from 448 domain x style blueprints.\n"
+            f"2. Call `execute_codebase_workflow(action='agency_readme', target='{project_root}', query='auto')` to synthesize a repo-grounded README from 512 domain x style blueprints.\n"
             f"3. Call `execute_codebase_workflow(action='agency_export', target='{project_root}')` to export ready-to-use `.tzero/agency/` skills and subagent manifests."
         )
 

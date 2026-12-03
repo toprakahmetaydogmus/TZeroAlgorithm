@@ -229,7 +229,7 @@ function activate(context) {
             { label: '$(tools) System Diagnostics (--doctor)', command: 'tzero.doctor' },
             { label: '$(globe) Launch Local Web Dashboard', command: 'tzero.openDashboard' }
         ];
-        const picked = await vscode.window.showQuickPick(items, { placeHolder: 'T-Zero Context Architect Command Center (v12.3.7)' });
+        const picked = await vscode.window.showQuickPick(items, { placeHolder: 'T-Zero Context Architect Command Center (v12.3.8)' });
         if (picked) {
             vscode.commands.executeCommand(picked.command);
         }
@@ -582,7 +582,7 @@ function activate(context) {
     context.globalState.update('tzero.launchCount_v12', nextLaunches);
     const starTimer = setTimeout(() => {
         maybePromptForStar(
-            '⚡ T-Zero v12.3.7 is active! Cut AI context tokens by up to 95% locally. Enjoying T-Zero? Support us with a ⭐ on GitHub.'
+            '⚡ T-Zero v12.3.8 is active! Cut AI context tokens by up to 95% locally. Enjoying T-Zero? Support us with a ⭐ on GitHub.'
         );
     }, 5000);
     context.subscriptions.push({ dispose: () => clearTimeout(starTimer) });

@@ -7,7 +7,7 @@
 
 from importlib import import_module
 
-__version__ = "12.3.7"
+__version__ = "12.3.8"
 __author__ = "Toprak Ahmet Aydoğmuş"
 __license__ = "AGPL-3.0-only"
 
@@ -49,6 +49,7 @@ _EXPORTS = {
     'README_BLUEPRINTS': 'tzero.tzero_agency',
     'AGENCY_SKILLS': 'tzero.tzero_agency',
     'SUBAGENT_TEMPLATES': 'tzero.tzero_agency',
+    'MISSION_PRESETS': 'tzero.tzero_agency',
 }
 _OPTIONAL_EXPORTS = {
     'create_mcp_server',

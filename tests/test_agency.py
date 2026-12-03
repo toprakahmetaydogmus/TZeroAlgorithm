@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Comprehensive verification tests for T-Zero Agency (448 READMEs, 24 Skills, 16 Subagents)."""
+"""Comprehensive verification tests for T-Zero Agency (512 READMEs, 28 Skills, 20 Subagents)."""
 
 import asyncio
 import json
@@ -19,6 +19,7 @@ from tzero.tzero_agency import (
     AgencyOrchestrator,
     AgencyProjectProfiler,
     AgencyReadmeSynthesizer,
+    MISSION_PRESETS,
     README_BLUEPRINTS,
     README_DOMAINS,
     README_STYLES,
@@ -42,7 +43,14 @@ def _make_sample_python_project(root: Path) -> None:
     pkg.mkdir(parents=True, exist_ok=True)
     (pkg / "__init__.py").write_text('"""SampleForge core package."""\n', encoding="utf-8")
     (pkg / "cli.py").write_text(
-        '"""CLI entrypoint."""\n\nclass ForgeRunner:\n    pass\n\ndef main() -> int:\n    return 0\n',
+        '"""CLI entrypoint."""\n\nclass ForgeRunner:\n    pass\n\ndef main() -> int:\n    return 0\n\n'
+        'def get_status():\n    return {"ok": True}\n',
+        encoding="utf-8",
+    )
+    (pkg / "server.py").write_text(
+        'def register(app):\n'
+        '    @app.get("/api/health")\n'
+        '    def health():\n        return {"status": "ok"}\n',
         encoding="utf-8",
     )
     (root / "main.py").write_text("from sampleforge.cli import main\nif __name__ == '__main__':\n    raise SystemExit(main())\n", encoding="utf-8")
@@ -53,16 +61,17 @@ def _make_sample_python_project(root: Path) -> None:
 
 class TestTZeroAgencyCatalogAndGeneration(unittest.TestCase):
     def test_catalog_meets_400_plus_blueprints_and_unique_skills_templates(self):
-        self.assertEqual(len(README_DOMAINS), 28)
+        self.assertEqual(len(README_DOMAINS), 32)
         self.assertEqual(len(README_STYLES), 16)
-        self.assertEqual(len(README_BLUEPRINTS), 448)
+        self.assertEqual(len(README_BLUEPRINTS), 512)
         self.assertGreaterEqual(len(README_BLUEPRINTS), 400)
-        self.assertEqual(len(AGENCY_SKILLS), 24)
-        self.assertEqual(len(SUBAGENT_TEMPLATES), 16)
-        self.assertEqual(len({s.skill_id for s in AGENCY_SKILLS}), 24)
-        self.assertEqual(len({t.template_id for t in SUBAGENT_TEMPLATES}), 16)
+        self.assertEqual(len(AGENCY_SKILLS), 28)
+        self.assertEqual(len(SUBAGENT_TEMPLATES), 20)
+        self.assertEqual(len(MISSION_PRESETS), 6)
+        self.assertEqual(len({s.skill_id for s in AGENCY_SKILLS}), 28)
+        self.assertEqual(len({t.template_id for t in SUBAGENT_TEMPLATES}), 20)
 
-    def test_all_448_readme_blueprints_render_distinct_repo_grounded_outputs(self):
+    def test_all_512_readme_blueprints_render_distinct_repo_grounded_outputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _make_sample_python_project(root)
@@ -71,6 +80,8 @@ class TestTZeroAgencyCatalogAndGeneration(unittest.TestCase):
                 self.assertEqual(profile.project_name, "SampleForge")
                 self.assertEqual(profile.version, "2.4.0")
                 self.assertIn("mcp-server", profile.detected_domains)
+                self.assertGreaterEqual(len(profile.api_endpoints), 1)
+                self.assertGreaterEqual(len(profile.file_hotspots), 1)
 
                 rendered_set = set()
                 for bp_id in README_BLUEPRINTS:
@@ -80,13 +91,46 @@ class TestTZeroAgencyCatalogAndGeneration(unittest.TestCase):
                     self.assertTrue(md.strip())
                     rendered_set.add(md)
 
-                self.assertEqual(len(rendered_set), 448, "Every one of the 448 blueprints must emit a distinct README")
+                self.assertEqual(len(rendered_set), 512, "Every one of the 512 blueprints must emit a distinct README")
+
+    def test_all_20_subagent_templates_produce_concrete_non_generic_reports(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_sample_python_project(root)
+            orch = AgencyOrchestrator(str(root))
+            plan = orch.plan_mission(preset="full-audit", workspace_dir=str(root))
+            prior = []
+            for tmpl in SUBAGENT_TEMPLATES:
+                rep = orch._run_template_agent(tmpl, plan, prior)
+                prior.append(rep)
+                self.assertEqual(rep["status"], "COMPLETED")
+                self.assertGreaterEqual(len(rep["findings"]), 2)
+                joined = " ".join(rep["findings"])
+                self.assertNotIn(tmpl.specialty, joined, f"Agent {tmpl.template_id} emitted generic fallback!")
+
+    def test_presets_and_readiness_score(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_sample_python_project(root)
+            report_p = root / "AGENCY_DOSSIER.md"
+            res = TZeroAgency.run(
+                project_dir=str(root),
+                preset="security-fortress",
+                apply_readme=True,
+                write_report_path=str(report_p),
+            )
+            self.assertGreaterEqual(res.readiness_score, 1)
+            self.assertLessEqual(res.readiness_score, 100)
+            self.assertIn(res.readiness_grade, ("A+", "A", "B", "C", "D"))
+            self.assertGreaterEqual(len(res.action_roadmap), 1)
+            self.assertTrue((root / "README.md").is_file())
+            self.assertTrue(report_p.is_file())
 
     def test_filter_and_search_blueprints_skills_templates(self):
         mcp_bps = list_readme_blueprints(domain="mcp-server")
         self.assertEqual(len(mcp_bps), 16)
         tr_bps = list_readme_blueprints(style="bilingual-tr-en")
-        self.assertEqual(len(tr_bps), 28)
+        self.assertEqual(len(tr_bps), 32)
         filtered = TZeroAgency.list_readmes(query="fastapi enterprise")
         self.assertTrue(any(b["blueprint_id"] == "fastapi-backend/enterprise-rfc" for b in filtered))
         self.assertGreaterEqual(len(TZeroAgency.list_skills("security")), 1)
@@ -119,15 +163,16 @@ class TestTZeroAgencyCatalogAndGeneration(unittest.TestCase):
             root = Path(tmp)
             _make_sample_python_project(root)
             exp = TZeroAgency.export_pack(project_dir=str(root))
-            self.assertEqual(exp["skills_count"], 24)
-            self.assertEqual(exp["subagents_count"], 16)
-            self.assertEqual(exp["readme_blueprints_count"], 448)
+            self.assertEqual(exp["skills_count"], 28)
+            self.assertEqual(exp["subagents_count"], 20)
+            self.assertEqual(exp["readme_blueprints_count"], 512)
             self.assertTrue((root / ".tzero" / "agency" / "skills" / "readme-448-synthesizer" / "SKILL.md").is_file())
             self.assertTrue((root / ".tzero" / "agency" / "subagents" / "readme-architect" / "agent.json").is_file())
 
             skill_res = TZeroAgency.run_skill("readme-448-synthesizer", project_dir=str(root))
             self.assertIn("SampleForge", skill_res["markdown"])
             self.assertIn("readme-448-synthesizer", skill_res["markdown"])
+            self.assertIn("readiness_score", skill_res)
 
 
 class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
@@ -143,9 +188,10 @@ class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
             )
             self.assertEqual(cat.returncode, 0, cat.stderr)
             cat_json = json.loads(cat.stdout)
-            self.assertEqual(cat_json["readme_blueprints_count"], 448)
-            self.assertEqual(cat_json["skills_count"], 24)
-            self.assertEqual(cat_json["subagent_templates_count"], 16)
+            self.assertEqual(cat_json["readme_blueprints_count"], 512)
+            self.assertEqual(cat_json["skills_count"], 28)
+            self.assertEqual(cat_json["subagent_templates_count"], 20)
+            self.assertEqual(cat_json["presets_count"], 6)
 
             gen = subprocess.run(
                 [
@@ -184,7 +230,9 @@ class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
             ))
             txt = res[0].text if isinstance(res, list) else res.content[0].text
             data = json.loads(txt)
-            self.assertEqual(data["readme_blueprints_count"], 448)
+            self.assertEqual(data["readme_blueprints_count"], 512)
+            self.assertEqual(data["skills_count"], 28)
+            self.assertEqual(data["subagent_templates_count"], 20)
 
             res_swarm = asyncio.run(server.call_tool(
                 "orchestrate_agent_swarm",
@@ -207,7 +255,9 @@ class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
                 self.assertEqual(resp.status, 200)
                 cat = json.loads(resp.read().decode("utf-8"))
                 self.assertTrue(cat["success"])
-                self.assertEqual(cat["readme_blueprints_count"], 448)
+                self.assertEqual(cat["readme_blueprints_count"], 512)
+                self.assertEqual(cat["skills_count"], 28)
+                self.assertEqual(cat["subagent_templates_count"], 20)
 
             req = Request(
                 f"http://127.0.0.1:{port}/api/agency/readme",
