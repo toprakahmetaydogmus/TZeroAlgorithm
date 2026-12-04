@@ -8,10 +8,10 @@ AST analizi ve kelime tabanlı kod araması yerel çalışır. Ağ kullanan öze
 
 <!-- Rozetler 1. Kademe: Dağıtım, Sürüm ve Ölçek -->
 [![GitHub Sürüm](https://img.shields.io/github/v/release/toprakahmetaydogmus/TZeroAlgorithm?style=flat-square&logo=github&color=38bdf8)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases)
-[![PyPI](https://img.shields.io/badge/pypi-v12.3.9-3b82f6?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-mcp/)
-[![npm](https://img.shields.io/badge/npm-v12.3.9-cb3837?style=flat-square&logo=npm)](https://www.npmjs.com/package/tzero-mcp)
-[![VS Code](https://img.shields.io/badge/vscode-v12.3.9-007acc?style=flat-square&logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=siber-akademi.tzero-vscode)
-[![Open VSX](https://img.shields.io/badge/open--vsx-v12.3.9-8b5cf6?style=flat-square&logo=openvsx&logoColor=white)](https://open-vsx.org/extension/siber-akademi/tzero-vscode)
+[![PyPI](https://img.shields.io/badge/pypi-v12.4.0-3b82f6?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-mcp/)
+[![npm](https://img.shields.io/badge/npm-v12.4.0-cb3837?style=flat-square&logo=npm)](https://www.npmjs.com/package/tzero-mcp)
+[![VS Code](https://img.shields.io/badge/vscode-v12.4.0-007acc?style=flat-square&logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=siber-akademi.tzero-vscode)
+[![Open VSX](https://img.shields.io/badge/open--vsx-v12.4.0-8b5cf6?style=flat-square&logo=openvsx&logoColor=white)](https://open-vsx.org/extension/siber-akademi/tzero-vscode)
 [![İndirmeler](https://img.shields.io/badge/downloads-20%2C880%2B-10b981?style=flat-square&logo=git)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases)
 [![Yıldızlar](https://img.shields.io/github/stars/toprakahmetaydogmus/TZeroAlgorithm?style=flat-square&logo=github&color=f59e0b)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/stargazers)
 
@@ -66,9 +66,9 @@ Yapay zeka modellerine tüm kaynak kodlar metin olarak verildiğinde, fonksiyon 
 - **Shannon Entropi Güvenlik Filtresi:** Yüksek entropili ($H \ge 4.75$) gizli anahtarları ve şifreleri yerel olarak tespit eder.
 - **Turbo Overdrive (Kamçılama Modu):** Kod tarama veya AST çıkarımı yavaşladığında (>150ms veya $\ge 15$ dosya) otomatik devreye girerek 32 worker thread ile paralel burst ve mikrosaniye seviyesinde bellek içi fast-path önbellek sunar.
 - **Otonom Dinamik Alt Ajan Fabrikası (Dynamic Subagent Swarm):** Karmaşık görev verildiğinde aynı anda gereken tüm alt görevleri analiz eder; gerekirse anında ad-hoc alt ajanlar sentezleyip (`AgentForge`) çok çekirdekli paralel koşturur ve PBFT konsensüsü ile birleştirir.
-- **T-Zero Agency (512 README Şablonu • 28 Skill • 20 Derinlikli Subagent • 6 Hazır Görev Preset'i):** `tzero agency`, `tzero agency run --preset full-audit`, `tzero agency readme --apply-readme --with-badge`, `tzero agency fix --apply`, `tzero agency brag` ve masaüstü GUI'deki **Agency Studio** üzerinden projeyi AST ile analiz edip 512 şablondan en uygun `README.md`'yi üretir, bare except & test eksiklerini AST doğrulamalı otomatik onarır ve doğrulanmış rozet paketi hazırlar.
-- **T-Zero Swarm Hypervisor (Anlamsal Çekim · Halüsinasyon Güvenlik Duvarı · CoW Zaman Yolculuğu · VRAM/NVMe Dengeleyici):** `tzero hypervisor` (ve yerel Rust `crates/tzero_core`) ile model penceresine (`8K`–`200K`) göre elastik sıkıştırma, 5+ ajanla hotspot Süper-Paket birleştirme, `inject_cross_model_insight` ile uydurma sembol engelleme, paralel CoW AST dallanması ve %85+ VRAM baskısında bulut/yerel akıllı yönlendirme sunar.
-- **Resmi Windows Setup EXE & Bağımsız EXE Paketi (`TZero-v12.3.9-Setup.exe`):** Advanced Installer ile derlenmiş tek tık Windows kurulum paketinin yanı sıra `TZeroAlgorithm.exe`, `TZeroCLI.exe`, `TZeroMCP.exe`, `TZeroCI.exe` ve `AddMCP.exe` dosyaları GitHub Releases üzerinden doğrudan sunulur. (Canlı İnteraktif Web Sitesi: https://tzero-indol.vercel.app)
+- **T-Zero Agency Pro (640 README Şablonu • 32 Skill • 24 Derinlikli Subagent • 8 Hazır Görev Preset'i):** `tzero agency`, `tzero agency pr-review`, `tzero agency run --preset hypervisor-shield`, `tzero agency readme --apply-readme --with-badge`, `tzero agency fix --apply`, `tzero agency brag` ve masaüstü GUI'deki **Agency Studio** üzerinden projeyi AST ile analiz edip 640 şablondan (40 alan × 16 üslup) en uygun `README.md`'yi üretir, bare except & test eksiklerini AST doğrulamalı otomatik onarır ve doğrulanmış rozet paketi hazırlar.
+- **T-Zero Swarm Hypervisor Pro (Bloom + Anlamsal Çekim · Arity & Halüsinasyon Firewall · CoW 3-Yönlü Birleştirme · VRAM/NVMe Sağlık Dengeleyici):** `tzero hypervisor` (ve yerel Rust `crates/tzero_core`) ile model penceresine (`8K`–`200K`) göre elastik sıkıştırma, 5+ ajanla hotspot Süper-Paket birleştirme ve sonraki düğüm tahmini, `inject_cross_model_insight` ile uydurma sembol & parametre sayısı (arity) engelleme, adım geri sarma (`rewind_steps`) + 3-yönlü CoW birleştirme ve sağlık skoru (0–100) bazlı bulut/yerel akıllı yönlendirme sunar.
+- **Resmi Windows Setup EXE & Bağımsız EXE Paketi (`TZero-v12.4.0-Setup.exe`):** Advanced Installer ile derlenmiş tek tık Windows kurulum paketinin yanı sıra `TZeroAlgorithm.exe`, `TZeroCLI.exe`, `TZeroMCP.exe`, `TZeroCI.exe` ve `AddMCP.exe` dosyaları GitHub Releases üzerinden doğrudan sunulur. (Canlı İnteraktif Web Sitesi: https://tzero-indol.vercel.app)
 - **Yerel Kod Araması:** Dış embedding API'si gerektirmez.
 - **Sıfır-Halüsinasyon Matematiksel & Ampirik İspat Raporu:** [ZERO_HALLUCINATION_PROOF.md](ZERO_HALLUCINATION_PROOF.md)
 - **Google Colab İnteraktif Lab:** [Google Colab Üzerinde Test Et](https://colab.research.google.com/github/toprakahmetaydogmus/TZeroAlgorithm/blob/main/notebooks/tzero_quickstart.ipynb)
@@ -108,7 +108,7 @@ tzero init
 tzero share
 
 # VS Code / Cursor Eklentisini (.vsix) Yükle:
-code --install-extension dist/tzero-vscode-12.3.9.vsix
+code --install-extension dist/tzero-vscode-12.4.0.vsix
 
 # Yerel CI ve Pre-Push Korumasını Çalıştır ($0 Kota):
 tzero local-ci --quick

@@ -494,7 +494,7 @@ def calculate_token_cost(token_count: int, provider_name: str) -> float:
 # i18n Translations
 TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "en": {
-        "title": "T-Zero Developer Console & Context Architect v12.3.9",
+        "title": "T-Zero Developer Console & Context Architect v12.4.0",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -531,7 +531,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "audit_btn": "🛡️ SECURITY AUDIT"
     },
     "tr": {
-        "title": "T-Zero Developer Console & Context Architect v12.3.9",
+        "title": "T-Zero Developer Console & Context Architect v12.4.0",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -8326,12 +8326,44 @@ class AutoReadmeGUI:
                 return {"rolled_back_loser": rb, "committed_winner": cm, "branches": st.list_branches()}
             _hv_run(sim)
 
+        def on_hv_cow_merge():
+            from tzero.tzero_hypervisor import TimeTravelAstStore
+            def sim_merge():
+                st = TimeTravelAstStore({"service.py": "def a():\n    return 1\n\ndef b():\n    return 2\n"})
+                st.create_branch("b-alpha", "agent-a")
+                st.create_branch("b-beta", "agent-b")
+                st.mutate_plan("b-alpha", "service.py", "def a():\n    return 10\n\ndef b():\n    return 2\n", "Update a()")
+                st.mutate_plan("b-beta", "service.py", "def a():\n    return 1\n\ndef b():\n    return 20\n", "Update b()")
+                return st.three_way_merge_branches("b-alpha", "b-beta", merged_branch_id="merged-ab")
+            _hv_run(sim_merge)
+
+        def on_hv_pr_review():
+            from tzero.tzero_agency import TZeroAgency
+            _hv_run(lambda: TZeroAgency.pr_review(project_dir=target_dir))
+
+        def on_hv_timeline():
+            from tzero.tzero_hypervisor import get_workspace_hypervisor
+            def dump():
+                hv = get_workspace_hypervisor(target_dir)
+                hv.ensure_workspace_indexed()
+                return {
+                    "timeline": hv.export_timeline(),
+                    "status": hv.status_report(),
+                }
+            _hv_run(dump)
+
         hv_btns = tk.Frame(tab_hv, bg=PALETTE["bg_start"])
         hv_btns.pack(fill=tk.X)
         tk.Button(hv_btns, text="⚖ Elastic Token Auction", bg=PALETTE["accent_cyan"], fg="#000000", relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=on_hv_auction, cursor="hand2").pack(side=tk.LEFT, padx=(0, 6), ipady=4, ipadx=8)
         tk.Button(hv_btns, text="🛡️ Hallucination Firewall", bg=PALETTE["card_border"], fg=PALETTE["accent_purple"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=on_hv_firewall, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=8)
         tk.Button(hv_btns, text="⏳ Time-Travel CoW Demo", bg=PALETTE["card_border"], fg=PALETTE["accent_green"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=on_hv_branch, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=8)
         tk.Button(hv_btns, text="🎮 VRAM & NVMe Scheduler", bg=PALETTE["card_border"], fg=PALETTE.get("accent_gold", "#fbbf24"), relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=on_hv_hardware, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=8)
+
+        hv_btns2 = tk.Frame(tab_hv, bg=PALETTE["bg_start"])
+        hv_btns2.pack(fill=tk.X, pady=(6, 0))
+        tk.Button(hv_btns2, text="🧩 CoW 3-Way Merge Demo", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=on_hv_cow_merge, cursor="hand2").pack(side=tk.LEFT, padx=(0, 6), ipady=4, ipadx=8)
+        tk.Button(hv_btns2, text="🔍 PR Diff Review (Agency)", bg=PALETTE["card_border"], fg=PALETTE["accent_purple"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=on_hv_pr_review, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=8)
+        tk.Button(hv_btns2, text="🕒 Timeline & Status", bg=PALETTE["card_border"], fg=PALETTE["accent_green"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=on_hv_timeline, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=8)
 
         if 0 <= initial_tab <= 3:
             studio_tabs.select(initial_tab)
@@ -10058,8 +10090,13 @@ def main():
         sys.exit(run_hypervisor_cli(sys.argv[2:]))
 
     parser = argparse.ArgumentParser(
-        description="Siber Akademi T-Zero Context Architect - Enterprise Codebase Context Builder & Token Reducer",
+        description="Siber Akademi T-Zero Context Architect - Enterprise Codebase Context Builder, Agency & Swarm Hypervisor",
         epilog="""
+SUBCOMMANDS (Fast-Path):
+    tzero agency [run|readme|fix|brag]     512 README blueprints, 28 skills, 20 AST subagents
+    tzero hypervisor [status|auction|firewall|branch|hardware]
+                                           Gravity, Hallucination Firewall, Time-Travel CoW & VRAM Scheduler
+
 ⭐ PROJEYE BİR YILDIZLA DESTEK OLUN:
     Merhaba! Ben Toprak Ahmet Aydoğmuş (genç bir açık kaynak geliştiricisiyim).
     T-Zero'yu sıfırdan yapay zeka araçlarındaki token israfını çözmek için geliştirdim.
@@ -10152,7 +10189,7 @@ def main():
                         default="o200k_base", help="BPE encoding for --symbol-context")
     parser.add_argument("--cache-aligned", action="store_true", help="Order context for KV-cache prefix stability (immutable static prefix before dynamic query suffix)")
     parser.add_argument("--commit-msg", action="store_true", help="Generate Conventional Commit message from local AST git diff ($0 local engine)")
-    parser.add_argument("--changelog", nargs="?", const="v12.3.9", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
+    parser.add_argument("--changelog", nargs="?", const="v12.4.0", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
     parser.add_argument("--ci", choices=["github", "gitlab", "pre-commit", "local", "all"], default=None, help="Install CI/CD workflow or run local verification suite")
     parser.add_argument("--local-ci", action="store_true", help="Run comprehensive Local CI & Pre-Push verification battery ($0 quota burn)")
     parser.add_argument("--quick-ci", action="store_true", help="Run fast Local CI smoke checks in seconds")
@@ -10221,7 +10258,7 @@ def main():
     parser.add_argument("--agency-templates", action="store_true", help="List all 20 T-Zero Agency subagent templates")
     parser.add_argument("--agency-export", action="store_true", help="Export Agency skills and subagent templates to .tzero/agency/")
     parser.add_argument("--agency-run", nargs="?", const="", default=None, metavar="GOAL", help="Run task-and-structure-aware T-Zero Agency multi-agent squad")
-    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.3.9 Master Edition (engine v4.1.0)")
+    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.4.0 Master Edition (engine v4.1.0)")
 
 
     def print_master_tutorial():
@@ -10330,7 +10367,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
     def print_quickstart_guide():
         print("""
 ================================================================================
-⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.3.9 MASTER (engine v4.1.0)
+⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.4.0 MASTER (engine v4.1.0)
 ================================================================================
 🎯 %95'e Varan Token Tasarrufu & Otonom Yapay Zeka Mimari Bağlam Motoru
 
@@ -11293,7 +11330,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
         if not os.path.exists(app_path):
             app_path = os.path.join(os.getcwd(), "huggingface-space", "app.py")
         print("\033[36m" + "=" * 80)
-        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.3.9)")
+        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.4.0)")
         print("=" * 80 + "\033[0m")
         print("🌐 Official Live Space : https://huggingface.co/spaces/toprakke4/tzero-token-reducer")
         print(f"📁 Local Application   : {app_path}")

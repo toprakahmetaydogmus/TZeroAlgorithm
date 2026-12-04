@@ -23,6 +23,7 @@ pub struct CoWBranch {
     pub base_revision: u64,
     pub status: BranchStatus,
     pub deltas: HashMap<String, String>,
+    pub checkpoints: Vec<HashMap<String, String>>,
     pub notes: Vec<String>,
 }
 
@@ -77,6 +78,7 @@ impl TimeTravelAstStore {
             base_revision: self.revision,
             status: BranchStatus::Open,
             deltas: HashMap::new(),
+            checkpoints: vec![HashMap::new()],
             notes: Vec::new(),
         };
         self.branches.insert(branch_id.to_string(), branch.clone());
@@ -98,6 +100,8 @@ impl TimeTravelAstStore {
             return Err(format!("Branch '{branch_id}' is not Open."));
         }
         br.deltas.insert(module_path.to_string(), proposed_source.to_string());
+        let snapshot = br.deltas.clone();
+        br.checkpoints.push(snapshot);
         if !note.trim().is_empty() {
             br.notes.push(format!("{module_path}: {}", note.trim()));
         }
@@ -197,6 +201,135 @@ impl TimeTravelAstStore {
         br.status = BranchStatus::RolledBack;
         Ok(dropped)
     }
+
+    pub fn rewind_steps(&mut self, branch_id: &str, steps_back: usize) -> Result<usize, String> {
+        let br = self
+            .branches
+            .get_mut(branch_id)
+            .ok_or_else(|| format!("Unknown branch '{branch_id}'."))?;
+        if br.status != BranchStatus::Open {
+            return Err(format!("Branch '{branch_id}' is not Open."));
+        }
+        let target_idx = br.checkpoints.len().saturating_sub(1 + steps_back);
+        if let Some(prev) = br.checkpoints.get(target_idx).cloned() {
+            br.deltas = prev;
+            br.checkpoints.truncate(target_idx + 1);
+        }
+        Ok(br.deltas.len())
+    }
+
+    pub fn three_way_merge_branches(
+        &mut self,
+        branch_a: &str,
+        branch_b: &str,
+        merged_branch_id: &str,
+    ) -> Result<CommitOutcome, String> {
+        let a = self
+            .branches
+            .get(branch_a)
+            .ok_or_else(|| format!("Unknown branch '{branch_a}'."))?
+            .clone();
+        let b = self
+            .branches
+            .get(branch_b)
+            .ok_or_else(|| format!("Unknown branch '{branch_b}'."))?
+            .clone();
+
+        let mut merged_deltas: HashMap<String, String> = HashMap::new();
+        let mut conflicts = Vec::new();
+        let mut all_paths: Vec<String> = a.deltas.keys().chain(b.deltas.keys()).cloned().collect();
+        all_paths.sort();
+        all_paths.dedup();
+
+        for path in all_paths {
+            match (a.deltas.get(&path), b.deltas.get(&path)) {
+                (Some(sa), None) => {
+                    merged_deltas.insert(path, sa.clone());
+                }
+                (None, Some(sb)) => {
+                    merged_deltas.insert(path, sb.clone());
+                }
+                (Some(sa), Some(sb)) => {
+                    if sa == sb {
+                        merged_deltas.insert(path, sa.clone());
+                    } else if let Some(base) = self.base_modules.get(&path) {
+                        if let Some(combined) = merge_disjoint_lines(base, sa, sb) {
+                            merged_deltas.insert(path, combined);
+                        } else {
+                            conflicts.push(path);
+                        }
+                    } else {
+                        conflicts.push(path);
+                    }
+                }
+                (None, None) => {}
+            }
+        }
+
+        if !conflicts.is_empty() {
+            return Ok(CommitOutcome {
+                committed: false,
+                branch_id: merged_branch_id.to_string(),
+                new_revision: self.revision,
+                conflict_modules: conflicts,
+                merged_modules: Vec::new(),
+                message: "Overlapping edits detected during 3-way AST merge.".to_string(),
+            });
+        }
+
+        let merged_list: Vec<String> = merged_deltas.keys().cloned().collect();
+        self.branches.insert(
+            merged_branch_id.to_string(),
+            CoWBranch {
+                branch_id: merged_branch_id.to_string(),
+                agent_id: format!("{}+{}", a.agent_id, b.agent_id),
+                base_revision: self.revision,
+                status: BranchStatus::Open,
+                checkpoints: vec![merged_deltas.clone()],
+                deltas: merged_deltas,
+                notes: vec![format!("3-way merge of {branch_a} + {branch_b}")],
+            },
+        );
+        Ok(CommitOutcome {
+            committed: true,
+            branch_id: merged_branch_id.to_string(),
+            new_revision: self.revision,
+            conflict_modules: Vec::new(),
+            merged_modules: merged_list,
+            message: format!("Merged non-overlapping deltas into CoW branch '{merged_branch_id}'."),
+        })
+    }
+}
+
+fn merge_disjoint_lines(base: &str, a: &str, b: &str) -> Option<String> {
+    let base_lines: Vec<&str> = base.lines().collect();
+    let a_lines: Vec<&str> = a.lines().collect();
+    let b_lines: Vec<&str> = b.lines().collect();
+    if a_lines.len() != base_lines.len() || b_lines.len() != base_lines.len() {
+        return None;
+    }
+    let mut out = Vec::with_capacity(base_lines.len());
+    for i in 0..base_lines.len() {
+        let orig = base_lines[i];
+        let la = a_lines[i];
+        let lb = b_lines[i];
+        if la == orig && lb == orig {
+            out.push(orig);
+        } else if la != orig && lb == orig {
+            out.push(la);
+        } else if lb != orig && la == orig {
+            out.push(lb);
+        } else if la == lb {
+            out.push(la);
+        } else {
+            return None;
+        }
+    }
+    let mut joined = out.join("\n");
+    if base.ends_with('\n') {
+        joined.push('\n');
+    }
+    Some(joined)
 }
 
 #[cfg(test)]
@@ -245,5 +378,29 @@ mod tests {
         let stale = store.commit_mutation("b2").unwrap();
         assert!(!stale.committed);
         assert_eq!(stale.conflict_modules, vec!["core.py".to_string()]);
+    }
+
+    #[test]
+    fn test_cow_rewind_and_three_way_disjoint_merge() {
+        let mut store = TimeTravelAstStore::new(HashMap::from([(
+            "app.py".to_string(),
+            "def f1(): return 1\ndef f2(): return 2\n".to_string(),
+        )]));
+        store.create_branch("a", "agent-a").unwrap();
+        store.create_branch("b", "agent-b").unwrap();
+
+        store.mutate_plan("a", "app.py", "def f1(): return 10\ndef f2(): return 2\n", "edit f1").unwrap();
+        store.mutate_plan("b", "app.py", "def f1(): return 1\ndef f2(): return 20\n", "edit f2").unwrap();
+
+        let merged = store.three_way_merge_branches("a", "b", "merged").unwrap();
+        assert!(merged.committed);
+        assert_eq!(
+            store.inspect_branch_view("merged", "app.py"),
+            Some("def f1(): return 10\ndef f2(): return 20\n")
+        );
+
+        store.mutate_plan("a", "extra.py", "x = 1", "step 2").unwrap();
+        let remaining = store.rewind_steps("a", 1).unwrap();
+        assert_eq!(remaining, 1);
     }
 }

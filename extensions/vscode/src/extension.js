@@ -225,11 +225,13 @@ function activate(context) {
             { label: '$(plug) Install AI Lifecycle Hooks (--hook-install all)', command: 'tzero.hookInstall' },
             { label: '$(repo-forked) Cross-Repo Federation Impact (--federation impact)', command: 'tzero.federationImpact' },
             { label: '$(eye) Autonomous PR Review (--review)', command: 'tzero.review' },
+            { label: '$(organization) T-Zero Agency PR Review & 640 Blueprints (agency pr-review)', command: 'tzero.agency' },
+            { label: '$(circuit-board) Swarm Hypervisor & VRAM Scheduler (hypervisor status)', command: 'tzero.hypervisor' },
             { label: '$(watch) Live AST Context Watcher (--watch)', command: 'tzero.watch' },
             { label: '$(tools) System Diagnostics (--doctor)', command: 'tzero.doctor' },
             { label: '$(globe) Launch Local Web Dashboard', command: 'tzero.openDashboard' }
         ];
-        const picked = await vscode.window.showQuickPick(items, { placeHolder: 'T-Zero Context Architect Command Center (v12.3.9)' });
+        const picked = await vscode.window.showQuickPick(items, { placeHolder: 'T-Zero Context Architect Command Center (v12.4.0)' });
         if (picked) {
             vscode.commands.executeCommand(picked.command);
         }
@@ -466,6 +468,16 @@ function activate(context) {
         await executeOutputCommand('Anti-REA Resistance Audit', ['--audit-rea', targetPath], wsRoot, 'json');
     });
 
+    const agencyCmd = vscode.commands.registerCommand('tzero.agency', async () => {
+        const wsRoot = getWorkspaceRoot() || '.';
+        await executeOutputCommand('Agency 640-Blueprint PR Review', ['agency', 'pr-review', '--dir', wsRoot], wsRoot, 'markdown');
+    });
+
+    const hypervisorCmd = vscode.commands.registerCommand('tzero.hypervisor', async () => {
+        const wsRoot = getWorkspaceRoot() || '.';
+        await executeOutputCommand('Swarm Hypervisor & VRAM Status', ['hypervisor', 'status', '--dir', wsRoot, '--json'], wsRoot, 'json');
+    });
+
     const copyContractCmd = vscode.commands.registerCommand('tzero.copySymbolContract', async (filePath, lineNum) => {
         const doc = vscode.workspace.textDocuments.find((d) => d.fileName === filePath)
             || (vscode.window.activeTextEditor && vscode.window.activeTextEditor.document);
@@ -564,6 +576,8 @@ function activate(context) {
         packCmd,
         armorCmd,
         auditReaCmd,
+        agencyCmd,
+        hypervisorCmd,
         copyContractCmd
     );
 
@@ -582,7 +596,7 @@ function activate(context) {
     context.globalState.update('tzero.launchCount_v12', nextLaunches);
     const starTimer = setTimeout(() => {
         maybePromptForStar(
-            '⚡ T-Zero v12.3.9 is active! Cut AI context tokens by up to 95% locally. Enjoying T-Zero? Support us with a ⭐ on GitHub.'
+            '⚡ T-Zero v12.4.0 is active! Cut AI context tokens by up to 95% locally. Enjoying T-Zero? Support us with a ⭐ on GitHub.'
         );
     }, 5000);
     context.subscriptions.push({ dispose: () => clearTimeout(starTimer) });

@@ -1,5 +1,5 @@
 # T-Zero (Token Zero) Context Architect, MCP Suite & T-Zero Agency
-v12.3.9 | License: AGPL-3.0-only | Author: Toprak Ahmet Aydoğmuş (Siber Akademi)
+v12.4.0 | License: AGPL-3.0-only | Author: Toprak Ahmet Aydoğmuş (Siber Akademi)
 > Repository: https://github.com/toprakahmetaydogmus/TZeroAlgorithm
 > Live Playground & Benchmark: https://tzero-indol.vercel.app | PyPI: https://pypi.org/project/tzero-mcp/ | npm: https://www.npmjs.com/package/tzero-mcp
 
@@ -8,7 +8,7 @@ T-Zero is a 100% free, local-first, deterministic AST codebase context compresso
 
 Core capabilities:
 - **85%–95% Token Reduction:** Deterministic AST signature extraction preserves types, classes, docstrings, imports, and interface contracts while pruning implementation bodies.
-- **T-Zero Agency Studio (New in v12.3.8 / v12.3.9):** 512 README Blueprints (32 domains x 16 styles), 28 executable SKILL.md modules, 20 deep 3-wave AST subagent templates, 6 1-click EN/TR presets, 0–100 Readiness scoring, AST-verified `AgencyAutoHealer` (`tzero agency fix`), and personalized Verified Badges & Share Kits (`tzero agency brag`).
+- **T-Zero Agency Studio (Upgraded in v12.4.0):** 640 README Blueprints (40 domains x 16 styles), 32 executable SKILL.md modules, 24 deep 3-wave AST subagent templates, 8 1-click EN/TR presets, 0–100 Readiness scoring, AST-verified `AgencyAutoHealer` (`tzero agency fix`), `tzero agency pr-review`, personalized Verified Badges & Share Kits (`tzero agency brag`), and Swarm Hypervisor Pro (Bloom + Gravity prediction, Arity Firewall, Step-Rewind & 3-Way CoW Merge, VRAM/NVMe Health Scheduler).
 - **100% Zero-Leak Security Certified:** Local Shannon entropy scanner (H >= 4.75), 180-Tier Anti-REA Shield, OS Keyring vault integration, zero telemetry.
 - **0.0% Hallucination Rate:** Pre-flight reality lock validates imports and function call signatures directly against the live workspace AST.
 
@@ -23,7 +23,7 @@ pip install tzero-mcp
 npx -y tzero-mcp
 
 # Option C: Native Windows Setup Installer (no Python needed)
-# Download TZero-v12.3.9-Setup.exe from GitHub Releases
+# Download TZero-v12.4.0-Setup.exe from GitHub Releases
 
 # Option D: 1-Click Auto-Configure installed IDEs
 tzero install-ide
@@ -42,7 +42,7 @@ tzero install-ide
 ```
 
 ### 3. Essential CLI Commands
-- `tzero agency` : Auto-profile repo, synthesize tailored README from 512 blueprints, run multi-agent readiness audit.
+- `tzero agency` : Auto-profile repo, synthesize tailored README from 640 blueprints, run multi-agent readiness audit (`tzero agency pr-review` for PR diffs).
 - `tzero agency readme auto --apply-readme --with-badge` : Write tailored README.md with Verified by T-Zero badges.
 - `tzero agency fix --apply` : Apply AST-verified remediations (bare `except:` narrowing & smoke test scaffolding).
 - `tzero agency brag` : Generate personalized Verified badge & X/Reddit/HN share pack for any repository.
@@ -71,7 +71,7 @@ tzero install-ide
 18. `transpile_model_bridge`
 19. `diagnose_and_heal_system`
 20. `generate_architectural_passport`
-21. `execute_codebase_workflow` (also routes `agency`, `agency_readme`, `agency_fix`, `agency_brag`, `agency_export`, `agency_catalog`)
+21. `execute_codebase_workflow` (also routes `agency`, `agency_readme`, `agency_fix`, `agency_brag`, `agency_pr_review`, `agency_export`, `agency_catalog`, `hypervisor*`, `cow_merge`, `hypervisor_timeline`, `gravity_predict`)
 22. `search_tools`
 
 ## Verification & Local-First Privacy

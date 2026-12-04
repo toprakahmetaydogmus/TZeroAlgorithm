@@ -487,20 +487,33 @@ function initParticleSystem() {
 // SCROLL ANIMATIONS
 // ==========================================
 function initScrollAnimations() {
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-        }
-      });
-    },
-    { threshold: 0.1, rootMargin: "0px 0px -40px 0px" }
-  );
+  const els = document.querySelectorAll(".animate-on-scroll");
+  const revealAllVisible = () => {
+    els.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 1.35) {
+        el.classList.add("visible");
+      }
+    });
+  };
 
-  document.querySelectorAll(".animate-on-scroll").forEach((el) => {
-    observer.observe(el);
-  });
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+          }
+        });
+      },
+      { threshold: 0.01, rootMargin: "150px 0px 150px 0px" }
+    );
+    els.forEach((el) => observer.observe(el));
+  }
+
+  revealAllVisible();
+  window.addEventListener("scroll", revealAllVisible, { passive: true });
+  setTimeout(() => els.forEach((el) => el.classList.add("visible")), 450);
 }
 
 // ==========================================
@@ -4690,7 +4703,7 @@ function initGitHubStars() {
 
 function initViralShare() {
   const repoUrl = "https://github.com/toprakahmetaydogmus/TZeroAlgorithm";
-  const shareText = "T-Zero v12.3.9 Agency: 512 README blueprints, 28 skills, 20 AST subagents & up to 95% token savings — 100% local MCP server! Check it out: " + repoUrl;
+  const shareText = "T-Zero v12.4.0 Agency: 640 README blueprints, 32 skills, 24 deep AST subagents & up to 95% token savings — 100% local MCP server! Check it out: " + repoUrl;
 
   const btnX = document.getElementById("share-x");
   const btnReddit = document.getElementById("share-reddit");
@@ -4707,7 +4720,7 @@ function initViralShare() {
 
   if (btnReddit) {
     btnReddit.addEventListener("click", () => {
-      const title = "T-Zero v12.3.9: Open-source local AST context pruning for Cursor & Claude (-88% to -95% tokens with local AST analysis)";
+      const title = "T-Zero v12.4.0: Open-source local AST context pruning for Cursor & Claude (-88% to -95% tokens with local AST analysis)";
       const url = "https://reddit.com/submit?url=" + encodeURIComponent(repoUrl) + "&title=" + encodeURIComponent(title);
       window.open(url, "_blank", "width=800,height=600");
     });
@@ -4722,7 +4735,7 @@ function initViralShare() {
 
   if (btnHN) {
     btnHN.addEventListener("click", () => {
-      const t = "Show HN: T-Zero v12.3.9 – Local AST context pruning for LLMs with 88-95% token reduction";
+      const t = "Show HN: T-Zero v12.4.0 – Local AST context pruning for LLMs with 88-95% token reduction";
       const url = "https://news.ycombinator.com/submitlink?u=" + encodeURIComponent(repoUrl) + "&t=" + encodeURIComponent(t);
       window.open(url, "_blank", "width=700,height=500");
     });
@@ -4755,7 +4768,7 @@ function initLatestRelease() {
 
   function renderRelease(data) {
     if (!data) return;
-    const tagName = data.tag_name || "v12.3.9";
+    const tagName = data.tag_name || "v12.4.0";
     if (releaseTagEl) releaseTagEl.textContent = tagName;
     
     if (releaseDateEl && data.published_at) {
@@ -4764,26 +4777,35 @@ function initLatestRelease() {
         const formatted = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
         releaseDateEl.textContent = formatted;
       } catch (_) {
-        releaseDateEl.textContent = "Nov 21, 2026";
+        releaseDateEl.textContent = "Dec 04, 2026";
       }
     } else if (releaseDateEl) {
-      releaseDateEl.textContent = "Nov 21, 2026";
+      releaseDateEl.textContent = "Dec 04, 2026";
     }
 
     const assets = (data.assets && Array.isArray(data.assets) && data.assets.length > 0) ? data.assets : [];
-    const assetCount = assets.length > 0 ? assets.length : 6;
+    const assetCount = assets.length > 0 ? assets.length : 26;
     if (releaseAssetsEl) releaseAssetsEl.textContent = `${assetCount} Packages`;
 
     if (releaseLinkEl && data.html_url) {
       releaseLinkEl.href = data.html_url;
     }
 
-    // Dynamically update download links if asset browser_download_url matches
+    // Dynamically update download links & live file sizes when asset metadata is present
     assets.forEach(asset => {
       if (asset && asset.name && asset.browser_download_url) {
         const btn = document.querySelector(`.downloads-grid a[data-name="${asset.name}"]`);
         if (btn) {
           btn.href = asset.browser_download_url;
+          const card = btn.closest(".download-card");
+          if (card && typeof asset.size === "number" && asset.size > 0) {
+            const sizeEl = card.querySelector(".dl-meta span strong");
+            if (sizeEl) {
+              sizeEl.textContent = asset.size >= 1048576
+                ? `${(asset.size / 1048576).toFixed(2)} MB`
+                : `${Math.max(1, Math.round(asset.size / 1024))} KB`;
+            }
+          }
         }
       }
     });
@@ -4794,7 +4816,7 @@ function initLatestRelease() {
         const cleanBody = data.body.trim();
         releaseBodyEl.textContent = cleanBody.length > 250 ? cleanBody.slice(0, 250) + "..." : cleanBody;
       } else if (!releaseBodyEl.textContent.trim()) {
-        releaseBodyEl.textContent = "Production Sovereign Release: AST pruning, Zero-Leak OS security, multi-agent context optimization, and verified standalone executables.";
+        releaseBodyEl.textContent = "T-Zero Release: Rust Swarm Hypervisor Pro, 640-Blueprint Agency Studio, Arity Firewall, 3-Way CoW Merge & Windows Setup EXE.";
       }
     }
   }
@@ -4817,10 +4839,10 @@ function initLatestRelease() {
   } else {
     // Default fallback baseline
     renderRelease({
-      tag_name: "v12.3.9",
-      published_at: "2026-11-21T00:00:00Z",
-      assets: new Array(6),
-      body: "Production Sovereign Release: AST pruning, Zero-Leak OS security, multi-agent context optimization, and verified standalone executables.",
+      tag_name: "v12.4.0",
+      published_at: "2026-12-04T00:00:00Z",
+      assets: new Array(26),
+      body: "T-Zero Release: Rust Swarm Hypervisor Pro (Bloom+Gravity, Arity Firewall, 3-Way CoW AST, VRAM Scheduler), 640-Blueprint Agency & Windows Setup EXE.",
       html_url: "https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/latest"
     });
   }
@@ -4872,7 +4894,7 @@ function openSupportModal(downloadName = null) {
     if (titleEl) titleEl.textContent = "Thank You for Downloading T-Zero!";
     if (descEl) descEl.innerHTML = `Your download of <strong>${safeName}</strong> has started. T-Zero is 100% free, offline, and zero-leak. Help us keep it alive and free for everyone!`;
   } else {
-    if (itemEl) itemEl.textContent = "T-Zero v12.3.9";
+    if (itemEl) itemEl.textContent = "T-Zero v12.4.0";
     if (titleEl) titleEl.textContent = "Support Open Source & Keep T-Zero Free";
     if (descEl) descEl.innerHTML = "T-Zero is completely free, local-first, and zero-leak. You can support continuous development and cloud benchmark infrastructure with crypto donations or a GitHub star!";
   }
@@ -4973,7 +4995,7 @@ function initHeroInstallSwitcher() {
     pip: "pip install tzero-mcp && tzero agency",
     npx: "npx -y tzero-mcp",
     agency: "tzero agency readme auto --apply-readme --with-badge",
-    setup: "TZero-v12.3.9-Setup.exe  # Native Windows Setup Installer"
+    setup: "TZero-v12.4.0-Setup.exe  # Native Windows Setup Installer"
   };
 
   tabs.forEach((tab) => {
@@ -5031,7 +5053,7 @@ function initAgencyStudio() {
     },
     "readme-pro": {
       score: "95 / 100",
-      grade: "Grade A • 512-Blueprint README & Launch Kit",
+      grade: "Grade A • 640-Blueprint README & Launch Kit",
       w1: ["Repo Cartographer", "Launch Copywriter"],
       w2: ["Docs Localization", "API Contract Agent", "Frontend UX Agent"],
       w3: ["Agency Lead Orchestrator"]
@@ -5056,6 +5078,20 @@ function initAgencyStudio() {
       w1: ["Repo Cartographer"],
       w2: ["DevOps & Release Commander", "Security Zero-Leak Sentinel", "QA & Test Architect", "Docs Sync & Localizer"],
       w3: ["Reality-Lock Auditor", "Agency Lead Orchestrator"]
+    },
+    "hypervisor-shield": {
+      score: "97 / 100",
+      grade: "Grade A+ • Swarm Hypervisor Pro + Zero Hallucination",
+      w1: ["Repo Cartographer", "Elastic Gravity Strategist"],
+      w2: ["Hallucination Firewall Arbiter", "Time-Travel CoW Brancher", "VRAM & NVMe Scheduler", "Security Zero-Leak Sentinel"],
+      w3: ["Reality-Lock Auditor", "Agency Lead Orchestrator"]
+    },
+    "zero-waste-8k": {
+      score: "93 / 100",
+      grade: "Grade A • 8K/32K Local Model Extreme Compression",
+      w1: ["Repo Cartographer", "Elastic Gravity Strategist"],
+      w2: ["Performance & Token FinOps", "VRAM & NVMe Scheduler", "Refactor & Clean-Code"],
+      w3: ["Agency Lead Orchestrator"]
     }
   };
 
@@ -5077,7 +5113,7 @@ function initAgencyStudio() {
       ? `Production-ready **${dom}** repository orchestrated with T-Zero Agency (${sty} voice) & Türkçe/English dual documentation.`
       : `Deterministic, high-velocity **${dom}** engineered for AI coding workflows and zero-leak reliability.`;
 
-    return `# ${repo}\n\n${badgeLines}> Synthesized with **T-Zero Agency** blueprint \`${bpId}\`\n\n${intro}\n\n## Quick Start\n\`\`\`bash\npip install -e .\ntzero agency "${bpId}" --apply-readme --with-badge\n\`\`\`\n\n## Architecture & Verification\n- **Domain Blueprint:** \`${dom}\` (1 of 32 detected stacks)\n- **Presentation Style:** \`${sty}\` (1 of 16 narrative voices)\n- **Readiness Gate:** \`94/100 (Grade A)\` verified offline via \`tzero agency fix\` & AST call-chain checks\n\n---\n*Verified locally with T-Zero Context Architect v12.3.9 • Zero cloud leaks.*`;
+    return `# ${repo}\n\n${badgeLines}> Synthesized with **T-Zero Agency** blueprint \`${bpId}\`\n\n${intro}\n\n## Quick Start\n\`\`\`bash\npip install -e .\ntzero agency "${bpId}" --apply-readme --with-badge\n\`\`\`\n\n## Architecture & Verification\n- **Domain Blueprint:** \`${dom}\` (1 of 40 detected stacks)\n- **Presentation Style:** \`${sty}\` (1 of 16 narrative voices)\n- **Readiness Gate:** \`94/100 (Grade A)\` verified offline via \`tzero agency fix\` & AST call-chain checks\n\n---\n*Verified locally with T-Zero Context Architect v12.3.9 • Zero cloud leaks.*`;
   }
 
   function renderStudio() {
@@ -5172,7 +5208,7 @@ function initAgencyStudio() {
 
   function currentBragText() {
     const slug = (slugInput && slugInput.value.trim()) || "toprakahmetaydogmus/TZeroAlgorithm";
-    return `Just verified ${slug} locally with T-Zero Agency (512 README blueprints · 28 skills · 20 AST subagents) — 100% offline, Zero-Leak verified & up to 95% token reduction! Check it out: https://tzero-indol.vercel.app`;
+    return `Just verified ${slug} locally with T-Zero Agency (640 README blueprints · 32 skills · 24 AST subagents) — 100% offline, Zero-Leak verified & up to 95% token reduction! Check it out: https://tzero-indol.vercel.app`;
   }
 
   const agX = document.getElementById("ag-share-x");
@@ -5190,7 +5226,7 @@ function initAgencyStudio() {
   }
   if (agHN) {
     agHN.addEventListener("click", () => {
-      window.open("https://news.ycombinator.com/submitlink?u=" + encodeURIComponent("https://tzero-indol.vercel.app") + "&t=" + encodeURIComponent("T-Zero Agency: 512 README Blueprints, 28 Skills & 20 Local AST Subagents (-95% Tokens)"), "_blank", "noopener,noreferrer");
+      window.open("https://news.ycombinator.com/submitlink?u=" + encodeURIComponent("https://tzero-indol.vercel.app") + "&t=" + encodeURIComponent("T-Zero Agency: 640 README Blueprints, 32 Skills & 24 Local AST Subagents (-95% Tokens)"), "_blank", "noopener,noreferrer");
     });
   }
   if (copyBragBtn) {
@@ -5202,48 +5238,72 @@ function initAgencyStudio() {
 
 function initHypervisorLab() {
   const modelSel = document.getElementById("hv-model-sel");
+  const cowModeSel = document.getElementById("hv-cow-mode");
   const vramRange = document.getElementById("hv-vram-range");
   const vramLbl = document.getElementById("hv-vram-label");
   const fwInput = document.getElementById("hv-fw-input");
+  const arityChk = document.getElementById("hv-arity-toggle");
   const outEl = document.getElementById("hv-sim-output");
   if (!modelSel || !vramRange || !fwInput || !outEl) return;
 
   function renderHv() {
     const model = modelSel.value;
+    const cowMode = cowModeSel ? cowModeSel.value : "three-way";
+    const arityEnabled = !arityChk || arityChk.checked;
     const vram = parseInt(vramRange.value, 10);
     if (vramLbl) vramLbl.textContent = vram + "%";
 
     const isHot = vram >= 85;
     const isMed = vram >= 70 && !isHot;
+    const nvmeQ = isHot ? 20 : 2;
+    const healthScore = Math.max(5, 100 - Math.min(95, Math.round(vram * 0.55) + Math.min(25, nvmeQ) * 2));
+    const workers = isHot ? 1 : (isMed ? 2 : 4);
     const modelTier = model === "claude-200k" ? "full_body (200K)" : (model === "qwen-32k" ? "smart_skeleton (32K)" : "signature_only (8K)");
     const effectiveTier = isHot ? "signature_only (VRAM Pressure Downshift)" : (isMed ? "smart_skeleton" : modelTier);
+    const diffSaved = effectiveTier.startsWith("signature_only") ? "91.4% saved (1,420 -> 122 tokens)" : (effectiveTier.startsWith("smart_skeleton") ? "78.2% saved (1,420 -> 310 tokens)" : "0.0% pruned (full body fits 200K)");
     const route = isHot ? "CLOUD OFFLOAD (heavy_ast) / LOCAL (light_verify)" : "LOCAL GPU";
     const text = fwInput.value || "";
     const hasGhost = /validate_user_token|ghost|fake/i.test(text);
-    const fwReport = hasGhost
-      ? "QUARANTINED / BLOCKED -> Symbol 'validate_user_token' not found in AST index; closest real match: 'verify_jwt_session()' (0.76)."
-      : "VERIFIED -> Symbols exist in AST index; cleared for sibling agent propagation.";
+    const hasArityBad = arityEnabled && /verify_jwt_session\([^)]*,[^)]*,[^)]+\)/i.test(text);
+    let fwReport = "VERIFIED -> Bloom O(1) + AST index + arity bounds cleared for sibling broadcast.";
+    if (hasGhost && hasArityBad) {
+      fwReport = "BLOCKED (2 violations) -> [1] 'validate_user_token' phantom (closest: verify_jwt_session); [2] verify_jwt_session(argc=3) violates AST arity 1..2.";
+    } else if (hasGhost) {
+      fwReport = "QUARANTINED / BLOCKED -> Symbol 'validate_user_token' not in AST index; closest real match: 'verify_jwt_session()' (0.76).";
+    } else if (hasArityBad) {
+      fwReport = "QUARANTINED / ARITY MISMATCH -> 'verify_jwt_session' expects 1..2 arg(s), insight passed 3 arg(s).";
+    }
+    const cowSummary = cowMode === "three-way"
+      ? [
+          "    b-left  (agent-a): patched line 2 (a()) | b-right (agent-b): patched line 5 (b())",
+          "    3-Way Disjoint Merge -> COMMITTED cleanly to 'merged-ab' (0 conflicts)"
+        ].join("\n")
+      : [
+          "    branch-a (agent-a): verified fix -> COMMITTED (revision +1)",
+          "    branch-b (agent-b): overlapping conflict -> ZERO-I/O ROLLBACK (0 bytes disk write)"
+        ].join("\n");
 
     outEl.textContent = [
-      `[1] ELASTIC COMPRESSION & SEMANTIC GRAVITY`,
-      `    Model: ${model} | Natural Tier: ${modelTier} -> Effective Tier: ${effectiveTier}`,
-      `    Gravity Hot-Spot (5 agents / 10m): verify_jwt_session + [decode_claims, load_jwks] coalesced into RAM Super-Package`,
+      `[1] ELASTIC COMPRESSION, BLOOM FILTER & SEMANTIC GRAVITY`,
+      `    Model: ${model} | Natural: ${modelTier} -> Effective: ${effectiveTier}`,
+      `    BPE Context Diff: ${diffSaved} | Co-Query Prediction: [decode_claims, load_jwks]`,
+      `    Gravity Hot-Spot (5 agents / 10m): verify_jwt_session + neighbors -> RAM Super-Package`,
       ``,
-      `[2] HALLUCINATION FIREWALL (inject_cross_model_insight)`,
+      `[2] HALLUCINATION + ARITY FIREWALL (inject_cross_model_insight)`,
       `    Probe: "${text}"`,
       `    Verdict: ${fwReport}`,
       ``,
-      `[3] TIME-TRAVEL CoW AST SNAPSHOTS`,
-      `    branch-a (agent-a): verified fix -> COMMITTED (revision +1)`,
-      `    branch-b (agent-b): stale/failing -> ZERO-I/O ROLLBACK (0 bytes disk write)`,
+      `[3] TIME-TRAVEL CoW AST SNAPSHOTS & 3-WAY MERGE`,
+      cowSummary,
       ``,
-      `[4] HARDWARE SCHEDULER (VRAM=${vram}% | NVMe Queue=${isHot ? 20 : 2})`,
+      `[4] HARDWARE SCHEDULER (VRAM=${vram}% | NVMe Queue=${nvmeQ} | Health=${healthScore}/100 | Workers=${workers})`,
       `    Dispatch Route: ${route}`,
       `    CLI: tzero hypervisor hardware --vram-pct ${vram} --json`,
     ].join("\n");
   }
 
-  [modelSel, vramRange, fwInput].forEach((el) => {
+  [modelSel, cowModeSel, vramRange, fwInput, arityChk].forEach((el) => {
+    if (!el) return;
     el.addEventListener("input", renderHv);
     el.addEventListener("change", renderHv);
   });

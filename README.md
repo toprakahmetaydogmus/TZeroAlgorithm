@@ -57,12 +57,12 @@ tzero init
 
 # 3. VS Code / Cursor / Windsurf Extension:
 code --install-extension siber-akademi.tzero-vscode
-# (or local VSIX: code --install-extension dist/tzero-vscode-12.3.9.vsix)
+# (or local VSIX: code --install-extension dist/tzero-vscode-12.4.0.vsix)
 
 # 4. Native Windows Setup EXE (Advanced Installer) / Portable ZIP / Shell:
-# Setup Installer: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.9/TZero-v12.3.9-Setup.exe
+# Setup Installer: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.0/TZero-v12.4.0-Setup.exe
 # Standalone EXEs: TZeroAlgorithm.exe, TZeroCLI.exe, TZeroMCP.exe, TZeroCI.exe, AddMCP.exe
-# Windows x64 ZIP: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.9/TZero-v12.3.9-Windows-x64.zip
+# Windows x64 ZIP: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.0/TZero-v12.4.0-Windows-x64.zip
 # Windows PowerShell: irm https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.sh | bash
 ```
@@ -105,7 +105,7 @@ T-Zero reduces code passed as context by keeping the target file intact and summ
 ---
 
 <a id="tzero-agency"></a>
-### T-Zero Agency (v12.3.9): 512 README Blueprints, 28 Skills, 20 Deep Subagents, Auto-Fix & Verified Badges
+### T-Zero Agency & Swarm Hypervisor Pro (v12.4.0): 640 README Blueprints, 32 Skills, 24 Deep Subagents, Auto-Fix & Verified Badges
 
 Run **T-Zero Agency** in one command, try the **[Interactive Web Playground](https://tzero-indol.vercel.app/#agency-studio)**, or launch from Desktop GUI (`tzero-gui` &rarr; `🤖 AGENCY`) with zero API keys required:
 
@@ -113,10 +113,13 @@ Run **T-Zero Agency** in one command, try the **[Interactive Web Playground](htt
 # Auto-profile your repository, calculate Workspace Readiness (0-100), and suggest the best squad
 tzero agency
 
-# Run 1-click Mission Presets (full-audit | readme-pro | security-fortress | backend-api-qa | refactor-perf | release-ready)
+# Run offline PR Diff + Zero-Leak + Agency Readiness Review
+tzero agency pr-review
+
+# Run 1-click Mission Presets (full-audit | readme-pro | security-fortress | backend-api-qa | refactor-perf | release-ready | hypervisor-shield | zero-waste-8k)
 tzero agency run --preset full-audit
 
-# Synthesize a tailored README.md from 512 domain x style blueprints (with Verified by T-Zero badges)
+# Synthesize a tailored README.md from 640 domain x style blueprints (40 domains x 16 styles, with Verified by T-Zero badges)
 tzero agency readme --apply-readme --with-badge
 tzero agency readme --list --domain mcp-server
 
@@ -130,16 +133,17 @@ tzero agency brag
 # Execute a task-and-structure-aware multi-agent squad (English or Turkish goals)
 tzero agency run "Audit security, map API endpoints, and verify tests"
 
-# Browse, execute, or export all 28 Agency Skills & 20 Subagent Templates to .tzero/agency/
+# Browse, execute, or export all 32 Agency Skills & 24 Subagent Templates to .tzero/agency/
 tzero agency skills
 tzero agency templates
 tzero agency export
 
-# Run the Swarm Hypervisor (Semantic Gravity, Hallucination Firewall, Time-Travel CoW AST, VRAM Scheduler)
+# Run the Swarm Hypervisor Pro (Bloom + Gravity Prediction, Arity Firewall, 3-Way CoW AST, VRAM/NVMe Scheduler)
 tzero hypervisor status --json
 tzero hypervisor auction --model qwen-8k --vram-pct 91
 tzero hypervisor firewall "Handler calls validate_user_token()"
 tzero hypervisor hardware --vram-pct 92 --task-weight heavy_ast
+tzero hypervisor timeline --json
 ```
 
 ---
@@ -164,7 +168,7 @@ tzero init --zed           # Zed Editor
 
 # Install official VS Code / Cursor Extension:
 code --install-extension siber-akademi.tzero-vscode
-# (or local VSIX: code --install-extension dist/tzero-vscode-12.3.9.vsix)
+# (or local VSIX: code --install-extension dist/tzero-vscode-12.4.0.vsix)
 ```
 
 ### Manual Configuration Snippets (Any MCP Client)

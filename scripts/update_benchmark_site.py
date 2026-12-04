@@ -119,7 +119,7 @@ def build_downloads_grid(version: str, existing_html: str) -> str:
       <a href="https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/latest" target="_blank" rel="noopener noreferrer" class="rel-banner-link" id="live-release-link">
         View Release on GitHub →
       </a>
-      <div class="rel-banner-body" id="live-release-body">T-Zero v{version} Agency Release: 512 README blueprints, 28 skills, 20 AST subagents, interactive website playground &amp; native Windows Setup EXE.</div>
+      <div class="rel-banner-body" id="live-release-body">T-Zero v{version} Agency &amp; Hypervisor Pro Release: 640 README blueprints (40 domains &times; 16 styles), 32 skills, 24 deep subagents, 8 presets, Swarm Hypervisor Pro &amp; native Windows Setup EXE.</div>
     </div>
 
     <div class="downloads-grid animate-on-scroll">

@@ -7,7 +7,7 @@
 #![allow(warnings)]
 
 // -*- coding: utf-8 -*-
-//! T-Zero Turbo Rust Hybrid Core Engine (v12.3.9)
+//! T-Zero Turbo Rust Hybrid Core Engine (v12.4.0)
 //! Ultra-High Performance Multi-Language AST Pruning, Shannon Entropy Zero-Leak Guard & BPE Tokenizer.
 //! Developer: Toprak Ahmet Aydoğmuş (Siber Akademi)
 //! License: AGPL-3.0-only
@@ -61,7 +61,7 @@ pub use hardware_scheduler::{
 pub use semantic_gravity::{
     extract_signature_only, run_token_budget_auction, AuctionAllocation, AuctionNodeInput,
     ElasticCompressionTier, ModelWindowProfile, SemanticGravityTracker, SuperPackage,
-    TokenAuctionReport,
+    SymbolBloomFilter, TokenAuctionReport,
 };
 pub use time_travel_ast::{
     BranchDiffItem, BranchStatus, CommitOutcome, CoWBranch, TimeTravelAstStore,

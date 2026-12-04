@@ -185,6 +185,63 @@ impl SemanticGravityTracker {
     }
 }
 
+/// Deterministic two-hash Bloom filter for sub-microsecond AST symbol negative checks.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SymbolBloomFilter {
+    pub num_bits: usize,
+    pub item_count: usize,
+    bits: Vec<u64>,
+}
+
+impl SymbolBloomFilter {
+    pub fn from_symbols(symbols: &[String]) -> Self {
+        let cap = (symbols.len().max(16) * 12).max(256);
+        let words = cap.div_ceil(64);
+        let num_bits = words * 64;
+        let mut bf = Self {
+            num_bits,
+            item_count: 0,
+            bits: vec![0u64; words],
+        };
+        for s in symbols {
+            bf.insert(s);
+        }
+        bf
+    }
+
+    #[inline]
+    fn hash_pair(bytes: &[u8]) -> (usize, usize) {
+        let h1 = crate::fnv1a_hash64_bytes(bytes);
+        let mut h2 = h1.wrapping_mul(0x9e3779b97f4a7c15);
+        h2 ^= h2 >> 30;
+        h2 = h2.wrapping_mul(0xbf58476d1ce4e5b9);
+        (h1 as usize, h2 as usize)
+    }
+
+    pub fn insert(&mut self, sym: &str) {
+        let (h1, h2) = Self::hash_pair(sym.as_bytes());
+        for k in 0..3usize {
+            let idx = (h1.wrapping_add(k.wrapping_mul(h2))) % self.num_bits;
+            self.bits[idx / 64] |= 1u64 << (idx % 64);
+        }
+        self.item_count += 1;
+    }
+
+    pub fn might_contain(&self, sym: &str) -> bool {
+        if self.num_bits == 0 {
+            return false;
+        }
+        let (h1, h2) = Self::hash_pair(sym.as_bytes());
+        for k in 0..3usize {
+            let idx = (h1.wrapping_add(k.wrapping_mul(h2))) % self.num_bits;
+            if (self.bits[idx / 64] & (1u64 << (idx % 64))) == 0 {
+                return false;
+            }
+        }
+        true
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AuctionNodeInput {
     pub node_id: String,
@@ -375,5 +432,19 @@ mod tests {
         assert_eq!(pkg5.distinct_agents, 5);
         assert_eq!(pkg5.included_nodes.len(), 3);
         assert_eq!(pkg5.merged_bytes, 2600);
+    }
+
+    #[test]
+    fn test_bloom_filter_never_has_false_negatives() {
+        let syms = vec![
+            "verify_jwt_session".to_string(),
+            "compute_pipeline".to_string(),
+            "ZeroLeakScanner".to_string(),
+        ];
+        let bf = SymbolBloomFilter::from_symbols(&syms);
+        for s in &syms {
+            assert!(bf.might_contain(s));
+        }
+        assert!(!bf.might_contain("completely_nonexistent_phantom_xyz_999"));
     }
 }

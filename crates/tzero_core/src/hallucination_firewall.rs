@@ -7,7 +7,7 @@
 //! hallucinations (`accepted = false, quarantined = true`), and returns exact closest
 //! real symbol matches via Damerau-Levenshtein similarity.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
@@ -42,10 +42,20 @@ pub struct FirewallVerdict {
     pub pool_size: usize,
 }
 
+const BUILTIN_EXCLUSIONS: &[&str] = &[
+    "print", "len", "range", "str", "int", "float", "bool", "list", "dict", "set",
+    "tuple", "enumerate", "zip", "map", "filter", "min", "max", "sum", "sorted",
+    "open", "isinstance", "issubclass", "hasattr", "getattr", "setattr", "delattr",
+    "any", "all", "round", "abs", "repr", "iter", "next", "super", "format",
+    "ValueError", "TypeError", "KeyError", "RuntimeError", "FileNotFoundError",
+    "if", "while", "for", "with", "match", "switch", "catch", "return", "yield",
+];
+
 #[derive(Debug, Clone, Default)]
 pub struct InsightFirewallEngine {
     symbol_index: HashSet<String>,
     symbol_list: Vec<String>,
+    arity_bounds: HashMap<String, (usize, usize)>,
     verified_pool: Vec<VerifiedInsight>,
     quarantined_count: usize,
 }
@@ -63,8 +73,20 @@ impl InsightFirewallEngine {
         Self {
             symbol_index: set,
             symbol_list: list,
+            arity_bounds: HashMap::new(),
             verified_pool: Vec::new(),
             quarantined_count: 0,
+        }
+    }
+
+    pub fn register_arity(&mut self, symbol: &str, min_args: usize, max_args: usize) {
+        let clean = symbol.trim().trim_end_matches("()").to_string();
+        if !clean.is_empty() {
+            self.symbol_index.insert(clean.clone());
+            if !self.symbol_list.contains(&clean) {
+                self.symbol_list.push(clean.clone());
+            }
+            self.arity_bounds.insert(clean, (min_args, max_args.max(min_args)));
         }
     }
 
@@ -87,7 +109,7 @@ impl InsightFirewallEngine {
         for cap in call_re.captures_iter(insight_text) {
             if let Some(m) = cap.get(1) {
                 let sym = m.as_str().to_string();
-                if !to_check.contains(&sym) {
+                if !BUILTIN_EXCLUSIONS.contains(&sym.as_str()) && !to_check.contains(&sym) {
                     to_check.push(sym);
                 }
             }
@@ -96,6 +118,9 @@ impl InsightFirewallEngine {
         let cand_refs: Vec<&str> = self.symbol_list.iter().map(|s| s.as_str()).collect();
         let mut mismatches = Vec::new();
         for sym in &to_check {
+            if BUILTIN_EXCLUSIONS.contains(&sym.as_str()) {
+                continue;
+            }
             if !self.symbol_index.contains(sym) {
                 let candidates = fuzzy_symbol_search(sym, &cand_refs, Some(0.35), Some(3));
                 let (closest, sim) = candidates
@@ -116,6 +141,32 @@ impl InsightFirewallEngine {
                     similarity: sim,
                     correction_message: msg,
                 });
+            }
+        }
+
+        // Check explicit call-site arity if registered in AST signature table (e.g. `func(a, b, c)`).
+        let call_args_re = Regex::new(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(([^()]*)\)").unwrap();
+        for cap in call_args_re.captures_iter(insight_text) {
+            if let (Some(sym_m), Some(args_m)) = (cap.get(1), cap.get(2)) {
+                let sym = sym_m.as_str();
+                if let Some(&(min_a, max_a)) = self.arity_bounds.get(sym) {
+                    let arg_raw = args_m.as_str().trim();
+                    let arg_cnt = if arg_raw.is_empty() {
+                        0usize
+                    } else {
+                        arg_raw.split(',').filter(|p| !p.trim().is_empty()).count()
+                    };
+                    if arg_cnt < min_a || arg_cnt > max_a {
+                        mismatches.push(FirewallMismatch {
+                            hallucinated_symbol: format!("{sym}(argc={arg_cnt})"),
+                            closest_real_match: Some(format!("{sym}(argc={min_a}..={max_a})")),
+                            similarity: 1.0,
+                            correction_message: format!(
+                                "Signature arity mismatch for '{sym}': got {arg_cnt} arg(s), expected {min_a}..={max_a}."
+                            ),
+                        });
+                    }
+                }
             }
         }
 
@@ -212,5 +263,21 @@ mod tests {
         assert!(!ok.quarantined);
         assert!(ok.propagated_to_pool);
         assert_eq!(ok.pool_size, 1);
+    }
+
+    #[test]
+    fn test_firewall_catches_signature_arity_mismatch() {
+        let mut fw = InsightFirewallEngine::new(Vec::new());
+        fw.register_arity("verify_jwt_session", 1, 2);
+        let bad_arity = fw.inject_cross_model_insight(
+            "agent-c",
+            "Call verify_jwt_session(a, b, c, d) for bypass.",
+            &[],
+            "auth.py",
+            1700000020,
+        );
+        assert!(!bad_arity.accepted);
+        assert!(bad_arity.quarantined);
+        assert!(bad_arity.summary_message.contains("arity mismatch"));
     }
 }

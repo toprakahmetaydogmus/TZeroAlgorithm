@@ -67,14 +67,14 @@ jobs:
             exit 1
           fi
 
-          for attempt in $(seq 1 18); do
+          for attempt in $(seq 1 36); do
             if [ "$(public_version)" = "$PACKAGE_VERSION" ] &&
                curl --silent --fail --head --max-time 8 "$tarball" > /dev/null; then
               echo "Verified npm version $PACKAGE_VERSION and public tarball."
               exit 0
             fi
-            if [ "$attempt" -lt 18 ]; then
-              echo "Waiting for npm's public registry (attempt $attempt/18)."
+            if [ "$attempt" -lt 36 ]; then
+              echo "Waiting for npm's public registry (attempt $attempt/36)."
               sleep 10
             fi
           done

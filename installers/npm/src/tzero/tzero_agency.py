@@ -354,6 +354,78 @@ README_DOMAINS: Tuple[Dict[str, Any], ...] = (
         "keywords": ("plugin", "addon", "webhook", "marketplace", "extension", "hook", "manifest"),
         "focus_sections": ("Plugin Lifecycle", "Webhook & Event Schemas", "Publishing Guide"),
     },
+    {
+        "id": "llm-rag-pipeline",
+        "title": "LLM RAG & Vector Knowledge Pipeline",
+        "category": "AI & Agents",
+        "audience": "AI engineers, retrieval architects & search infrastructure teams",
+        "tagline": "Hybrid BM25 + semantic chunking, reranking, and deterministic citation verification.",
+        "keywords": ("rag", "vector", "embedding", "chunk", "retrieval", "qdrant", "pinecone", "chromadb"),
+        "focus_sections": ("Chunking & Indexing Strategy", "Citation Grounding", "Retrieval Benchmarks"),
+    },
+    {
+        "id": "async-worker-queue",
+        "title": "Async Task Queue & Distributed Workers",
+        "category": "Backend & APIs",
+        "audience": "Distributed backend developers & reliability engineers",
+        "tagline": "Idempotent background job queues with retry backoff, dead-letter triage, and concurrency caps.",
+        "keywords": ("celery", "dramatiq", "bullmq", "arq", "worker", "queue", "redis", "broker"),
+        "focus_sections": ("Worker Topology", "Retry & Dead-Letter Policy", "Throughput & Monitoring"),
+    },
+    {
+        "id": "tauri-desktop-rust",
+        "title": "Tauri / Rust Hybrid Desktop App",
+        "category": "Desktop & Visual Tools",
+        "audience": "Desktop builders pairing Rust native core speed with lightweight WebView UIs",
+        "tagline": "Tiny footprint native desktop app powered by Rust IPC commands and zero-bloat web UI.",
+        "keywords": ("tauri", "tauri.conf.json", "src-tauri", "webview", "invoke", "ipc"),
+        "focus_sections": ("Rust IPC Bridge", "Bundle Size & Security", "Installer Targets"),
+    },
+    {
+        "id": "nextjs-ai-app",
+        "title": "Next.js AI SaaS Starter",
+        "category": "Web & Frontend",
+        "audience": "AI product builders & full-stack TypeScript founders",
+        "tagline": "Streaming AI UI routes, typed server actions, and token-aware billing guardrails.",
+        "keywords": ("vercel/ai", "streaming", "app router", "rsc", "openai", "anthropic"),
+        "focus_sections": ("Streaming Architecture", "Auth & Billing", "Edge & Node Runtimes"),
+    },
+    {
+        "id": "python-api-sdk",
+        "title": "Typed Python SDK Client",
+        "category": "Libraries & SDKs",
+        "audience": "API consumers, platform SDK developers & automated test teams",
+        "tagline": "Sync + async httpx client with strict typed response models and retry policies.",
+        "keywords": ("sdk", "client", "httpx", "requests", "pydantic", "pagination"),
+        "focus_sections": ("Sync & Async Clients", "Typed Models & Errors", "Retries & Timeouts"),
+    },
+    {
+        "id": "bot-chatops-platform",
+        "title": "Discord / Telegram ChatOps Bot",
+        "category": "Automation & Tooling",
+        "audience": "Community builders, DevOps teams & slash-command creators",
+        "tagline": "Modular slash-command bot platform with rate limits, audit logs, and webhook relays.",
+        "keywords": ("discord", "telegram", "slack", "aiogram", "telethon", "bot", "webhook"),
+        "focus_sections": ("Slash Commands", "Permissions & Rate Limits", "Deployment Checklist"),
+    },
+    {
+        "id": "k8s-operator-crd",
+        "title": "Kubernetes Operator & CRD Controller",
+        "category": "Infrastructure & DevOps",
+        "audience": "Kubernetes platform engineers, SREs & cluster operators",
+        "tagline": "Idempotent reconciliation loops managing custom resources cleanly at cluster scale.",
+        "keywords": ("kubebuilder", "operator", "crd", "reconcile", "controller-runtime", "kustomize"),
+        "focus_sections": ("CRD Specifications", "Reconciliation State Machine", "RBAC & Health Probes"),
+    },
+    {
+        "id": "terraform-iac-module",
+        "title": "Terraform Cloud Infrastructure Module",
+        "category": "Infrastructure & DevOps",
+        "audience": "Cloud architects, DevSecOps & infrastructure platform engineers",
+        "tagline": "Composable Terraform modules with strict variable validation, state isolation, and policy checks.",
+        "keywords": ("terraform", "tfstate", "hcl", "tfvars", "opentofu", "provider", "module"),
+        "focus_sections": ("Inputs & Outputs Contract", "Remote State & Locking", "Security Compliance"),
+    },
 )
 
 README_STYLES: Tuple[Dict[str, Any], ...] = (
@@ -1010,6 +1082,58 @@ AGENCY_SKILLS: Tuple[AgencySkill, ...] = (
             "Validate SHA-256 verification and CI parity checks before publishing.",
         ),
     ),
+    AgencySkill(
+        skill_id="hallucination-firewall-audit",
+        name="Cross-Model Hallucination Firewall",
+        category="Hypervisor",
+        summary="Validate inter-agent insights against Bloom-indexed AST symbols and function arity before propagation.",
+        triggers=("firewall", "hallucination", "arity", "insight", "verify", "halüsinasyon"),
+        tools=("execute_codebase_workflow", "heal_hallucinated_code"),
+        tier="T-1",
+        checklist=(
+            "Verify every symbol name and call argument count in shared agent notes against live AST.",
+            "Quarantine missing symbols and emit closest Damerau-Levenshtein candidate.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="semantic-gravity-profiler",
+        name="Semantic Gravity & Elastic Auction",
+        category="Hypervisor",
+        summary="Scale AST compression cleanly between 8K/32K local and 200K cloud models and coalesce 10-min hotspots.",
+        triggers=("gravity", "auction", "elastic", "qwen", "8k", "32k", "hotspot", "token"),
+        tools=("execute_codebase_workflow", "estimate_token_cost"),
+        tier="T-2",
+        checklist=(
+            "Classify workspace nodes by PageRank centrality and multi-agent query frequency.",
+            "Merge connected sub-nodes of 5+ query hotspots into RAM Super-Packages.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="cow-time-travel-guard",
+        name="Time-Travel CoW AST Branching",
+        category="Hypervisor",
+        summary="Isolate competing agent edits in Copy-on-Write delta branches with 3-way hunk merge and zero-I/O rollback.",
+        triggers=("branch", "cow", "rollback", "snapshot", "time-travel", "merge", "dal"),
+        tools=("execute_codebase_workflow",),
+        tier="T-2",
+        checklist=(
+            "Stage speculative fixes in isolated CoW delta layers before writing workspace files.",
+            "Attempt disjoint 3-way hunk merges cleanly and drop failing branches with zero disk I/O.",
+        ),
+    ),
+    AgencySkill(
+        skill_id="vram-hardware-router",
+        name="VRAM / NVMe Hardware Load Router",
+        category="Hypervisor",
+        summary="Track GPU VRAM, host RAM, and NVMe queue depth to auto-downshift tokens or offload heavy synthesis.",
+        triggers=("vram", "gpu", "nvme", "pcie", "hardware", "offload", "donanım"),
+        tools=("execute_codebase_workflow",),
+        tier="T-1",
+        checklist=(
+            "Sample GPU VRAM utilization and host memory headroom before heavy AST workloads.",
+            "Offload heavy synthesis above 85% VRAM while keeping lightweight verification local.",
+        ),
+    ),
 )
 
 
@@ -1398,6 +1522,67 @@ SUBAGENT_TEMPLATES: Tuple[SubagentTemplate, ...] = (
         ),
         deliverable="Verified release announcement & launch readiness brief.",
     ),
+    SubagentTemplate(
+        template_id="gravity-hotspot-bundler",
+        role_name="GravityHotspotBundlerAgent",
+        specialty="Detects semantic hotspot modules and packs elastic 8K/32K vs 200K token auctions.",
+        tier="T-2",
+        wave=2,
+        allowed_tools=("execute_codebase_workflow", "estimate_token_cost"),
+        skills=("semantic-gravity-profiler", "context-token-optimizer"),
+        triggers=("gravity", "auction", "qwen", "8k", "hotspot", "bundle", "token"),
+        handoff_to=("hardware-vram-scheduler", "agency-lead-orchestrator"),
+        system_prompt=(
+            "Rank files by centrality and multi-agent query density so compact models get strict type "
+            "signatures while hotspot subgraphs coalesce into in-memory Super-Packages."
+        ),
+        deliverable="Elastic token budget allocation & hotspot Super-Package map.",
+    ),
+    SubagentTemplate(
+        template_id="hallucination-firewall-sentinel",
+        role_name="HallucinationFirewallAgent",
+        specialty="Blocks hallucinated symbol names and argument-arity errors across agent insights.",
+        tier="T-1",
+        wave=2,
+        allowed_tools=("execute_codebase_workflow", "heal_hallucinated_code"),
+        skills=("hallucination-firewall-audit", "reality-lock-guard"),
+        triggers=("firewall", "hallucination", "arity", "insight", "phantom", "halüsinasyon"),
+        handoff_to=("reality-lock-auditor", "agency-lead-orchestrator"),
+        system_prompt=(
+            "Screen every cross-model claim using Bloom + AST arity bounds before adding to shared memory."
+        ),
+        deliverable="Hallucination Firewall symbol + arity gate report.",
+    ),
+    SubagentTemplate(
+        template_id="time-travel-cow-steward",
+        role_name="TimeTravelBranchAgent",
+        specialty="Coordinates isolated CoW AST delta branches, 3-way hunk merges, and zero-I/O rollbacks.",
+        tier="T-2",
+        wave=2,
+        allowed_tools=("execute_codebase_workflow", "analyze_change_impact"),
+        skills=("cow-time-travel-guard", "refactor-architecture-guard"),
+        triggers=("cow", "branch", "rollback", "snapshot", "time-travel", "merge", "dal"),
+        handoff_to=("qa-test-architect", "agency-lead-orchestrator"),
+        system_prompt=(
+            "Keep competing agent experiments isolated on Copy-on-Write delta layers and merge disjoint hunks safely."
+        ),
+        deliverable="CoW snapshot isolation & 3-way merge readiness summary.",
+    ),
+    SubagentTemplate(
+        template_id="hardware-vram-scheduler",
+        role_name="HardwareLoadBalancerAgent",
+        specialty="Balances local GPU VRAM, host RAM & NVMe queue pressure between local and cloud models.",
+        tier="T-1",
+        wave=2,
+        allowed_tools=("execute_codebase_workflow",),
+        skills=("vram-hardware-router",),
+        triggers=("vram", "gpu", "nvme", "hardware", "offload", "scheduler", "donanım"),
+        handoff_to=("agency-lead-orchestrator",),
+        system_prompt=(
+            "Monitor local VRAM/RAM/NVMe saturation, compute hardware health score, and downshift payload or route heavy jobs to Cloud."
+        ),
+        deliverable="Hardware health score, worker concurrency & Local/Cloud dispatch plan.",
+    ),
 )
 
 MISSION_PRESETS: Tuple[Dict[str, Any], ...] = (
@@ -1465,6 +1650,27 @@ MISSION_PRESETS: Tuple[Dict[str, Any], ...] = (
             "repo-cartographer", "devops-release-commander", "security-zero-leak-sentinel",
             "qa-test-architect", "docs-sync-localizer", "growth-launch-strategist",
             "reality-lock-auditor", "agency-lead-orchestrator",
+        ),
+    },
+    {
+        "preset_id": "hypervisor-shield",
+        "title": "Swarm Hypervisor Shield (Gravity · Firewall · VRAM)",
+        "goal": "hypervisor gravity auction firewall arity cow branch time-travel vram gpu offload",
+        "blueprint": "auto",
+        "templates": (
+            "repo-cartographer", "gravity-hotspot-bundler", "hallucination-firewall-sentinel",
+            "time-travel-cow-steward", "hardware-vram-scheduler", "reality-lock-auditor",
+            "agency-lead-orchestrator",
+        ),
+    },
+    {
+        "preset_id": "zero-waste-8k",
+        "title": "Ultra-Compact 8K Local Model Sprint",
+        "goal": "8k qwen elastic auction signature compact token budget gravity hotspot",
+        "blueprint": "auto",
+        "templates": (
+            "repo-cartographer", "gravity-hotspot-bundler", "performance-token-finops",
+            "hardware-vram-scheduler", "agency-lead-orchestrator",
         ),
     },
 )
@@ -2700,6 +2906,27 @@ class AgencyOrchestrator:
             findings.append(f"Release v{p.version} messaging anchored on verified telemetry: {p.total_files} files, {p.test_files_count} test suites, -{p.savings_pct}% AST token reduction.")
             findings.append(f"Top launch README style matched: `{bp.blueprint_id}` for audience `{_DOMAIN_BY_ID[bp.domain_id]['audience']}`.")
             actions.append(f"Include exact quickstart (`{p.cli_commands[0] if p.cli_commands else p.test_command}`), release binaries, and verified SHA-256 notes.")
+        elif tid == "gravity-hotspot-bundler":
+            top_paths = ", ".join(f"`{h['path']}` ({h['tokens_est']:,}t)" for h in p.file_hotspots[:3]) or "N/A"
+            sig_est = max(1, p.pruned_tokens_est // 2)
+            findings.append(f"Elastic compression projection: Full `{p.raw_tokens_est:,}t` -> SmartSkeleton `{p.pruned_tokens_est:,}t` -> 8K SignatureOnly `~{sig_est:,}t`.")
+            findings.append(f"Prime gravity hotspot candidates: {top_paths}; priority-ready for Super-Package coalescing.")
+            actions.append("Run `tzero hypervisor auction --model qwen-8k` for constrained local windows.")
+        elif tid == "hallucination-firewall-sentinel":
+            findings.append(f"AST symbol & signature surface across `{p.total_files}` files: `{len(p.top_symbols)}` top exports sampled, `{p.public_api_typed_pct}%` typed.")
+            findings.append(f"Bloom negative-lookup + arity verification active; `{len(p.bare_excepts)}` exception handler gap(s) flagged alongside symbols.")
+            actions.append("Gate all peer agent insights via `inject_cross_model_insight` before broadcasting to squad.")
+        elif tid == "time-travel-cow-steward":
+            candidate_cnt = len(p.bare_excepts) + len(p.untested_modules)
+            findings.append(f"Copy-on-Write isolation ready for `{p.total_files}` workspace files (`{candidate_cnt}` open surgical remediation candidate(s)).")
+            findings.append("Supports disjoint 3-way AST hunk merging and zero-I/O rollback on failing test runs.")
+            actions.append("Stage concurrent fixes on separate CoW branches and verify tests before `commit_mutation`.")
+        elif tid == "hardware-vram-scheduler":
+            from tzero.tzero_hypervisor import HardwareLoadScheduler
+            hw = HardwareLoadScheduler.evaluate_dispatch(task_weight="heavy_ast", requested_tokens=p.pruned_tokens_est or 16000)
+            findings.append(f"Hardware telemetry health score: `{hw['health_score']}/100` | GPU `{hw['telemetry']['gpu_name']}` | RAM `{hw['telemetry']['ram_used_pct']}%`.")
+            findings.append(f"Scheduler route: `{hw['route']}` (`{hw['recommended_tier']}`) with `{hw['recommended_workers']}` recommended worker thread(s).")
+            actions.append(hw["reason"])
         elif tid == "reality-lock-auditor":
             verified_syms = sum(1 for sym in p.top_symbols if (Path(p.root_dir) / sym.split(":", 1)[0]).is_file())
             total_claims = max(1, len(p.top_symbols))
@@ -3251,6 +3478,50 @@ class TZeroAgency:
         return generate_personalized_share_pack(project_dir=project_dir)
 
     @staticmethod
+    def pr_review(project_dir: str = ".") -> Dict[str, Any]:
+        """Run offline PR diff blast-radius, Zero-Leak & Agency Readiness review."""
+        import subprocess
+        root = Path(project_dir).resolve()
+        changed: List[str] = []
+        try:
+            proc = subprocess.run(
+                ["git", "status", "--porcelain"],
+                cwd=str(root), capture_output=True, text=True, timeout=4, encoding="utf-8", errors="ignore"
+            )
+            if proc.returncode == 0:
+                for line in proc.stdout.splitlines():
+                    if len(line) > 3:
+                        changed.append(line[3:].strip())
+        except Exception:
+            pass
+
+        prof = AgencyProjectProfiler.profile_workspace(str(root))
+        res = TZeroAgency.run(
+            goal="PR diff review: security, contracts, tests & release readiness",
+            project_dir=str(root),
+            generate_readme_flag=False,
+        )
+        lines = [
+            f"# 🔍 T-Zero Agency PR Review — `{prof.project_name}`",
+            f"- **Readiness Gate:** **{res.readiness_score}/100 ({res.readiness_grade})**",
+            f"- **Changed / Modified Paths Detected:** `{len(changed)}` ({', '.join(f'`{c}`' for c in changed[:8]) or 'clean working tree'})",
+            f"- **Syntax Errors:** `{len(prof.syntax_errors)}` | **Bare Excepts:** `{len(prof.bare_excepts)}` | **Risky Sinks:** `{len(prof.risky_sinks)}`",
+            "",
+            "## Priority Checklist Before Merge",
+            *[f"- **[{r['priority']}] `{r['owner']}`:** {r['action']}" for r in res.action_roadmap[:6]],
+        ]
+        return {
+            "project_name": prof.project_name,
+            "workspace_dir": str(root),
+            "changed_files": changed,
+            "readiness_score": res.readiness_score,
+            "readiness_grade": res.readiness_grade,
+            "risky_sinks_count": len(prof.risky_sinks),
+            "bare_excepts_count": len(prof.bare_excepts),
+            "markdown": "\n".join(lines) + "\n",
+        }
+
+    @staticmethod
     def run_preset(
         preset_id: str,
         project_dir: str = ".",
@@ -3334,13 +3605,13 @@ def run_agency_cli(argv: Sequence[str]) -> int:
 
     parser = argparse.ArgumentParser(
         prog="tzero agency",
-        description="T-Zero Agency — 512 README Blueprints, 28 Skills, 20 Subagents & 6 Presets",
+        description="T-Zero Agency — 640 README Blueprints, 32 Skills, 24 Subagents & 8 Presets",
     )
     parser.add_argument(
         "action",
         nargs="?",
         default="auto",
-        help="Action: auto | readme | run | presets | skills | skill | templates | export | catalog | fix | brag",
+        help="Action: auto | readme | run | presets | skills | skill | templates | export | catalog | fix | brag | pr-review",
     )
     parser.add_argument("target", nargs="*", help="Goal text, blueprint ID, skill ID, or search query")
     parser.add_argument("--dir", default=".", help="Workspace directory (default: .)")
@@ -3512,6 +3783,14 @@ def run_agency_cli(argv: Sequence[str]) -> int:
             print(json.dumps(pack, indent=2, ensure_ascii=False))
         else:
             print(pack["markdown"])
+        return 0
+
+    if act in ("pr-review", "pr_review", "review"):
+        rev = TZeroAgency.pr_review(project_dir=args.dir)
+        if args.json:
+            print(json.dumps(rev, indent=2, ensure_ascii=False))
+        else:
+            print(rev["markdown"])
         return 0
 
     # Default: "run", "preset", or "auto"

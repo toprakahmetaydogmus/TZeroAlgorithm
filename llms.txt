@@ -1,5 +1,5 @@
 # T-Zero (Token Zero) Context Architect & MCP Suite
-> Version: 12.3.9 | License: AGPL-3.0-only | Author: Toprak Ahmet Aydoğmuş (Siber Akademi)
+> Version: 12.4.0 | License: AGPL-3.0-only | Author: Toprak Ahmet Aydoğmuş (Siber Akademi)
 > Repository: https://github.com/toprakahmetaydogmus/TZeroAlgorithm
 > Live Benchmark: https://tzero-indol.vercel.app | PyPI: https://pypi.org/project/tzero-mcp/ | npm: https://www.npmjs.com/package/tzero-mcp
 
@@ -54,8 +54,9 @@ tzero install-ide
 ```
 
 ### 3. CLI Commands
-- `tzero agency` : T-Zero Agency deep workspace profiler, 512 README blueprints, 28 executable skills, 20 specialized subagents & 6 presets.
-- `tzero agency readme --out README.md` : Auto-pick best matching blueprint from 512 domain x style blueprints.
+- `tzero agency` : T-Zero Agency deep workspace profiler, 640 README blueprints, 32 executable skills, 24 specialized subagents & 8 presets (`tzero agency pr-review` for PR diffs).
+- `tzero agency readme --out README.md` : Auto-pick best matching blueprint from 640 domain x style blueprints (40 domains x 16 styles).
+- `tzero hypervisor status --json` : Swarm Hypervisor Pro (Bloom + Gravity prediction, Arity Hallucination Firewall, 3-Way CoW AST Merge & VRAM/NVMe Health Scheduler).
 - `tzero agency run "<goal>"` : Run task-aware multi-agent squad (with `--preset` support) grounded in repository AST.
 - `tzero --tree .` : Generate 4-tier hierarchical AST context tree (-88% to -95% token reduction).
 - `tzero --benchmark` : Run multi-model token savings & financial ROI benchmark.

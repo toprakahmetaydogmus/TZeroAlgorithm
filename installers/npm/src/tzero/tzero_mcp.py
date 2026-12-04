@@ -33,7 +33,7 @@ import ast
 import inspect
 import logging
 
-SERVER_VERSION = "12.3.9"
+SERVER_VERSION = "12.4.0"
 
 # Version checks must not initialize the MCP SDK or dependency bootstrap. Besides
 # being needlessly expensive, that path may wait on package discovery/network
@@ -4685,7 +4685,7 @@ def create_mcp_server():
                 return json.dumps(get_summary(workspace_dir=target_dir), indent=2)
             return render_report(workspace_dir=target_dir)
 
-        elif act in ("agency", "agency_run", "agency_readme", "agency_skills", "agency_templates", "agency_presets", "agency_skill", "agency_export", "agency_catalog", "agency_fix", "agency_brag"):
+        elif act in ("agency", "agency_run", "agency_readme", "agency_skills", "agency_templates", "agency_presets", "agency_skill", "agency_export", "agency_catalog", "agency_fix", "agency_brag", "agency_pr_review", "agency_pr"):
             from tzero.tzero_agency import TZeroAgency
             target_dir = target if os.path.isdir(target) else "."
             if act == "agency_catalog":
@@ -4704,6 +4704,8 @@ def create_mcp_server():
                 return TZeroAgency.autofix(project_dir=target_dir, apply=bool(opts.get("apply", False)))["summary_markdown"]
             if act == "agency_brag":
                 return TZeroAgency.brag(project_dir=target_dir)["markdown"]
+            if act in ("agency_pr_review", "agency_pr"):
+                return TZeroAgency.pr_review(project_dir=target_dir)["markdown"]
             if act == "agency_readme":
                 bp = opts.get("blueprint_id", query or "auto")
                 res = TZeroAgency.generate_readme(
@@ -4738,6 +4740,9 @@ def create_mcp_server():
             "commit_mutation",
             "rollback_branch",
             "hardware_schedule",
+            "hypervisor_timeline",
+            "cow_merge",
+            "gravity_predict",
         ):
             from tzero.tzero_hypervisor import HardwareLoadScheduler, get_workspace_hypervisor
             target_dir = target if os.path.isdir(target) else "."
@@ -4756,9 +4761,8 @@ def create_mcp_server():
                 )
                 return json.dumps(res, indent=2, ensure_ascii=False)
             if act in ("inject_insight", "hallucination_firewall"):
-                hv.ensure_workspace_indexed()
                 syms = opts.get("symbols") or []
-                verdict = hv.firewall.inject_cross_model_insight(
+                verdict = hv.verify_insight(
                     agent_id=str(opts.get("agent_id", "mcp-agent")),
                     insight_text=query or str(opts.get("insight", "")),
                     referenced_symbols=syms,
@@ -4785,6 +4789,19 @@ def create_mcp_server():
                 return json.dumps(res, indent=2, ensure_ascii=False)
             if act == "rollback_branch":
                 res = hv.branches.rollback_branch(str(opts.get("branch_id") or query or "branch-1"))
+                return json.dumps(res, indent=2, ensure_ascii=False)
+            if act == "hypervisor_timeline":
+                return json.dumps(hv.export_timeline(), indent=2, ensure_ascii=False)
+            if act == "gravity_predict":
+                hv.ensure_workspace_indexed()
+                node_id = str(opts.get("node_id") or query or "")
+                return json.dumps({"node_id": node_id, "predictions": hv.gravity.predict_next_nodes(node_id)}, indent=2)
+            if act == "cow_merge":
+                res = hv.merge_cow_branches(
+                    str(opts.get("branch_a") or "branch-a"),
+                    str(opts.get("branch_b") or "branch-b"),
+                    str(opts.get("merged_branch_id") or "merged"),
+                )
                 return json.dumps(res, indent=2, ensure_ascii=False)
             return json.dumps(
                 HardwareLoadScheduler.evaluate_dispatch(

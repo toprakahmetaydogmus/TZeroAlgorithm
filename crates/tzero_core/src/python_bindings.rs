@@ -32,7 +32,7 @@ use crate::hallucination_guard::verify_hallucinations;
 use crate::hardware_scheduler::{evaluate_hardware_dispatch, HardwareTelemetry, TaskWeight};
 use crate::pagerank::compute_pagerank;
 use crate::reachability::analyze_reachability;
-use crate::semantic_gravity::{run_token_budget_auction, AuctionNodeInput, SemanticGravityTracker};
+use crate::semantic_gravity::{run_token_budget_auction, AuctionNodeInput, SemanticGravityTracker, SymbolBloomFilter};
 use crate::symbol_graph::{extract_symbols_from_source, DependencyEdge, SymbolRecord};
 use crate::time_travel_ast::TimeTravelAstStore;
 use crate::token_cost::compare_all_models;
@@ -693,6 +693,50 @@ pub fn py_evaluate_hardware_dispatch(
         .map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("Serialization error: {e}")))
 }
 
+/// Checks whether a candidate symbol could exist in the AST Bloom filter in O(1) time.
+#[pyfunction]
+#[pyo3(name = "check_bloom_symbol")]
+pub fn py_check_bloom_symbol(symbols: Vec<String>, query: &str) -> PyResult<bool> {
+    let bf = SymbolBloomFilter::from_symbols(&symbols);
+    Ok(bf.might_contain(query))
+}
+
+/// Attempts a three-way disjoint hunk merge across two CoW branches in Rust.
+#[pyfunction]
+#[pyo3(name = "three_way_merge_cow")]
+pub fn py_three_way_merge_cow(
+    base_modules_json: &str,
+    branch_a_source_json: &str,
+    branch_b_source_json: &str,
+) -> PyResult<String> {
+    let base: std::collections::HashMap<String, String> = serde_json::from_str(base_modules_json)
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("Invalid base JSON: {e}")))?;
+    let deltas_a: std::collections::HashMap<String, String> = serde_json::from_str(branch_a_source_json)
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("Invalid branch A JSON: {e}")))?;
+    let deltas_b: std::collections::HashMap<String, String> = serde_json::from_str(branch_b_source_json)
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("Invalid branch B JSON: {e}")))?;
+
+    let mut store = TimeTravelAstStore::new(base);
+    store.create_branch("a", "agent-a").map_err(pyo3::exceptions::PyValueError::new_err)?;
+    store.create_branch("b", "agent-b").map_err(pyo3::exceptions::PyValueError::new_err)?;
+    for (p, s) in deltas_a {
+        store.mutate_plan("a", &p, &s, "a").map_err(pyo3::exceptions::PyValueError::new_err)?;
+    }
+    for (p, s) in deltas_b {
+        store.mutate_plan("b", &p, &s, "b").map_err(pyo3::exceptions::PyValueError::new_err)?;
+    }
+    let outcome = store
+        .three_way_merge_branches("a", "b", "merged")
+        .map_err(pyo3::exceptions::PyValueError::new_err)?;
+    let merged_views: std::collections::HashMap<String, String> = outcome
+        .merged_modules
+        .iter()
+        .filter_map(|p| store.inspect_branch_view("merged", p).map(|v| (p.clone(), v.to_string())))
+        .collect();
+    serde_json::to_string(&serde_json::json!({"outcome": outcome, "merged_views": merged_views}))
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("Serialization error: {e}")))
+}
+
 /// Registers all Python functions onto the target PyModule bound handle.
 pub fn register_python_bindings(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(py_calculate_shannon_entropy, m)?)?;
@@ -723,6 +767,8 @@ pub fn register_python_bindings(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(py_inject_cross_model_insight, m)?)?;
     m.add_function(wrap_pyfunction!(py_simulate_cow_branch, m)?)?;
     m.add_function(wrap_pyfunction!(py_evaluate_hardware_dispatch, m)?)?;
+    m.add_function(wrap_pyfunction!(py_check_bloom_symbol, m)?)?;
+    m.add_function(wrap_pyfunction!(py_three_way_merge_cow, m)?)?;
     m.add_function(wrap_pyfunction!(py_is_native, m)?)?;
     m.add_function(wrap_pyfunction!(py_core_version, m)?)?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;

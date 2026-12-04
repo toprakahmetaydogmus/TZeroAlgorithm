@@ -457,7 +457,7 @@ HTML_PAGE = """<!DOCTYPE html>
       <div class="brand-logo">T0</div>
       <div>
         <div class="brand-title">T-Zero Developer Console</div>
-        <div class="brand-sub" id="headerBrandSub">Enterprise AST Context Architect &bull; v12.3.9</div>
+        <div class="brand-sub" id="headerBrandSub">Enterprise AST Context Architect &bull; v12.4.0</div>
       </div>
     </div>
     <div class="header-actions">
@@ -770,7 +770,7 @@ impl SwarmCluster {
           <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('federation', this)">Federation</button>
           <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('hooks', this)">Hooks Guard</button>
           <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('scip', this)">SCIP Graph</button>
-          <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('agency', this)">🤖 Agency (512+)</button>
+          <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('agency', this)">🤖 Agency (640+)</button>
           <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('hypervisor', this)">🧠 Hypervisor</button>
         </div>
         <div id="tab-debt" class="suite-pane" style="display:block;">
@@ -852,7 +852,7 @@ x = 2
             <input id="agencyBlueprint" value="auto" placeholder="Blueprint ID (e.g. auto or mcp-server/launch-viral)" style="flex:1; min-width:180px; padding:8px 12px; background:var(--bg-canvas); color:var(--text-main); border:1px solid var(--border); border-radius:6px; font-family:var(--font-code);" />
           </div>
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <button class="btn-run" onclick="runSuiteApi('/api/agency/catalog', 'GET')">Browse 512 Blueprints & 28 Skills</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/agency/catalog', 'GET')">Browse 640 Blueprints &amp; 32 Skills</button>
             <button class="btn-run" onclick="runSuiteApi('/api/agency/readme', 'POST', {blueprint_id: document.getElementById('agencyBlueprint').value})">Generate Agency README</button>
             <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {goal: document.getElementById('agencyGoal').value, blueprint_id: document.getElementById('agencyBlueprint').value})">Run Multi-Agent Squad</button>
             <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {preset: 'full-audit'})">360° Full Audit Preset</button>
@@ -860,6 +860,7 @@ x = 2
             <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {preset: 'release-ready'})">Release Gate</button>
             <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {action: 'fix', apply: false})">Auto-Fix Preview</button>
             <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {action: 'brag'})">Share &amp; Badge Kit</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {action: 'pr-review'})">PR Diff Review</button>
           </div>
         </div>
         <div id="tab-hypervisor" class="suite-pane" style="display:none;">
@@ -877,6 +878,8 @@ x = 2
             <button class="btn-run" onclick="runSuiteApi('/api/hypervisor/firewall', 'POST', {insight: document.getElementById('hvInsight').value})">Hallucination Firewall</button>
             <button class="btn-run" onclick="runSuiteApi('/api/hypervisor/schedule', 'POST', {task_weight: 'heavy_ast', vram_used_pct: 91})">Simulate 91% VRAM Offload</button>
             <button class="btn-run" onclick="runSuiteApi('/api/hypervisor/branch', 'POST', {action: 'simulate'})">CoW Time-Travel Branch</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/hypervisor/branch', 'POST', {action: 'merge-demo'})">3-Way Disjoint Merge</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/hypervisor/timeline', 'GET')">Session Replay</button>
           </div>
         </div>
         <pre id="suiteResult" style="margin-top:14px; padding:14px; background:var(--bg-canvas); border:1px solid var(--border); border-radius:8px; font-family:var(--font-code); font-size:12px; color:var(--sky); max-height:260px; overflow:auto;">Select an Enterprise Suite tab and execute a local AST operation.</pre>
@@ -885,7 +888,7 @@ x = 2
   </main>
 
   <footer>
-    <span id="footerBrand">T-Zero Context Architect v12.3.9</span> &bull; Developer: Toprak Ahmet Aydoğmuş &bull; Siber Akademi
+    <span id="footerBrand">T-Zero Context Architect v12.4.0</span> &bull; Developer: Toprak Ahmet Aydoğmuş &bull; Siber Akademi
   </footer>
 
   <script>
@@ -1516,7 +1519,7 @@ def compute_live_dashboard_stats(workspace_dir: str = ".") -> Dict[str, Any]:
     if cached is not None and (now - _DASHBOARD_STATS_CACHE["ts"]) < 60.0:
         return cached
 
-    version = "12.3.9"
+    version = "12.4.0"
     tools_count = 57
     try:
         from tzero import tzero_mcp
@@ -1713,6 +1716,13 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
             try:
                 from tzero.tzero_hypervisor import get_workspace_hypervisor
                 resp = {"success": True, **get_workspace_hypervisor(".").status_report()}
+            except Exception as e:
+                resp = {"success": False, "error": str(e)}
+            self._send_json(resp)
+        elif parsed.path == "/api/hypervisor/timeline":
+            try:
+                from tzero.tzero_hypervisor import get_workspace_hypervisor
+                resp = {"success": True, **get_workspace_hypervisor(".").export_timeline()}
             except Exception as e:
                 resp = {"success": False, "error": str(e)}
             self._send_json(resp)
@@ -2047,6 +2057,9 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
                 elif action in ("brag", "share"):
                     bres = TZeroAgency.brag(project_dir=target_p)
                     resp = {"success": True, **bres}
+                elif action in ("pr-review", "pr_review", "review"):
+                    rev = TZeroAgency.pr_review(project_dir=target_p)
+                    resp = {"success": True, **rev}
                 elif skill_id:
                     sres = TZeroAgency.run_skill(skill_id=str(skill_id), project_dir=target_p, goal=goal)
                     resp = {"success": True, **sres}
@@ -2147,6 +2160,14 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
                 elif action == "rollback":
                     res = hv.branches.rollback_branch(str(payload.get("branch_id", "branch-1")))
                     resp = {"success": True, **res}
+                elif action == "merge-demo":
+                    st = TimeTravelAstStore({"app.py": "def f1(): return 1\ndef f2(): return 2\n"})
+                    st.create_branch("a", "agent-a")
+                    st.create_branch("b", "agent-b")
+                    st.mutate_plan("a", "app.py", "def f1(): return 10\ndef f2(): return 2\n", "edit f1")
+                    st.mutate_plan("b", "app.py", "def f1(): return 1\ndef f2(): return 20\n", "edit f2")
+                    res = st.three_way_merge_branches("a", "b", "merged")
+                    resp = {"success": True, "merge": res, "merged_source": st.inspect_branch_view("merged", "app.py")}
                 else:
                     resp = {"success": True, **hv.branches.list_branches()}
             except Exception as e:

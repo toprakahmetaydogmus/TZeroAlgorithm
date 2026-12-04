@@ -65,6 +65,8 @@ pub struct DispatchPlan {
     pub throttle_delay_ms: u64,
     pub vram_pressure: String,
     pub io_pressure: String,
+    pub health_score: u8,
+    pub recommended_workers: usize,
     pub reason: String,
 }
 
@@ -93,6 +95,16 @@ pub fn evaluate_hardware_dispatch(
         "nominal"
     };
     let io_pressure = if high_io { "saturated" } else { "nominal" };
+    let vram_penalty = (vram_pct * 0.55).round() as u8;
+    let io_penalty = (telemetry.nvme_queue_depth.min(25) * 2) as u8;
+    let health_score = 100u8.saturating_sub(vram_penalty.saturating_add(io_penalty).min(95));
+    let recommended_workers = if high_vram || high_io {
+        1
+    } else if medium_vram {
+        2
+    } else {
+        4
+    };
 
     if high_vram || (high_io && task_weight == TaskWeight::HeavyAstSynthesis) {
         let (route, tier, cap, msg) = match task_weight {
@@ -122,6 +134,8 @@ pub fn evaluate_hardware_dispatch(
             throttle_delay_ms: if high_io { 75 } else { 25 },
             vram_pressure: vram_pressure.to_string(),
             io_pressure: io_pressure.to_string(),
+            health_score,
+            recommended_workers,
             reason: msg.to_string(),
         };
     }
@@ -134,6 +148,8 @@ pub fn evaluate_hardware_dispatch(
             throttle_delay_ms: 10,
             vram_pressure: vram_pressure.to_string(),
             io_pressure: io_pressure.to_string(),
+            health_score,
+            recommended_workers,
             reason: "Elevated GPU/job load: compacting local payload to SmartSkeleton to preserve latency.".to_string(),
         };
     }
@@ -145,6 +161,8 @@ pub fn evaluate_hardware_dispatch(
         throttle_delay_ms: 0,
         vram_pressure: "nominal".to_string(),
         io_pressure: io_pressure.to_string(),
+        health_score,
+        recommended_workers,
         reason: "Hardware headroom abundant: executing locally at full precision.".to_string(),
     }
 }
@@ -169,6 +187,8 @@ mod tests {
         let heavy = evaluate_hardware_dispatch(&hot, TaskWeight::HeavyAstSynthesis, 64_000);
         assert_eq!(heavy.route, "cloud");
         assert_eq!(heavy.vram_pressure, "critical");
+        assert!(heavy.health_score < 40);
+        assert_eq!(heavy.recommended_workers, 1);
 
         let verify = evaluate_hardware_dispatch(&hot, TaskWeight::LightVerify, 8_192);
         assert_eq!(verify.route, "local");

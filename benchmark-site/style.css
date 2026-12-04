@@ -145,18 +145,20 @@ body {
   box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
 }
 .nav-container {
-  max-width: 1400px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 14px 32px;
+  padding: 12px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  flex-shrink: 0;
+  white-space: nowrap;
   text-decoration: none;
   color: inherit;
 }
@@ -184,6 +186,7 @@ body {
   font-weight: 800;
   font-size: 18px;
   letter-spacing: 0.1em;
+  white-space: nowrap;
   color: var(--text-main);
 }
 .brand-sub {
@@ -191,17 +194,22 @@ body {
   font-weight: 700;
   color: var(--accent-cyan);
   letter-spacing: 0.15em;
+  white-space: nowrap;
   opacity: 0.8;
 }
 .nav-links {
   display: flex;
-  gap: 32px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 11px;
 }
 .nav-link {
   color: var(--text-muted);
   text-decoration: none;
-  font-size: 14px;
+  font-size: 12.2px;
   font-weight: 500;
+  white-space: nowrap;
   position: relative;
   transition: color 0.3s;
 }
@@ -227,7 +235,8 @@ body {
 }
 .nav-actions {
   display: flex;
-  gap: 10px;
+  flex-shrink: 0;
+  gap: 8px;
 }
 .btn {
   display: inline-flex;
@@ -3861,7 +3870,11 @@ input[type="range"]::-moz-range-thumb {
 
 .hv-grid-controls {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: 12px;
   align-items: end;
+}
+.ag-mini-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }

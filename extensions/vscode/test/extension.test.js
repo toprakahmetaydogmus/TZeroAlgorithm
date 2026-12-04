@@ -19,7 +19,7 @@ test('terminal command preserves arguments in its explicitly selected shell', ()
 });
 
 test('package.json defines 11.0.0 metadata, sidebar viewContainer, and commands with zero runtime deps', () => {
-    assert.equal(pkg.version, '12.3.9');
+    assert.equal(pkg.version, '12.4.0');
     assert.equal(pkg.dependencies === undefined || Object.keys(pkg.dependencies).length === 0, true);
     assert.ok(pkg.contributes.viewsContainers && Array.isArray(pkg.contributes.viewsContainers.activitybar));
     assert.ok(pkg.contributes.views && Array.isArray(pkg.contributes.views.tzeroSidebar));
@@ -48,7 +48,9 @@ test('package.json defines 11.0.0 metadata, sidebar viewContainer, and commands 
         'tzero.grounding',
         'tzero.pack',
         'tzero.armor',
-        'tzero.auditRea'
+        'tzero.auditRea',
+        'tzero.agency',
+        'tzero.hypervisor'
     ]) {
         assert.ok(commandIds.has(required), `Missing command: ${required}`);
     }
@@ -204,5 +206,20 @@ test('extension.js registers v11 commands (lspCheck, hookInstall, federationImpa
     assert.match(extSrc, /'--grounding-contract'/);
     assert.match(extSrc, /registerCommand\('tzero\.pack'/);
     assert.match(extSrc, /'--pack'/);
+    assert.match(extSrc, /registerCommand\('tzero\.agency'/);
+    assert.match(extSrc, /'agency',\s*'pr-review'/);
+    assert.match(extSrc, /registerCommand\('tzero\.hypervisor'/);
+    assert.match(extSrc, /'hypervisor',\s*'status'/);
+});
+
+test('core.js exposes agency and hypervisor commands in sidebar actions', () => {
+    const core = require('../src/core');
+    const html = core.buildSidebarHtml({
+        metrics: { total_files: 3, raw_tokens: 1000, pruned_tokens: 150, savings_pct: 85.0 },
+        lastCommand: 'tzero agency pr-review',
+        lastOutput: 'Readiness: 95/100'
+    });
+    assert.match(html, /tzero\.agency/);
+    assert.match(html, /tzero\.hypervisor/);
 });
 

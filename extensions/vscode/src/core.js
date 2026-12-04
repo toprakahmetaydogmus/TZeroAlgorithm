@@ -270,6 +270,8 @@ const SIDEBAR_ACTIONS = Object.freeze([
     { id: 'tzero.federationImpact', label: 'Federation Impact (--federation)' },
     { id: 'tzero.auditRea', label: 'Anti-REA Resistance Audit (--audit-rea)' },
     { id: 'tzero.armor', label: 'Apply 180-Tier Anti-REA Armor (--armor)' },
+    { id: 'tzero.agency', label: 'Agency 640 Blueprints & PR Review' },
+    { id: 'tzero.hypervisor', label: 'Swarm Hypervisor & VRAM Scheduler' },
     { id: 'tzero.openDashboard', label: 'Launch Web Dashboard' }
 ]);
 

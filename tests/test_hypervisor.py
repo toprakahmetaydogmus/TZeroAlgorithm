@@ -19,6 +19,7 @@ from tzero.tzero_hypervisor import (
     HardwareLoadScheduler,
     ModelProfile,
     SemanticGravityTracker,
+    SymbolBloomFilter,
     TZeroSwarmHypervisor,
     TimeTravelAstStore,
 )
@@ -171,6 +172,11 @@ class TestSwarmHypervisorPillars(unittest.TestCase):
         self.assertEqual(cool["route"], "local")
         self.assertEqual(cool["recommended_tier"], "full_body")
 
+        live_tel = HardwareLoadScheduler.sample_telemetry()
+        self.assertGreater(live_tel["ram_used_pct"], 0.0)
+        self.assertLessEqual(live_tel["ram_used_pct"], 100.0)
+        self.assertIn(live_tel["source"], ("nvidia-smi", "host-telemetry"))
+
 
 class TestSwarmHypervisorIntegrations(unittest.TestCase):
     def test_swarm_coordinator_and_cli_mcp_dashboard_and_rust_parity(self):
@@ -267,6 +273,114 @@ class TestSwarmHypervisorIntegrations(unittest.TestCase):
             "evaluate_hardware_dispatch",
         ):
             self.assertIn(sym, py_bind)
+
+        from tzero.tzero_rust_bridge import get_bridge
+        bridge = get_bridge()
+        for attr in (
+            "auction_token_budget",
+            "inject_cross_model_insight",
+            "simulate_cow_branch",
+            "evaluate_hardware_dispatch",
+            "check_bloom_symbol",
+            "three_way_merge_cow",
+        ):
+            self.assertTrue(callable(getattr(bridge, attr)), f"Missing Rust bridge wrapper {attr}")
+
+    def test_hypervisor_pro_bloom_arity_rewind_three_way_merge_timeline_and_diff(self):
+        # 1. Bloom Filter: zero false negatives across 100 indexed symbols
+        syms = [f"fn_worker_{i}" for i in range(100)]
+        bf = SymbolBloomFilter(syms)
+        for s in syms:
+            self.assertTrue(bf.might_contain(s))
+
+        # 2. Hallucination Firewall parameter arity verification
+        fw = HallucinationFirewall(["verify_jwt_session"])
+        fw.register_arity("verify_jwt_session", 1, 2)
+        bad_arity = fw.inject_cross_model_insight(
+            "agent-arity",
+            "Call verify_jwt_session(tok, secret, extra_bad)",
+            referenced_symbols=["verify_jwt_session"],
+        )
+        self.assertFalse(bad_arity["accepted"])
+        self.assertTrue(bad_arity["quarantined"])
+        self.assertIn("arity mismatch", bad_arity["mismatches"][0]["correction_message"].lower())
+
+        ok_arity = fw.inject_cross_model_insight(
+            "agent-arity",
+            "Call verify_jwt_session(tok, True)",
+            referenced_symbols=["verify_jwt_session"],
+        )
+        self.assertTrue(ok_arity["accepted"])
+
+        # 3. CoW rewind_steps + 3-way disjoint merge + conflict detection
+        store = TimeTravelAstStore({"svc.py": "def a():\n    return 1\n\ndef b():\n    return 2\n"})
+        store.create_branch("b-left", "agent-a")
+        store.create_branch("b-right", "agent-b")
+        store.mutate_plan("b-left", "svc.py", "def a():\n    return 10\n\ndef b():\n    return 2\n", "Step 1")
+        store.mutate_plan("b-left", "svc.py", "def a():\n    return 999\n\ndef b():\n    return 2\n", "Step 2 bad")
+        rw = store.rewind_steps("b-left", steps_back=1)
+        self.assertEqual(rw["remaining_files"], 1)
+        self.assertIn("return 10", store.inspect_branch_view("b-left", "svc.py"))
+
+        store.mutate_plan("b-right", "svc.py", "def a():\n    return 1\n\ndef b():\n    return 20\n", "Disjoint right")
+        merged = store.three_way_merge_branches("b-left", "b-right", merged_branch_id="b-merged")
+        self.assertTrue(merged["committed"])
+        merged_src = store.inspect_branch_view("b-merged", "svc.py")
+        self.assertIn("return 10", merged_src)
+        self.assertIn("return 20", merged_src)
+
+        store.create_branch("b-conflict", "agent-c")
+        store.mutate_plan("b-conflict", "svc.py", "def a():\n    return 77\n\ndef b():\n    return 2\n", "Same line")
+        conflict = store.three_way_merge_branches("b-left", "b-conflict", merged_branch_id="b-fail")
+        self.assertFalse(conflict["committed"])
+        self.assertEqual(conflict["conflict_modules"], ["svc.py"])
+
+        # 4. Semantic gravity prediction + Hypervisor timeline + diff + Hardware health_score
+        tracker = SemanticGravityTracker()
+        tracker.register_node("auth.py", neighbors=["tokens.py", "jwks.py"])
+        tracker.record_query("auth.py", "agent-1", timestamp_secs=100.0)
+        tracker.record_query("tokens.py", "agent-1", timestamp_secs=101.0)
+        preds = tracker.predict_next_nodes("auth.py", top_k=3)
+        self.assertEqual(preds[0]["node_id"], "tokens.py")
+
+        sched = HardwareLoadScheduler.evaluate_dispatch(
+            "heavy_ast",
+            64_000,
+            telemetry_override={"vram_used_pct": 18.0, "vram_total_mb": 12288, "nvme_queue_depth": 1},
+        )
+        self.assertGreaterEqual(sched["health_score"], 80)
+        self.assertEqual(sched["recommended_workers"], 4)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            (pathlib.Path(tmp) / "mod.py").write_text(
+                "def ping(x: int) -> int:\n    return x + 1\n", encoding="utf-8"
+            )
+            hv = TZeroSwarmHypervisor(tmp)
+            hv.auction_context_for_model("qwen-8k")
+            bad_auto = hv.verify_insight("agent-z", "Call ping(1, 2, 3)", referenced_symbols=["ping"])
+            self.assertFalse(bad_auto["accepted"])
+            tl = hv.export_timeline()
+            self.assertGreaterEqual(tl["event_count"], 2)
+            diff = hv.diff_context_tokens("def f():\n    a = 1\n    b = 2\n    return a + b\n", "def f(): ...", "claude-200k")
+            self.assertGreater(diff["reduction_pct"], 0.0)
+
+        # 5. MCP agency_pr_review & hypervisor_timeline routing
+        from tzero import tzero_mcp
+        with mock.patch.dict(os.environ, {"TZERO_MCP_TOOL_MODE": "all"}):
+            server = tzero_mcp.create_mcp_server()
+            pr_res = asyncio.run(server.call_tool(
+                "execute_codebase_workflow",
+                {"action": "agency_pr_review", "target": str(ROOT_DIR / "scripts")},
+            ))
+            pr_txt = pr_res[0].text if isinstance(pr_res, list) else pr_res.content[0].text
+            self.assertIn("T-Zero Agency PR Review", pr_txt)
+
+            tl_res = asyncio.run(server.call_tool(
+                "execute_codebase_workflow",
+                {"action": "hypervisor_timeline", "target": str(ROOT_DIR / "scripts")},
+            ))
+            tl_txt = tl_res[0].text if isinstance(tl_res, list) else tl_res.content[0].text
+            self.assertIn("event_count", tl_txt)
 
 
 if __name__ == "__main__":

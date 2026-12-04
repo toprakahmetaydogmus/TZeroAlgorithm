@@ -1051,6 +1051,89 @@ class RustCoreBridge:
                 return res
         return _pure_estimate_costs(raw_tokens, pruned_tokens, output_tokens=output_tokens, model=model)
 
+    def auction_token_budget(
+        self,
+        model_name: str,
+        nodes_json: str,
+        token_budget: Optional[int] = None,
+    ) -> Optional[Dict[str, Any]]:
+        if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "auction_token_budget"):
+            raw = self._pyo3_mod.auction_token_budget(model_name, nodes_json, token_budget)
+            return json.loads(raw)
+        return None
+
+    def inject_cross_model_insight(
+        self,
+        agent_id: str,
+        insight_text: str,
+        explicit_symbols: List[str],
+        valid_symbols: List[str],
+        target_file: Optional[str] = None,
+    ) -> Optional[Dict[str, Any]]:
+        if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "inject_cross_model_insight"):
+            raw = self._pyo3_mod.inject_cross_model_insight(
+                agent_id, insight_text, list(explicit_symbols), list(valid_symbols), target_file
+            )
+            return json.loads(raw)
+        return None
+
+    def simulate_cow_branch(
+        self,
+        base_modules_json: str,
+        branch_id: str,
+        agent_id: str,
+        module_path: str,
+        proposed_source: str,
+        commit: bool = False,
+    ) -> Optional[Dict[str, Any]]:
+        if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "simulate_cow_branch"):
+            raw = self._pyo3_mod.simulate_cow_branch(
+                base_modules_json, branch_id, agent_id, module_path, proposed_source, commit
+            )
+            return json.loads(raw)
+        return None
+
+    def evaluate_hardware_dispatch(
+        self,
+        vram_used_pct: float,
+        vram_total_mb: int,
+        nvme_queue_depth: int,
+        ram_used_pct: float,
+        active_local_jobs: int,
+        task_weight: str,
+        requested_tokens: int,
+    ) -> Optional[Dict[str, Any]]:
+        if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "evaluate_hardware_dispatch"):
+            raw = self._pyo3_mod.evaluate_hardware_dispatch(
+                float(vram_used_pct),
+                int(vram_total_mb),
+                int(nvme_queue_depth),
+                float(ram_used_pct),
+                int(active_local_jobs),
+                task_weight,
+                int(requested_tokens),
+            )
+            return json.loads(raw)
+        return None
+
+    def check_bloom_symbol(self, symbols: List[str], query: str) -> Optional[bool]:
+        if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "check_bloom_symbol"):
+            return bool(self._pyo3_mod.check_bloom_symbol(list(symbols), query))
+        return None
+
+    def three_way_merge_cow(
+        self,
+        base_modules_json: str,
+        branch_a_source_json: str,
+        branch_b_source_json: str,
+    ) -> Optional[Dict[str, Any]]:
+        if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "three_way_merge_cow"):
+            raw = self._pyo3_mod.three_way_merge_cow(
+                base_modules_json, branch_a_source_json, branch_b_source_json
+            )
+            return json.loads(raw)
+        return None
+
 
 _GLOBAL_BRIDGE: Optional[RustCoreBridge] = None
 
@@ -1174,6 +1257,65 @@ def estimate_costs(
     model: str = "gpt-4o",
 ) -> Dict[str, Any]:
     return get_bridge().estimate_costs(raw_tokens, pruned_tokens, output_tokens=output_tokens, model=model)
+
+
+def auction_token_budget(
+    model_name: str,
+    nodes_json: str,
+    token_budget: Optional[int] = None,
+) -> Optional[Dict[str, Any]]:
+    return get_bridge().auction_token_budget(model_name, nodes_json, token_budget=token_budget)
+
+
+def inject_cross_model_insight(
+    agent_id: str,
+    insight_text: str,
+    explicit_symbols: List[str],
+    valid_symbols: List[str],
+    target_file: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    return get_bridge().inject_cross_model_insight(
+        agent_id, insight_text, explicit_symbols, valid_symbols, target_file=target_file
+    )
+
+
+def simulate_cow_branch(
+    base_modules_json: str,
+    branch_id: str,
+    agent_id: str,
+    module_path: str,
+    proposed_source: str,
+    commit: bool = False,
+) -> Optional[Dict[str, Any]]:
+    return get_bridge().simulate_cow_branch(
+        base_modules_json, branch_id, agent_id, module_path, proposed_source, commit=commit
+    )
+
+
+def evaluate_hardware_dispatch(
+    vram_used_pct: float,
+    vram_total_mb: int,
+    nvme_queue_depth: int,
+    ram_used_pct: float,
+    active_local_jobs: int,
+    task_weight: str,
+    requested_tokens: int,
+) -> Optional[Dict[str, Any]]:
+    return get_bridge().evaluate_hardware_dispatch(
+        vram_used_pct, vram_total_mb, nvme_queue_depth, ram_used_pct, active_local_jobs, task_weight, requested_tokens
+    )
+
+
+def check_bloom_symbol(symbols: List[str], query: str) -> Optional[bool]:
+    return get_bridge().check_bloom_symbol(symbols, query)
+
+
+def three_way_merge_cow(
+    base_modules_json: str,
+    branch_a_source_json: str,
+    branch_b_source_json: str,
+) -> Optional[Dict[str, Any]]:
+    return get_bridge().three_way_merge_cow(base_modules_json, branch_a_source_json, branch_b_source_json)
 
 
 class AgentKernelSandbox:
