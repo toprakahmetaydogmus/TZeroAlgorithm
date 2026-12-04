@@ -12,12 +12,13 @@
 
 *Free, open-source, and runs locally on your computer for Cursor, Claude, Windsurf, VS Code, Antigravity IDE, Cline, and Zed.*
 
-**[Try Online (No Install)](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[Windows Installer](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.0/TZero-v12.4.0-Setup.exe)** &bull; **[Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
+**[Try Online (No Install)](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[Windows Setup EXE](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/TZero-v12.4.1-Setup.exe)** &bull; **[Windows MSIX](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/TZero-v12.4.1.msix)** &bull; **[Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
 
 [![PyPI](https://img.shields.io/pypi/v/tzero-mcp?style=flat&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-mcp/)
 [![npm](https://img.shields.io/npm/v/tzero-mcp?style=flat&logo=npm)](https://www.npmjs.com/package/tzero-mcp)
 [![VS Code](https://img.shields.io/visual-studio-marketplace/v/siber-akademi.tzero-vscode?style=flat&logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=siber-akademi.tzero-vscode)
 [![Open VSX](https://img.shields.io/open-vsx/v/siber-akademi/tzero-vscode?style=flat&logo=openvsx&logoColor=white)](https://open-vsx.org/extension/siber-akademi/tzero-vscode)
+[![Packaged with Advanced Installer](https://img.shields.io/badge/Packaged%20with-Advanced%20Installer-0078D4?style=flat&logo=windows&logoColor=white)](https://www.advancedinstaller.com/)
 [![CI](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml)
 [![Stars](https://img.shields.io/github/stars/toprakahmetaydogmus/TZeroAlgorithm?style=flat&logo=github&color=f59e0b)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/stargazers)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-64748b?style=flat)](LICENSE)
@@ -65,7 +66,7 @@ With T-Zero:
    Open the **[Hugging Face Live Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** or **[Web Benchmark Hub](https://tzero-indol.vercel.app)**, paste any code, and watch T-Zero shrink it instantly.
 
 2. **Prefer a clickable installer or desktop app? (Windows)**
-   Download and run the **[Windows Setup Installer (`TZero-v12.4.0-Setup.exe`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.0/TZero-v12.4.0-Setup.exe)** — or launch the desktop studio anytime with `tzero-gui`.
+   Download and run the **[Windows Setup Installer (`TZero-v12.4.1-Setup.exe`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/TZero-v12.4.1-Setup.exe)** or the **[Windows App Package (`TZero-v12.4.1.msix`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/TZero-v12.4.1.msix)** (built with **[Advanced Installer](https://www.advancedinstaller.com/)**) — or launch the desktop studio anytime with `tzero-gui`.
 
 3. **Already use Cursor, Claude, Windsurf, or VS Code? (2 commands)**
    ```bash
@@ -799,6 +800,12 @@ Join the revolution in context engineering and deterministic token pruning!
 </a>
 
 </div>
+
+---
+
+## Build & Packaging Acknowledgments
+
+Official Windows installers (**`Setup.exe`** & **`.msix`** Desktop Bridge packages) for T-Zero releases are authored and compiled using **[Advanced Installer](https://www.advancedinstaller.com/)** by Caphyon. Special thanks to the Advanced Installer team for supporting open-source tooling with a project license!
 
 ---
 
