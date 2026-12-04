@@ -67,6 +67,8 @@ class TestSecurityIssuesRegression(unittest.TestCase):
         self.assertFalse(g_res["success"])
 
     def test_gateway_escapes_html_logs_and_defaults_to_localhost(self):
+        if not (ROOT_DIR / "tzero_gateway.py").is_file():
+            self.skipTest("tzero_gateway.py is not present in this checkout")
         import tzero_gateway
 
         tzero_gateway.METRICS["recent_logs"] = [{
