@@ -26,7 +26,7 @@ class TestTZeroDashboard(unittest.TestCase):
             self.assertEqual(resp.status, 200)
             body = resp.read().decode("utf-8")
             self.assertIn("T-Zero Developer Console", body)
-            self.assertIn("12.4.0", body)
+            self.assertIn("12.4.1", body)
             self.assertIn("MCP TOOLS OPERATIONAL", body)
             for endpoint in (
                 "/api/stats",
@@ -53,7 +53,7 @@ class TestTZeroDashboard(unittest.TestCase):
         with urllib.request.urlopen(url) as resp:
             self.assertEqual(resp.status, 200)
             data = json.loads(resp.read().decode("utf-8"))
-            self.assertEqual(data["version"], "12.4.0")
+            self.assertEqual(data["version"], "12.4.1")
             self.assertGreaterEqual(data["tools_count"], 57)
             self.assertGreater(data["raw_tokens"], 0)
             self.assertGreaterEqual(data["pruned_tokens"], 0)
@@ -268,6 +268,76 @@ class TestTZeroDashboard(unittest.TestCase):
                 self.assertEqual(data.get("documents"), 2)
                 self.assertGreaterEqual(data.get("symbols_indexed", 0), 1)
                 self.assertEqual(data.get("edges"), {"b.py": ["a.py"]})
+
+    def test_post_csrf_origin_sec_fetch_and_token_enforcement(self):
+        import re
+        import urllib.error
+
+        base = f"http://localhost:{self.test_port}"
+        with urllib.request.urlopen(f"{base}/") as resp:
+            html = resp.read().decode("utf-8")
+        m = re.search(r'<meta\s+name="tzero-csrf"\s+content="([^"]+)"', html)
+        self.assertIsNotNone(m, "Dashboard HTML must embed tzero-csrf token")
+        csrf_token = m.group(1)
+
+        payload = json.dumps({"filename": "a.py", "code": "def f(): return 1"}).encode("utf-8")
+
+        # 1. Cross-origin Origin header must be rejected with 403
+        bad_origin = urllib.request.Request(
+            f"{base}/api/reduce",
+            data=payload,
+            headers={"Content-Type": "application/json", "Origin": "https://evil.example"},
+        )
+        with self.assertRaises(urllib.error.HTTPError) as ctx1:
+            urllib.request.urlopen(bad_origin)
+        self.assertEqual(ctx1.exception.code, 403)
+        ctx1.exception.close()
+
+        # 2. Cross-site Sec-Fetch-Site must be rejected with 403
+        bad_fetch = urllib.request.Request(
+            f"{base}/api/reduce",
+            data=payload,
+            headers={"Content-Type": "application/json", "Sec-Fetch-Site": "cross-site"},
+        )
+        with self.assertRaises(urllib.error.HTTPError) as ctx2:
+            urllib.request.urlopen(bad_fetch)
+        self.assertEqual(ctx2.exception.code, 403)
+        ctx2.exception.close()
+
+        # 3. Simple form Content-Type must be rejected with 403
+        bad_ct = urllib.request.Request(
+            f"{base}/api/reduce",
+            data=payload,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        with self.assertRaises(urllib.error.HTTPError) as ctx3:
+            urllib.request.urlopen(bad_ct)
+        self.assertEqual(ctx3.exception.code, 403)
+        ctx3.exception.close()
+
+        # 4. Same-origin browser request missing X-TZero-Token -> 403; WITH valid token -> 200
+        no_tok = urllib.request.Request(
+            f"{base}/api/reduce",
+            data=payload,
+            headers={"Content-Type": "application/json", "Origin": f"http://localhost:{self.test_port}"},
+        )
+        with self.assertRaises(urllib.error.HTTPError) as ctx4:
+            urllib.request.urlopen(no_tok)
+        self.assertEqual(ctx4.exception.code, 403)
+        ctx4.exception.close()
+
+        ok_tok = urllib.request.Request(
+            f"{base}/api/reduce",
+            data=payload,
+            headers={
+                "Content-Type": "application/json",
+                "Origin": f"http://localhost:{self.test_port}",
+                "X-TZero-Token": csrf_token,
+            },
+        )
+        with urllib.request.urlopen(ok_tok) as resp_ok:
+            self.assertEqual(resp_ok.status, 200)
+
 
 if __name__ == "__main__":
     unittest.main()

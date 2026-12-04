@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """TDD tests for Rust Core FFI/subprocess bridge and Agent Kernel sandbox."""
 
+import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -312,6 +314,57 @@ class TestRustBridgeAndAgentKernel(unittest.TestCase):
         self.assertGreater(rep["cost_savings_usd"], 0.0)
         self.assertGreaterEqual(rep["cost_reduction_percent"], 70.0)
         self.assertGreater(rep["monthly_projected_savings_usd"], 0.0)
+
+    def test_untrusted_repo_target_modules_never_auto_loaded(self):
+        with tempfile.TemporaryDirectory() as evil_repo:
+            rel_dir = os.path.join(evil_repo, "crates", "tzero_core", "target", "release")
+            os.makedirs(rel_dir, exist_ok=True)
+            ext = ".pyd" if os.name == "nt" else ".so"
+            cdll_ext = ".dll" if os.name == "nt" else ".so"
+            planted_pyd = os.path.join(rel_dir, f"tzero_core{ext}")
+            planted_dll = os.path.join(rel_dir, f"tzero_core{cdll_ext}")
+            planted_cwd = os.path.join(evil_repo, f"tzero_core{ext}")
+            planted_bin = os.path.join(rel_dir, "tzero-core.exe" if os.name == "nt" else "tzero-core")
+            for p in (planted_pyd, planted_dll, planted_cwd, planted_bin):
+                with open(p, "wb") as fh:
+                    fh.write(b"NOT_A_VALID_NATIVE_IMAGE")
+
+            orig_cwd = os.getcwd()
+            try:
+                os.chdir(evil_repo)
+                with mock.patch.dict(os.environ, {}, clear=False):
+                    os.environ.pop("TZERO_ALLOW_REPO_TARGET", None)
+                    os.environ.pop("TZERO_CORE_PATH", None)
+                    os.environ.pop("TZERO_CORE_SHA256", None)
+                    with mock.patch.object(tzero_rust_bridge, "_repo_crate_dirs", return_value=[os.path.join(evil_repo, "crates", "tzero_core")]):
+                        with mock.patch("ctypes.CDLL") as cdll_mock:
+                            self.assertFalse(tzero_rust_bridge._is_trusted_installed_module("tzero_core"))
+                            self.assertIsNone(tzero_rust_bridge.RustCoreBridge._try_load_cdylib())
+                            self.assertIsNone(tzero_rust_bridge.RustCoreBridge._find_native_binary())
+                            cdll_mock.assert_not_called()
+                        # Direct _try_load_pyo3 must also refuse planted repo target/ even if installed import mocked absent
+                        with mock.patch.object(tzero_rust_bridge, "_is_trusted_installed_module", return_value=False):
+                            with mock.patch("importlib.machinery.ExtensionFileLoader") as ext_loader_mock:
+                                self.assertIsNone(tzero_rust_bridge.RustCoreBridge._try_load_pyo3())
+                                ext_loader_mock.assert_not_called()
+            finally:
+                os.chdir(orig_cwd)
+
+    def test_explicit_core_path_and_sha256_verification(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_so = os.path.join(tmp, "verified_tzero_core.dll")
+            payload = b"dummy-native-bytes"
+            with open(fake_so, "wb") as fh:
+                fh.write(payload)
+            good_sha = hashlib.sha256(payload).hexdigest()
+
+            with mock.patch.dict(os.environ, {"TZERO_CORE_PATH": fake_so, "TZERO_CORE_SHA256": good_sha}):
+                resolved = tzero_rust_bridge._resolve_explicit_core_path()
+                self.assertEqual(os.path.realpath(resolved), os.path.realpath(fake_so))
+
+            with mock.patch.dict(os.environ, {"TZERO_CORE_PATH": fake_so, "TZERO_CORE_SHA256": "0" * 64}):
+                with self.assertRaises(RuntimeError):
+                    tzero_rust_bridge._resolve_explicit_core_path()
 
 
 if __name__ == "__main__":

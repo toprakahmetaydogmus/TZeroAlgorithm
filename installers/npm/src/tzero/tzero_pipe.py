@@ -81,7 +81,7 @@ class PipeCompressor:
         try:
             if sys.platform.startswith("win"):
                 import subprocess
-                p = subprocess.Popen(["clip"], stdin=subprocess.PIPE, shell=True)
+                p = subprocess.Popen(["clip"], stdin=subprocess.PIPE, shell=False)
                 p.communicate(input=text.encode("utf-8"))
             elif sys.platform == "darwin":
                 import subprocess

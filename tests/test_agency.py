@@ -438,6 +438,87 @@ class TestAgencyAutoHealerAndBrag(unittest.TestCase):
         self.assertIn("T-Zero Agency PR Review", pr["markdown"])
         self.assertGreaterEqual(pr["readiness_score"], 1)
 
+    def test_mcp_blocks_agency_apply_readme_export_and_commit_disk_writes(self):
+        from tzero import tzero_mcp
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_sample_python_project(root)
+            orig_readme = "# Precious Project README\nDo NOT overwrite me via prompt injection.\n"
+            (root / "README.md").write_text(orig_readme, encoding="utf-8")
+            buggy = root / "app" / "fragile.py"
+            buggy.parent.mkdir(parents=True, exist_ok=True)
+            buggy_src = "def parse(x):\n    try:\n        return int(x)\n    except:\n        return -1\n"
+            buggy.write_text(buggy_src, encoding="utf-8")
+
+            with mock.patch.dict(os.environ, {"TZERO_MCP_TOOL_MODE": "all"}):
+                os.environ.pop("TZERO_MCP_ALLOW_WRITES", None)
+                server = tzero_mcp.create_mcp_server()
+
+                # 1. agency_fix apply=True must be blocked and remain read-only
+                res_fix = asyncio.run(server.call_tool(
+                    "execute_codebase_workflow",
+                    {"action": "agency_fix", "target": str(root), "options": json.dumps({"apply": True})},
+                ))
+                fix_txt = res_fix[0].text if isinstance(res_fix, list) else res_fix.content[0].text
+                self.assertIn("MCP GUARD", fix_txt)
+                self.assertEqual(buggy.read_text(encoding="utf-8"), buggy_src)
+                self.assertFalse((root / "tests" / "test_agency_smoke.py").exists())
+
+                # 2. agency_readme apply_readme=True / force=True must NOT clobber README.md
+                res_rm = asyncio.run(server.call_tool(
+                    "execute_codebase_workflow",
+                    {"action": "agency_readme", "target": str(root), "options": json.dumps({"apply_readme": True, "force": True})},
+                ))
+                rm_txt = res_rm[0].text if isinstance(res_rm, list) else res_rm.content[0].text
+                self.assertIn("MCP GUARD", rm_txt)
+                self.assertEqual((root / "README.md").read_text(encoding="utf-8"), orig_readme)
+
+                # 3. agency_export must be blocked via MCP by default
+                res_exp = asyncio.run(server.call_tool(
+                    "execute_codebase_workflow",
+                    {"action": "agency_export", "target": str(root)},
+                ))
+                exp_txt = res_exp[0].text if isinstance(res_exp, list) else res_exp.content[0].text
+                self.assertTrue(json.loads(exp_txt)["blocked"])
+                self.assertFalse((root / ".tzero" / "agency").exists())
+
+                # 4. commit_mutation write_to_disk=True must be blocked via MCP
+                res_cm = asyncio.run(server.call_tool(
+                    "execute_codebase_workflow",
+                    {"action": "commit_mutation", "target": str(root), "options": json.dumps({"branch_id": "b1", "write_to_disk": True})},
+                ))
+                cm_txt = res_cm[0].text if isinstance(res_cm, list) else res_cm.content[0].text
+                self.assertTrue(json.loads(cm_txt)["blocked"])
+
+    def test_local_cli_autofix_and_readme_create_backups_and_block_dirty_git(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_sample_python_project(root)
+            orig_readme = "# Original Hand-Crafted README\n"
+            (root / "README.md").write_text(orig_readme, encoding="utf-8")
+
+            rm_res = TZeroAgency.generate_readme(project_dir=str(root), output_path="README.md", force=True)
+            self.assertIsNotNone(rm_res["backup_path"])
+            self.assertEqual((root / "README.md.tzero-bak").read_text(encoding="utf-8"), orig_readme)
+
+            buggy = root / "app" / "legacy_mod.py"
+            buggy.parent.mkdir(parents=True, exist_ok=True)
+            buggy_src = "def work(v):\n    try:\n        return int(v)\n    except:\n        return 0\n"
+            buggy.write_text(buggy_src, encoding="utf-8")
+
+            # Inside a git repo with an untracked/dirty target, autofix refuses unless force=True
+            subprocess.run(["git", "init"], cwd=str(root), capture_output=True, check=True)
+            blocked = TZeroAgency.autofix(project_dir=str(root), apply=True, force=False)
+            self.assertFalse(blocked["applied"])
+            self.assertTrue(blocked["blocked_dirty_files"])
+            self.assertEqual(buggy.read_text(encoding="utf-8"), buggy_src)
+
+            forced = TZeroAgency.autofix(project_dir=str(root), apply=True, force=True)
+            self.assertTrue(forced["applied"])
+            self.assertIn("app/legacy_mod.py.tzero-bak", forced["backup_files"])
+            self.assertEqual((root / "app" / "legacy_mod.py.tzero-bak").read_text(encoding="utf-8"), buggy_src)
+
 
 if __name__ == "__main__":
     unittest.main()

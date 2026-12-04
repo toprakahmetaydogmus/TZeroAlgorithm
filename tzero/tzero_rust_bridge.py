@@ -12,13 +12,76 @@ from __future__ import annotations
 
 import collections
 import ctypes
+import hashlib
+import hmac
 import importlib.machinery
 import importlib.util
 import json
 import math
 import os
 import shutil
+import sys
 from typing import Any, Dict, List, Optional, Set, Tuple
+
+
+def _truthy_env(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _is_under_dir(path: str, parent: str) -> bool:
+    try:
+        p = os.path.realpath(path)
+        d = os.path.realpath(parent)
+        return os.path.commonpath([p, d]) == d
+    except (ValueError, OSError):
+        return False
+
+
+def _is_trusted_installed_module(mod_name: str) -> bool:
+    """Verify an importable module spec resolves outside untrusted workspace target/ dirs."""
+    try:
+        spec = importlib.util.find_spec(mod_name)
+    except (ImportError, ValueError, OSError):
+        return False
+    if spec is None or not getattr(spec, "origin", None):
+        return False
+    origin = str(spec.origin)
+    if origin in ("built-in", "frozen"):
+        return True
+    real_orig = os.path.realpath(origin)
+    norm_orig = real_orig.replace("\\", "/").lower()
+    if "/target/" in norm_orig or "/crates/" in norm_orig:
+        return _truthy_env("TZERO_ALLOW_REPO_TARGET")
+
+    pkg_dir = os.path.dirname(os.path.realpath(__file__))
+    if _is_under_dir(real_orig, pkg_dir):
+        return True
+
+    cwd = os.path.realpath(os.getcwd())
+    in_site = "site-packages" in norm_orig or "dist-packages" in norm_orig or _is_under_dir(real_orig, os.path.realpath(sys.prefix))
+    if _is_under_dir(real_orig, cwd) and not in_site:
+        return _truthy_env("TZERO_ALLOW_REPO_TARGET")
+    return True
+
+
+def _resolve_explicit_core_path() -> Optional[str]:
+    """Return user-supplied TZERO_CORE_PATH if present, regular file, and optional SHA-256 matches."""
+    raw = os.environ.get("TZERO_CORE_PATH", "").strip()
+    if not raw:
+        return None
+    resolved = os.path.realpath(os.path.abspath(raw))
+    if not os.path.isfile(resolved):
+        raise FileNotFoundError(f"TZERO_CORE_PATH does not point to an existing file: {raw}")
+    expected_sha = os.environ.get("TZERO_CORE_SHA256", "").strip().lower()
+    if expected_sha:
+        digest = hashlib.sha256()
+        with open(resolved, "rb") as fh:
+            for chunk in iter(lambda: fh.read(65536), b""):
+                digest.update(chunk)
+        actual_sha = digest.hexdigest().lower()
+        if not hmac.compare_digest(actual_sha, expected_sha):
+            raise RuntimeError(f"TZERO_CORE_SHA256 verification failed for {resolved}")
+    return resolved
 
 
 def _repo_crate_dirs() -> List[str]:
@@ -768,7 +831,37 @@ class RustCoreBridge:
                 self._bin_path = self._find_native_binary()
 
     @classmethod
+    def _configure_cdylib_signatures(cls, lib: Any) -> Any:
+        if hasattr(lib, "tzero_fnv1a_hash64"):
+            lib.tzero_fnv1a_hash64.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
+            lib.tzero_fnv1a_hash64.restype = ctypes.c_uint64
+        if hasattr(lib, "tzero_jaccard_shingles_f64"):
+            lib.tzero_jaccard_shingles_f64.argtypes = [
+                ctypes.c_char_p, ctypes.c_size_t,
+                ctypes.c_char_p, ctypes.c_size_t,
+                ctypes.c_size_t,
+            ]
+            lib.tzero_jaccard_shingles_f64.restype = ctypes.c_double
+        if hasattr(lib, "tzero_shannon_entropy"):
+            lib.tzero_shannon_entropy.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
+            lib.tzero_shannon_entropy.restype = ctypes.c_double
+        return lib
+
+    @classmethod
     def _try_load_cdylib(cls) -> Optional[Any]:
+        try:
+            explicit = _resolve_explicit_core_path()
+        except Exception:
+            raise
+        if explicit and explicit.lower().endswith((".dll", ".so", ".dylib")):
+            try:
+                return cls._configure_cdylib_signatures(ctypes.CDLL(explicit))
+            except OSError:
+                return None
+
+        if not _truthy_env("TZERO_ALLOW_REPO_TARGET"):
+            return None
+
         ext = ".dll" if os.name == "nt" else (
             ".dylib" if (hasattr(os, "uname") and os.uname().sysname == "Darwin") else ".so"
         )
@@ -782,44 +875,48 @@ class RustCoreBridge:
                     cand = os.path.join(crate, "target", build, fname)
                     if os.path.isfile(cand):
                         try:
-                            lib = ctypes.CDLL(cand)
-                            if hasattr(lib, "tzero_fnv1a_hash64"):
-                                lib.tzero_fnv1a_hash64.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
-                                lib.tzero_fnv1a_hash64.restype = ctypes.c_uint64
-                            if hasattr(lib, "tzero_jaccard_shingles_f64"):
-                                lib.tzero_jaccard_shingles_f64.argtypes = [
-                                    ctypes.c_char_p, ctypes.c_size_t,
-                                    ctypes.c_char_p, ctypes.c_size_t,
-                                    ctypes.c_size_t,
-                                ]
-                                lib.tzero_jaccard_shingles_f64.restype = ctypes.c_double
-                            if hasattr(lib, "tzero_shannon_entropy"):
-                                lib.tzero_shannon_entropy.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
-                                lib.tzero_shannon_entropy.restype = ctypes.c_double
-                            return lib
+                            return cls._configure_cdylib_signatures(ctypes.CDLL(cand))
                         except OSError:
                             pass
         return None
 
     @classmethod
     def _try_load_pyo3(cls) -> Optional[Any]:
-        try:
-            from tzero import tzero_core  # type: ignore
-            return tzero_core
-        except ImportError:
-            pass
-        try:
-            import tzero_core  # type: ignore
-            return tzero_core
-        except ImportError:
-            pass
-        try:
-            import tzero_jarvis_core  # type: ignore
-            return tzero_jarvis_core
-        except ImportError:
-            pass
+        explicit = _resolve_explicit_core_path()
+        if explicit and explicit.lower().endswith((".pyd", ".so", ".dylib")):
+            try:
+                loader = importlib.machinery.ExtensionFileLoader("tzero_core", explicit)
+                spec = importlib.util.spec_from_file_location("tzero_core", explicit, loader=loader)
+                if spec and spec.loader:
+                    mod = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(mod)
+                    return mod
+            except Exception:
+                return None
 
-        # Scan target directories for compiled .pyd / .so modules
+        if _is_trusted_installed_module("tzero.tzero_core"):
+            try:
+                from tzero import tzero_core  # type: ignore
+                return tzero_core
+            except ImportError:
+                pass
+        if _is_trusted_installed_module("tzero_core"):
+            try:
+                import tzero_core  # type: ignore
+                return tzero_core
+            except ImportError:
+                pass
+        if _is_trusted_installed_module("tzero_jarvis_core"):
+            try:
+                import tzero_jarvis_core  # type: ignore
+                return tzero_jarvis_core
+            except ImportError:
+                pass
+
+        # Never auto-load unverified repo crates/*/target/* unless explicitly opted in
+        if not _truthy_env("TZERO_ALLOW_REPO_TARGET"):
+            return None
+
         for crate in _repo_crate_dirs():
             for build in ("release", "debug"):
                 target_dir = os.path.join(crate, "target", build)
@@ -846,6 +943,13 @@ class RustCoreBridge:
 
     @classmethod
     def _find_native_binary(cls) -> Optional[str]:
+        explicit = _resolve_explicit_core_path()
+        if explicit and not explicit.lower().endswith((".pyd", ".dll", ".so", ".dylib")):
+            return explicit
+
+        if not _truthy_env("TZERO_ALLOW_REPO_TARGET"):
+            return None
+
         for crate in _repo_crate_dirs():
             for exe in ("tzero-core.exe", "tzero-core", "tzero-jarvis.exe", "tzero-jarvis"):
                 for build in ("release", "debug"):

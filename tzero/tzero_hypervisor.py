@@ -819,7 +819,7 @@ class HardwareLoadScheduler:
 
     @staticmethod
     def sample_telemetry(override: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        ram_pct = HardwareLoadScheduler._sample_host_ram_pct()
+        ram_pct = 40.0 if override is not None else HardwareLoadScheduler._sample_host_ram_pct()
         tel: Dict[str, Any] = {
             "gpu_name": "CPU/Integrated",
             "vram_total_mb": 0,

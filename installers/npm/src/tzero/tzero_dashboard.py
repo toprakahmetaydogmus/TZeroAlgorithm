@@ -12,10 +12,12 @@ License: MIT
 
 from __future__ import annotations
 
+import hmac
 import http.server
 import json
 import os
 import re
+import secrets
 import sys
 import threading
 import time
@@ -27,12 +29,14 @@ from tzero.tzero_polyglot import PolyglotTokenReducer
 from tzero.tzero_jarvis.causal_graph import CausalTemporalGraph
 
 DASHBOARD_PORT = 8421
+_DASHBOARD_CSRF_TOKEN = secrets.token_urlsafe(24)
 
 HTML_PAGE = """<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="tzero-csrf" content="__TZERO_CSRF_TOKEN__">
   <title>T-Zero Developer Console — Enterprise Context Architect</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -457,7 +461,7 @@ HTML_PAGE = """<!DOCTYPE html>
       <div class="brand-logo">T0</div>
       <div>
         <div class="brand-title">T-Zero Developer Console</div>
-        <div class="brand-sub" id="headerBrandSub">Enterprise AST Context Architect &bull; v12.4.0</div>
+        <div class="brand-sub" id="headerBrandSub">Enterprise AST Context Architect &bull; v12.4.1</div>
       </div>
     </div>
     <div class="header-actions">
@@ -888,7 +892,7 @@ x = 2
   </main>
 
   <footer>
-    <span id="footerBrand">T-Zero Context Architect v12.4.0</span> &bull; Developer: Toprak Ahmet Aydoğmuş &bull; Siber Akademi
+    <span id="footerBrand">T-Zero Context Architect v12.4.1</span> &bull; Developer: Toprak Ahmet Aydoğmuş &bull; Siber Akademi
   </footer>
 
   <script>
@@ -1270,9 +1274,10 @@ contract TokenVault {
       const filename = document.getElementById('filenameInput').value;
       const code = document.getElementById('codeInput').value;
       try {
+        const csrfToken = (document.querySelector('meta[name="tzero-csrf"]') || {}).content || '';
         const res = await fetch('/api/reduce', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-TZero-Token': csrfToken },
           body: JSON.stringify({ filename, code })
         });
         const data = await res.json();
@@ -1321,9 +1326,10 @@ contract TokenVault {
       status.textContent = 'Generating component spec via T-Zero Superdesign...';
       out.textContent = '// Running local pipeline...';
       try {
+        const csrfToken = (document.querySelector('meta[name="tzero-csrf"]') || {}).content || '';
         const res = await fetch('/api/superdesign/generate', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'X-TZero-Token': csrfToken },
           body: JSON.stringify({ design_type, prompt })
         });
         const data = await res.json();
@@ -1488,7 +1494,8 @@ contract TokenVault {
       try {
         const opts = { method };
         if (method !== 'GET') {
-          opts.headers = { 'Content-Type': 'application/json' };
+          const csrfToken = (document.querySelector('meta[name="tzero-csrf"]') || {}).content || '';
+          opts.headers = { 'Content-Type': 'application/json', 'X-TZero-Token': csrfToken };
           opts.body = JSON.stringify(payload || {});
         }
         const res = await fetch(endpoint, opts);
@@ -1519,7 +1526,7 @@ def compute_live_dashboard_stats(workspace_dir: str = ".") -> Dict[str, Any]:
     if cached is not None and (now - _DASHBOARD_STATS_CACHE["ts"]) < 60.0:
         return cached
 
-    version = "12.4.0"
+    version = "12.4.1"
     tools_count = 57
     try:
         from tzero import tzero_mcp
@@ -1615,8 +1622,8 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
         rel = os.path.relpath(resolved, base_root)
         if rel == ".." or rel.startswith(".." + os.sep) or os.path.isabs(rel):
             raise ValueError(f"Access denied: path outside allowed workspace or temp scope ({candidate})")
-        real_target = os.path.normpath(os.path.join(base_root, rel))
-        if not real_target.startswith(base_root):
+        real_target = os.path.realpath(os.path.normpath(os.path.join(base_root, rel)))
+        if os.path.commonpath([real_target, base_root]) != base_root:
             raise ValueError(f"Access denied: path outside allowed workspace or temp scope ({candidate})")
         return real_target
     """Handles static UI and JSON-RPC API endpoints for T-Zero Dashboard."""
@@ -1641,13 +1648,49 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
 
+    def _verify_post_security(self) -> bool:
+        """Blocks cross-origin browser CSRF, DNS-rebinding Host headers, and non-JSON simple form POSTs."""
+        host_hdr = (self.headers.get("Host") or "").strip().lower()
+        if host_hdr:
+            host_only = host_hdr.split(":")[0] if not host_hdr.startswith("[") else host_hdr.split("]")[0].lstrip("[")
+            if host_only not in ("127.0.0.1", "localhost", "::1"):
+                self._send_json({"success": False, "error": "Forbidden Host header"}, status=403)
+                return False
+
+        sec_fetch = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if sec_fetch and sec_fetch not in ("same-origin", "none"):
+            self._send_json({"success": False, "error": "Blocked cross-site Sec-Fetch-Site"}, status=403)
+            return False
+
+        content_type = (self.headers.get("Content-Type") or "").lower()
+        if "application/json" not in content_type:
+            self._send_json({"success": False, "error": "Content-Type application/json required"}, status=403)
+            return False
+
+        origin = (self.headers.get("Origin") or "").strip()
+        referer = (self.headers.get("Referer") or "").strip()
+        if origin or referer:
+            for raw_src in (origin, referer):
+                if not raw_src:
+                    continue
+                src_host = (urllib.parse.urlparse(raw_src).hostname or "").lower()
+                if src_host not in ("127.0.0.1", "localhost", "::1"):
+                    self._send_json({"success": False, "error": "Forbidden cross-origin request"}, status=403)
+                    return False
+            token_hdr = (self.headers.get("X-TZero-Token") or "").strip()
+            if not hmac.compare_digest(token_hdr, _DASHBOARD_CSRF_TOKEN):
+                self._send_json({"success": False, "error": "Invalid or missing X-TZero-Token CSRF header"}, status=403)
+                return False
+        return True
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path in ("/", "/index.html"):
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
-            self.wfile.write(HTML_PAGE.encode("utf-8"))
+            page = HTML_PAGE.replace("__TZERO_CSRF_TOKEN__", _DASHBOARD_CSRF_TOKEN)
+            self.wfile.write(page.encode("utf-8"))
         elif parsed.path == "/api/stats":
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -1758,6 +1801,8 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
 
     def do_POST(self):
+        if not self._verify_post_security():
+            return
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path == "/api/reduce":
             content_length = int(self.headers.get("Content-Length", 0))
@@ -1906,8 +1951,8 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
                 tmp_root = os.path.realpath(tempfile.gettempdir())
                 base_root = tmp_root if (raw_debt == tmp_root or raw_debt.startswith(tmp_root + os.sep)) else ws_root
                 rel_debt = os.path.relpath(raw_debt, base_root)
-                target_p = os.path.normpath(os.path.join(base_root, rel_debt))
-                if not target_p.startswith(base_root):
+                target_p = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_debt)))
+                if os.path.commonpath([target_p, base_root]) != base_root:
                     raise ValueError("Access denied: debt path outside allowed root")
                 from tzero.tzero_debt import CodeHealthAnalyzer
                 if os.path.isfile(target_p):
@@ -2017,8 +2062,8 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
                     tmp_root = os.path.realpath(tempfile.gettempdir())
                     base_root = tmp_root if (resolved_scip == tmp_root or resolved_scip.startswith(tmp_root + os.sep)) else ws_root
                     rel_scip = os.path.relpath(resolved_scip, base_root)
-                    scip_path = os.path.normpath(os.path.join(base_root, rel_scip))
-                    if not scip_path.startswith(base_root):
+                    scip_path = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_scip)))
+                    if os.path.commonpath([scip_path, base_root]) != base_root:
                         raise ValueError("Access denied: SCIP path outside allowed root")
                     if not os.path.isfile(scip_path):
                         resp = {"success": False, "error": f"SCIP/LSIF index file not found: {raw_scip}"}
@@ -2052,7 +2097,12 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
                 preset = payload.get("preset")
                 skill_id = payload.get("skill_id")
                 if action in ("fix", "autofix"):
-                    fres = TZeroAgency.autofix(project_dir=target_p, apply=bool(payload.get("apply", False)))
+                    csrf_ok = hmac.compare_digest(
+                        (self.headers.get("X-TZero-Token") or "").strip(),
+                        _DASHBOARD_CSRF_TOKEN,
+                    )
+                    req_apply = bool(payload.get("apply", False)) and csrf_ok
+                    fres = TZeroAgency.autofix(project_dir=target_p, apply=req_apply)
                     resp = {"success": True, **fres}
                 elif action in ("brag", "share"):
                     bres = TZeroAgency.brag(project_dir=target_p)

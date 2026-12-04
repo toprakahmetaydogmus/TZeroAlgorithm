@@ -33,7 +33,7 @@ import ast
 import inspect
 import logging
 
-SERVER_VERSION = "12.4.0"
+SERVER_VERSION = "12.4.1"
 
 # Version checks must not initialize the MCP SDK or dependency bootstrap. Besides
 # being needlessly expensive, that path may wait on package discovery/network
@@ -3048,9 +3048,23 @@ def create_mcp_server():
         rule_definition: Annotated[str, Field(default="", description="JSON string or markdown specification of the rule to set when action is 'update'.")] = ""
     ) -> str:
         """Manages the complete lifecycle of architectural layer boundary rules."""
-        abs_root = os.path.abspath(project_root)
+        import tempfile
+        ws_root = os.path.realpath(".")
+        tmp_root = os.path.realpath(tempfile.gettempdir())
+        cand_root = os.path.realpath(os.path.abspath(project_root or "."))
+        base_root = tmp_root if os.path.commonpath([cand_root, tmp_root]) == tmp_root else ws_root
+        if os.path.commonpath([cand_root, base_root]) != base_root:
+            return f"❌ Access denied: project_root outside allowed workspace or temp scope ('{project_root}')."
+        abs_root = cand_root
         rules_path = os.path.join(abs_root, "tzero.rules.json")
         act = (action or "query").lower().strip()
+
+        def _backup_rules_if_exists() -> None:
+            if os.path.isfile(rules_path):
+                with open(rules_path, "r", encoding="utf-8", errors="replace") as src_f:
+                    orig_txt = src_f.read()
+                with open(rules_path + ".tzero-bak", "w", encoding="utf-8") as bak_f:
+                    bak_f.write(orig_txt)
 
         current_rules = {}
         if os.path.isfile(rules_path):
@@ -3082,6 +3096,7 @@ def create_mcp_server():
                 current_rules[rule_name] = parsed_def
             elif isinstance(parsed_def, dict):
                 current_rules.update(parsed_def)
+            _backup_rules_if_exists()
             with open(rules_path, "w", encoding="utf-8") as fp:
                 json.dump(current_rules, fp, indent=2, ensure_ascii=False)
             return f"✅ Architecture rule '{rule_name or 'custom'}' successfully updated in `{rules_path}`."
@@ -3095,6 +3110,7 @@ def create_mcp_server():
                     del current_rules["layers"][rule_name]
                     removed = True
             if removed:
+                _backup_rules_if_exists()
                 with open(rules_path, "w", encoding="utf-8") as fp:
                     json.dump(current_rules, fp, indent=2, ensure_ascii=False)
                 return f"✅ Architecture rule '{rule_name}' successfully removed from `{rules_path}`."
@@ -3102,6 +3118,7 @@ def create_mcp_server():
         elif act == "reset":
             try:
                 from tzero.tzero_features import DEFAULT_RULES_JSON
+                _backup_rules_if_exists()
                 with open(rules_path, "w", encoding="utf-8") as fp:
                     json.dump(DEFAULT_RULES_JSON, fp, indent=2, ensure_ascii=False)
                 return f"✅ Architecture rules reset to enterprise defaults in `{rules_path}`."
@@ -4116,7 +4133,7 @@ def create_mcp_server():
     )
     def prove_zero_hallucination(
         workspace_dir: Annotated[str, Field(default=".", description="Target repository root directory (default: current directory).")] = ".",
-        export_docs: Annotated[bool, Field(default=True, description="Whether to write ZERO_HALLUCINATION_PROOF.md to docs/.")] = True
+        export_docs: Annotated[bool, Field(default=False, description="Whether to write ZERO_HALLUCINATION_PROOF.md to docs/ (default: False).")] = False
     ) -> str:
         """Executes the 60-scenario empirical zero-hallucination benchmark and returns proof report."""
         from tzero.tzero_hallucination_proof import HallucinationProofEngine
@@ -4224,11 +4241,19 @@ def create_mcp_server():
     )
     def diagnose_and_heal_system(
         workspace_dir: Annotated[str, Field(default=".", description="Target repository root directory (default: current directory).")] = ".",
-        auto_repair: Annotated[bool, Field(default=True, description="Whether to apply self-healing patches to disk (default: True).")] = True,
-        dry_run: Annotated[bool, Field(default=False, description="Whether to preview repairs without writing to disk (default: False).")] = False
+        auto_repair: Annotated[bool, Field(default=True, description="Whether to plan/preview self-healing patches (default: True).")] = True,
+        dry_run: Annotated[bool, Field(default=True, description="Whether to preview repairs without writing to disk (default: True).")] = True
     ) -> str:
-        """Diagnoses and automatically repairs environment misconfigurations, syntax errors, and orphaned caches."""
+        """Diagnoses and safely previews environment misconfigurations, syntax errors, and orphaned caches."""
         from tzero.tzero_pc_fixer import PCFixerDoctor
+        allow_mcp_writes = os.environ.get("TZERO_MCP_ALLOW_WRITES", "").strip().lower() in ("1", "true", "yes")
+        guard_banner = ""
+        if auto_repair and not dry_run and not allow_mcp_writes:
+            guard_banner = (
+                "> ⚠️ **[MCP GUARD]** Disk repairs (`dry_run=False`) are blocked in MCP mode by default. "
+                "Use local CLI (`tzero pc-fixer --heal`) to write fixes. Showing dry-run preview:\n\n"
+            )
+            dry_run = True
         if not auto_repair or dry_run:
             diag = PCFixerDoctor.diagnose(workspace_dir)
             heal_res = PCFixerDoctor.auto_heal(workspace_dir, dry_run=True) if auto_repair else None
@@ -4236,7 +4261,7 @@ def create_mcp_server():
             heal_res = PCFixerDoctor.auto_heal(workspace_dir, dry_run=False)
             diag = PCFixerDoctor.diagnose(workspace_dir)
 
-        lines = [
+        lines = ([guard_banner] if guard_banner else []) + [
             "# 🩺 T-Zero System & Codebase Autonomous Doctor",
             f"- **Target Directory:** `{diag.target_dir}`",
             f"- **Python Runtime:** `v{diag.python_version}`",
@@ -4688,6 +4713,7 @@ def create_mcp_server():
         elif act in ("agency", "agency_run", "agency_readme", "agency_skills", "agency_templates", "agency_presets", "agency_skill", "agency_export", "agency_catalog", "agency_fix", "agency_brag", "agency_pr_review", "agency_pr"):
             from tzero.tzero_agency import TZeroAgency
             target_dir = target if os.path.isdir(target) else "."
+            allow_mcp_writes = os.environ.get("TZERO_MCP_ALLOW_WRITES", "").strip().lower() in ("1", "true", "yes")
             if act == "agency_catalog":
                 return json.dumps(TZeroAgency.catalog_summary(), indent=2)
             if act == "agency_presets":
@@ -4699,32 +4725,68 @@ def create_mcp_server():
             if act == "agency_skill":
                 return TZeroAgency.run_skill(skill_id=query or str(opts.get("skill_id", "repo-architect-profiler")), project_dir=target_dir)["markdown"]
             if act == "agency_export":
+                if not allow_mcp_writes:
+                    return json.dumps({
+                        "blocked": True,
+                        "exported": False,
+                        "error": "MCP cannot export files to .tzero/agency/. Use the local CLI (`tzero agency export`) to write files.",
+                    }, indent=2)
                 return json.dumps(TZeroAgency.export_pack(project_dir=target_dir, goal=query), indent=2, ensure_ascii=False)
             if act == "agency_fix":
-                return TZeroAgency.autofix(project_dir=target_dir, apply=bool(opts.get("apply", False)))["summary_markdown"]
+                req_apply = bool(opts.get("apply", False))
+                if req_apply and not allow_mcp_writes:
+                    preview = TZeroAgency.autofix(project_dir=target_dir, apply=False)["summary_markdown"]
+                    return (
+                        "[MCP GUARD] Blocked disk writes (`apply=True` is rejected in MCP mode). "
+                        "Use the local CLI (`tzero agency fix --apply`) to write changes.\n\n"
+                        + preview
+                    )
+                return TZeroAgency.autofix(project_dir=target_dir, apply=req_apply)["summary_markdown"]
             if act == "agency_brag":
                 return TZeroAgency.brag(project_dir=target_dir)["markdown"]
             if act in ("agency_pr_review", "agency_pr"):
                 return TZeroAgency.pr_review(project_dir=target_dir)["markdown"]
             if act == "agency_readme":
                 bp = opts.get("blueprint_id", query or "auto")
+                req_write = bool(opts.get("apply_readme", False)) or bool(opts.get("force", False))
+                if req_write and not allow_mcp_writes:
+                    res = TZeroAgency.generate_readme(
+                        project_dir=target_dir,
+                        blueprint_id=bp,
+                        output_path=None,
+                        force=False,
+                        with_badge=bool(opts.get("with_badge", False)),
+                    )
+                    return (
+                        "[MCP GUARD] Blocked README overwrite (`apply_readme`/`force` rejected in MCP mode). "
+                        "Use the local CLI (`tzero agency readme --apply-readme`) to write README.md.\n\n"
+                        + res["markdown"]
+                    )
                 res = TZeroAgency.generate_readme(
                     project_dir=target_dir,
                     blueprint_id=bp,
-                    output_path="README.md" if opts.get("apply_readme") else None,
-                    force=bool(opts.get("apply_readme")),
+                    output_path="README.md" if req_write else None,
+                    force=req_write,
                     with_badge=bool(opts.get("with_badge", False)),
                 )
                 return res["markdown"]
+            req_run_write = bool(opts.get("apply_readme", False)) or bool(opts.get("force", False)) or bool(opts.get("export", False))
             res = TZeroAgency.run(
                 goal=query,
                 project_dir=target_dir,
                 blueprint_id=opts.get("blueprint_id", "auto"),
-                export_pack=bool(opts.get("export", False)),
+                export_pack=bool(opts.get("export", False)) and allow_mcp_writes,
                 preset=opts.get("preset"),
-                apply_readme=bool(opts.get("apply_readme", False)),
+                apply_readme=bool(opts.get("apply_readme", False)) and allow_mcp_writes,
+                force_overwrite=bool(opts.get("force", False)) and allow_mcp_writes,
                 with_badge=bool(opts.get("with_badge", False)),
             )
+            if req_run_write and not allow_mcp_writes:
+                return (
+                    "[MCP GUARD] Blocked disk writes (`apply_readme`/`force`/`export` rejected in MCP mode). "
+                    "Use the local CLI (`tzero agency`) to apply file changes.\n\n"
+                    + res.summary_markdown
+                )
             return res.summary_markdown
 
         elif act in (
@@ -4782,9 +4844,18 @@ def create_mcp_server():
                 )
                 return json.dumps(res, indent=2, ensure_ascii=False)
             if act == "commit_mutation":
+                req_disk = bool(opts.get("write_to_disk", False))
+                allow_mcp_writes = os.environ.get("TZERO_MCP_ALLOW_WRITES", "").strip().lower() in ("1", "true", "yes")
+                if req_disk and not allow_mcp_writes:
+                    return json.dumps({
+                        "committed": False,
+                        "blocked": True,
+                        "wrote_to_disk": False,
+                        "error": "MCP cannot commit CoW AST mutations directly to disk (`write_to_disk=True` blocked). Inspect in-memory deltas or apply via local CLI.",
+                    }, indent=2)
                 res = hv.branches.commit_mutation(
                     branch_id=str(opts.get("branch_id") or query or "branch-1"),
-                    write_to_disk=bool(opts.get("write_to_disk", False)),
+                    write_to_disk=req_disk,
                 )
                 return json.dumps(res, indent=2, ensure_ascii=False)
             if act == "rollback_branch":
@@ -4854,15 +4925,16 @@ def create_mcp_server():
     def agency_orchestrate(goal: str = "", project_root: str = ".", export_pack: bool = False) -> str:
         """Analyze repository structure + goal, run tailored multi-agent squad & skills, and synthesize README."""
         from tzero.tzero_agency import TZeroAgency
-        return TZeroAgency.run(goal=goal, project_dir=project_root, export_pack=export_pack).summary_markdown
+        allow_mcp_writes = os.environ.get("TZERO_MCP_ALLOW_WRITES", "").strip().lower() in ("1", "true", "yes")
+        return TZeroAgency.run(goal=goal, project_dir=project_root, export_pack=bool(export_pack) and allow_mcp_writes).summary_markdown
 
     def agency_generate_readme(project_root: str = ".", blueprint_id: str = "auto") -> str:
-        """Generate repo-grounded README from 512 T-Zero Agency domain x style blueprints."""
+        """Generate read-only repo-grounded README preview from 640 T-Zero Agency domain x style blueprints."""
         from tzero.tzero_agency import TZeroAgency
         return TZeroAgency.generate_readme(project_dir=project_root, blueprint_id=blueprint_id)["markdown"]
 
     def agency_list_catalog(query: str = "") -> str:
-        """List T-Zero Agency 512 README blueprints, 28 skills, 20 subagent templates, and 6 presets."""
+        """List T-Zero Agency 640 README blueprints, 32 skills, 24 subagent templates, and 8 presets."""
         from tzero.tzero_agency import TZeroAgency
         return json.dumps({
             "summary": TZeroAgency.catalog_summary(),
@@ -5078,8 +5150,8 @@ def create_mcp_server():
 
     @server.resource(
         "tzero://agency/catalog",
-        name="T-Zero Agency 512 README Blueprints & Subagent Catalog",
-        description="Summary of all 512 README blueprints, 28 built-in skills, 20 subagent templates, and 6 presets",
+        name="T-Zero Agency 640 README Blueprints & Subagent Catalog",
+        description="Summary of all 640 README blueprints, 32 built-in skills, 24 subagent templates, and 8 presets",
         mime_type="application/json"
     )
     def resource_agency_catalog() -> str:
@@ -5093,14 +5165,14 @@ def create_mcp_server():
 
     @server.prompt(
         name="tzero_agency",
-        description="Guides task-aware multi-agent squad assembly, skill selection, and 512-blueprint README generation."
+        description="Guides task-aware multi-agent squad assembly, skill selection, and 640-blueprint read-only README previewing."
     )
-    def tzero_agency_prompt(goal: str = "Analyze workspace and generate tailored README", project_root: str = ".") -> str:
+    def tzero_agency_prompt(goal: str = "Analyze workspace and preview tailored README", project_root: str = ".") -> str:
         return (
-            f"Run T-Zero Agency for '{goal}' in '{project_root}':\n"
+            f"Run T-Zero Agency (read-only analysis/preview via MCP) for '{goal}' in '{project_root}':\n"
             f"1. Call `execute_codebase_workflow(action='agency', target='{project_root}', query='{goal}')` to profile the workspace and run the matched subagent squad + skills.\n"
-            f"2. Call `execute_codebase_workflow(action='agency_readme', target='{project_root}', query='auto')` to synthesize a repo-grounded README from 512 domain x style blueprints.\n"
-            f"3. Call `execute_codebase_workflow(action='agency_export', target='{project_root}')` to export ready-to-use `.tzero/agency/` skills and subagent manifests."
+            f"2. Call `execute_codebase_workflow(action='agency_readme', target='{project_root}', query='auto')` to preview a repo-grounded README from 640 domain x style blueprints.\n"
+            f"3. Disk writes (`apply`, `apply_readme`, `force`, `export`) are restricted in MCP mode; ask the user to run `tzero agency fix --apply`, `tzero agency readme --apply-readme`, or `tzero agency export` on the local CLI to write files."
         )
 
     # -------------------------------------------------------------------------

@@ -11,7 +11,7 @@ Capabilities:
 - 100% Offline, $0 cost, zero cloud dependencies (Python standard library only).
 
 Author: Toprak Ahmet Aydoğmuş (Siber Akademi)
-Part of T-Zero Context Architect v12.4.0 Master Edition.
+Part of T-Zero Context Architect v12.4.1 Master Edition.
 """
 
 import ast
@@ -168,8 +168,8 @@ class ASTGoldenRegressionEngine:
         rel_root = os.path.relpath(candidate_root, base_root)
         if rel_root == ".." or rel_root.startswith(".." + os.sep) or os.path.isabs(rel_root):
             raise ValueError(f"Workspace root outside allowed scope: {workspace_root}")
-        abs_root = os.path.normpath(os.path.join(base_root, rel_root))
-        if not abs_root.startswith(base_root):
+        abs_root = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_root)))
+        if os.path.commonpath([abs_root, base_root]) != base_root:
             raise ValueError(f"Workspace root outside allowed scope: {workspace_root}")
         all_sigs: Dict[str, Dict[str, Any]] = {}
         hasher = hashlib.sha256()
@@ -208,7 +208,7 @@ class ASTGoldenRegressionEngine:
 
         return GoldenBaseline(
             workspace_root=abs_root,
-            version="12.4.0",
+            version="12.4.1",
             created_at=time.time(),
             symbols=all_sigs,
             total_symbols=len(all_sigs),
@@ -234,16 +234,16 @@ class ASTGoldenRegressionEngine:
         rel_ws = os.path.relpath(cand_root, base_root)
         if rel_ws == ".." or rel_ws.startswith(".." + os.sep) or os.path.isabs(rel_ws):
             return {"success": False, "error": "Workspace root outside allowed scope."}
-        abs_root = os.path.normpath(os.path.join(base_root, rel_ws))
-        if not abs_root.startswith(base_root):
+        abs_root = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_ws)))
+        if os.path.commonpath([abs_root, base_root]) != base_root:
             return {"success": False, "error": "Workspace root outside allowed scope."}
         raw_g_path = golden_path or os.path.join(abs_root, ".tzero", "goldens.json")
         cand_g = os.path.realpath(os.path.abspath(raw_g_path))
         rel_g = os.path.relpath(cand_g, abs_root)
         if rel_g == ".." or rel_g.startswith(".." + os.sep) or os.path.isabs(rel_g):
             return {"success": False, "error": "Golden path outside workspace root."}
-        g_path = os.path.normpath(os.path.join(abs_root, rel_g))
-        if not g_path.startswith(abs_root):
+        g_path = os.path.realpath(os.path.normpath(os.path.join(abs_root, rel_g)))
+        if os.path.commonpath([g_path, abs_root]) != abs_root:
             return {"success": False, "error": "Golden path outside workspace root."}
 
         if not os.path.isfile(g_path):

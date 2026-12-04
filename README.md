@@ -6,11 +6,13 @@
   <img src="assets/siber_akademi_logo.png" width="88" height="88" alt="Siber Akademi — T-Zero" style="border-radius: 18px;" />
 </a>
 
-# T-Zero: Deterministic AST Context Compressor & MCP Server
+# T-Zero
 
-**Cut LLM coding context tokens by 85–95% locally — keep target implementations intact while pruning dependencies to typed AST skeletons, zero-leak scanned before hitting any model.**
+**Give your AI coding assistant only the code it actually needs — spend less, stay safe, and get clearer answers.**
 
-**[Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[Hugging Face Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Colab](https://colab.research.google.com/github/toprakahmetaydogmus/TZeroAlgorithm/blob/main/notebooks/tzero_quickstart.ipynb)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
+*Free, open-source, and runs locally on your computer for Cursor, Claude, Windsurf, VS Code, Antigravity IDE, Cline, and Zed.*
+
+**[Try Online (No Install)](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[Windows Installer](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.0/TZero-v12.4.0-Setup.exe)** &bull; **[Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
 
 [![PyPI](https://img.shields.io/pypi/v/tzero-mcp?style=flat&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-mcp/)
 [![npm](https://img.shields.io/npm/v/tzero-mcp?style=flat&logo=npm)](https://www.npmjs.com/package/tzero-mcp)
@@ -21,8 +23,81 @@
 [![License](https://img.shields.io/badge/license-AGPL--3.0-64748b?style=flat)](LICENSE)
 <!-- M8ven MCP Compliance: https://m8ven.ai/badge/mcp/toprakahmetaydogmus/tzeroalgorithm -->
 
+</div>
+
+---
+
+## What Is T-Zero? (Explained Simply)
+
+Imagine asking a friend to fix one sentence on **page 42 of a 500-page book**. Instead of showing them page 42, you hand them the entire 500-page book every single time you ask a question. They would read slowly, get overwhelmed, and might even charge you by the page.
+
+That is what normally happens when you use an AI coding assistant (like Cursor, Claude, Copilot, or Windsurf).
+
+**T-Zero fixes that.** Before your editor sends your project to an AI, T-Zero sits quietly on your computer and prepares a clean package:
+1. It keeps **the exact file you are editing** completely intact.
+2. It turns the **other files in your project** into a short, tidy outline (just names and summaries — no clutter).
+3. It checks for **accidentally pasted passwords or API keys** so sensitive info does not leave your computer.
+
+### Why Use It? (Zero Jargon)
+
+| Benefit | What it means for you |
+| :--- | :--- |
+| **Your AI limits last much longer** | Instead of feeding thousands of lines of noise to the AI, T-Zero cuts out 85–95% of extra text — saving your plan limits and API budget. |
+| **Safer by default** | Scans your files locally for secrets (like API keys or database passwords) before anything reaches an AI model. |
+| **Smarter, less confused AI** | With less clutter in front of it, the AI stays focused on your task and stops inventing functions that do not exist. |
+| **100% free & runs on your machine** | Core code analysis and secret scanning happen locally on your own computer with no subscription or extra AI account. |
+
+### How It Looks in Practice
+
+```text
+Without T-Zero:
+  You: "Fix the checkout button"
+  AI reads: 50 files in full (10,000+ lines)  -->  Slow, expensive, hits usage limits quickly
+
+With T-Zero:
+  You: "Fix the checkout button"
+  AI reads: Checkout code in full + a tiny 1-page map of the rest  -->  Fast, accurate, minimal cost
+```
+
+### Get Started in 3 Easy Ways (Pick What Suits You)
+
+1. **Just want to try it in your browser? (No installation)**
+   Open the **[Hugging Face Live Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** or **[Web Benchmark Hub](https://tzero-indol.vercel.app)**, paste any code, and watch T-Zero shrink it instantly.
+
+2. **Prefer a clickable installer or desktop app? (Windows)**
+   Download and run the **[Windows Setup Installer (`TZero-v12.4.0-Setup.exe`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.0/TZero-v12.4.0-Setup.exe)** — or launch the desktop studio anytime with `tzero-gui`.
+
+3. **Already use Cursor, Claude, Windsurf, or VS Code? (2 commands)**
+   ```bash
+   pip install --upgrade tzero-mcp
+   tzero init
+   ```
+   `tzero init` automatically detects your installed AI code editor and connects T-Zero for you in one second.
+
+> ⭐ **If T-Zero helps you save AI limits or keeps your workflow cleaner, [star the repo on GitHub](https://github.com/toprakahmetaydogmus/TZeroAlgorithm)** — it helps more people find free, local developer tools.
+
+<details>
+<summary>🧭 <b>Jump to Advanced & Technical Sections</b> (Architecture, Benchmarks, 21 MCP Tools, Security Proofs)</summary>
+
+- **Overview & Quickstart:** [Advanced Technical Overview](#advanced-documentation) &bull; [10-Second Code Proof](#visual-proof) &bull; [Developer Quickstart](#developer-quickstart)
+- **Core Platform:** [Executive Summary & Tool Matrix](#why-t-zero) &bull; [T-Zero Agency & Swarm Hypervisor Pro](#tzero-agency) &bull; [1-Click IDE Setup](#universal-1-click-ide-setup)
+- **Capabilities & Tools:** [21 Canonical MCP Tools](#the-21-canonical-mcp-tools) &bull; [Language Support](#language-support-breakdown) &bull; [Turbo Overdrive](#turbo-overdrive-burst-accelerator) &bull; [Subagent Swarm](#autonomous-dynamic-subagent-swarm)
+- **Proofs & Security:** [Empirical Benchmarks](#task-completion-benchmark) &bull; [Tool Quality (TDQS)](#tdqs-certification) &bull; [Reality-Lock (0% Hallucination)](#pre-flight-reality-lock) &bull; [Security & Secret Scanner](#security-architecture)
+- **Ecosystem & Support:** [Local CI Shield](#tzero-local-ci) &bull; [PC-Fixer Doctor](#tzero-pc-fixer) &bull; [Rust Hybrid Core](#rust-hybrid-core) &bull; [Support & Donations](#support-tzero)
+
+</details>
+
+---
+
+<a id="advanced-documentation"></a>
+# Advanced & Technical Documentation
+
+> **For engineers, AI architects, and power users:** Below is the complete technical reference for T-Zero's deterministic AST context compressor, Model Context Protocol (MCP) server, empirical benchmarks, security architecture, and autonomous tooling.
+
+<div align="center">
+
 <p align="center">
-  <b>Works with Cursor &bull; Claude Code &bull; Claude Desktop &bull; Windsurf &bull; Cline &bull; VS Code &bull; Zed &bull; Antigravity IDE</b>
+  <b>Deterministic AST Context Compressor &bull; Universal MCP Server (21 Canonical / 58 Runtime Tools) &bull; Rust + Python Hybrid Engine</b>
 </p>
 
 <p align="center">
@@ -33,6 +108,7 @@
 
 </div>
 
+<a id="visual-proof"></a>
 ### Why Developers Switch to T-Zero (10-Second Visual Proof)
 
 Instead of dumping 500 lines of raw implementation into Cursor or Claude, T-Zero preserves your active function in full and collapses surrounding dependencies to typed AST contracts:
@@ -45,7 +121,8 @@ def dispatch_invoice(order_id):                   def dispatch_invoice(order_id:
     ... # 68 lines of PDF & SMTP retries
 ```
 
-### Quickstart (30 Seconds)
+<a id="developer-quickstart"></a>
+### Developer Quickstart (30 Seconds)
 
 ```bash
 # 1. Instant Zero-Install MCP (Cursor / Claude Desktop / Windsurf):
@@ -57,17 +134,15 @@ tzero init
 
 # 3. VS Code / Cursor / Windsurf Extension:
 code --install-extension siber-akademi.tzero-vscode
-# (or local VSIX: code --install-extension dist/tzero-vscode-12.4.0.vsix)
+# (or local VSIX: code --install-extension dist/tzero-vscode-12.4.1.vsix)
 
 # 4. Native Windows Setup EXE (Advanced Installer) / Portable ZIP / Shell:
 # Setup Installer: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.0/TZero-v12.4.0-Setup.exe
 # Standalone EXEs: TZeroAlgorithm.exe, TZeroCLI.exe, TZeroMCP.exe, TZeroCI.exe, AddMCP.exe
-# Windows x64 ZIP: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.0/TZero-v12.4.0-Windows-x64.zip
+# Windows x64 ZIP: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/TZero-v12.4.1-Windows-x64.zip
 # Windows PowerShell: irm https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.sh | bash
 ```
-
-> ⭐ **If T-Zero saves you prompt tokens or API costs, [star the repo on GitHub](https://github.com/toprakahmetaydogmus/TZeroAlgorithm)** — it helps more developers discover local AST tooling.
 
 <details>
 <summary>📚 <b>Navigation & All Live Links</b> (Whitepaper, Benchmarks, Colab, Badges)</summary>
@@ -168,7 +243,7 @@ tzero init --zed           # Zed Editor
 
 # Install official VS Code / Cursor Extension:
 code --install-extension siber-akademi.tzero-vscode
-# (or local VSIX: code --install-extension dist/tzero-vscode-12.4.0.vsix)
+# (or local VSIX: code --install-extension dist/tzero-vscode-12.4.1.vsix)
 ```
 
 ### Manual Configuration Snippets (Any MCP Client)
@@ -626,6 +701,7 @@ curl -fsSL https://raw.githubusercontent.com/toprakahmetaydogmus/tzero-pc-fixer/
 
 ---
 
+<a id="rust-hybrid-core"></a>
 ## What's New in v12.0.0: Turbo Rust Hybrid Core & Multi-Language Tree-Sitter
 T-Zero runs on a high-performance **dual-engine hybrid architecture**:
 - **Native Rust Core (`crates/tzero_core`):** Zero-copy Tree-sitter AST pruning for Python, TypeScript, Rust, and Go; sub-millisecond BPE token counting with `tiktoken-rs` (>940,000 tokens/sec); and bitwise Shannon entropy secret scanning ($H \ge 4.75$ in <4.4ms).
@@ -643,6 +719,7 @@ If a developer asks an AI agent to **"inspect this repository"**, **"summarize T
 
 ---
 
+<a id="support-tzero"></a>
 ## Support Open-Source Innovation: Keep T-Zero 100% Free
 
 Hi! I'm **Toprak Ahmet Aydoğmuş** from Siber Akademi. I built T-Zero from scratch to solve context window bloat, token bills, and AI hallucinations for developers worldwide with local analysis tools.

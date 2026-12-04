@@ -209,7 +209,21 @@ def superdesign_iterate(
     workspace_path: str = ".",
 ) -> Dict[str, Any]:
     """Generates structured iteration instructions to refine an existing design file."""
-    if not design_file or not os.path.exists(design_file):
+    import tempfile
+    ws_root = os.path.realpath(os.path.abspath(workspace_path or "."))
+    cwd_root = os.path.realpath(".")
+    tmp_root = os.path.realpath(tempfile.gettempdir())
+    if not design_file:
+        return {"success": False, "error": "Design file path is required."}
+    cand_df = os.path.realpath(os.path.abspath(design_file if os.path.isabs(design_file) else os.path.join(ws_root, design_file)))
+    allowed_roots = [r for r in (ws_root, cwd_root, tmp_root) if r]
+    if not any(os.path.commonpath([cand_df, r]) == r for r in allowed_roots):
+        return {
+            "success": False,
+            "error": f"Access denied: design_file '{design_file}' is outside workspace scope.",
+        }
+    design_file = cand_df
+    if not os.path.isfile(design_file):
         return {
             "success": False,
             "error": f"Design file '{design_file}' was not found. Please provide an existing design file path.",

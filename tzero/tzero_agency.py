@@ -3039,6 +3039,9 @@ class AgencyOrchestrator:
             if apply_readme:
                 readme_out = Path(target) / "README.md"
                 if not readme_out.exists() or force_overwrite:
+                    if readme_out.exists():
+                        bak_path = readme_out.with_name(readme_out.name + ".tzero-bak")
+                        bak_path.write_text(readme_out.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
                     readme_out.write_text(readme_text, encoding="utf-8")
                     applied_readme_path = str(readme_out)
 
@@ -3243,6 +3246,34 @@ class AgencyAutoHealer:
             "_updated_source": content,
         }
 
+    @staticmethod
+    def _dirty_git_files(root: Path, rel_paths: Sequence[str]) -> List[str]:
+        """Return target paths that currently have uncommitted changes or are untracked in git."""
+        if not (root / ".git").exists():
+            return []
+        import subprocess
+        dirty: List[str] = []
+        existing = [rp for rp in rel_paths if (root / rp).is_file()]
+        if not existing:
+            return []
+        try:
+            proc = subprocess.run(
+                ["git", "status", "--porcelain", "--untracked-files=all", "--", *existing],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                timeout=4,
+                encoding="utf-8",
+                errors="ignore",
+            )
+            if proc.returncode == 0:
+                for line in proc.stdout.splitlines():
+                    if len(line) > 3:
+                        dirty.append(line[3:].strip())
+        except Exception:
+            pass
+        return dirty
+
     @classmethod
     def heal(
         cls,
@@ -3250,6 +3281,7 @@ class AgencyAutoHealer:
         apply: bool = False,
         scaffold_tests: bool = True,
         fix_bare_excepts: bool = True,
+        force: bool = False,
     ) -> Dict[str, Any]:
         root = Path(project_dir).resolve()
         orch = AgencyOrchestrator(workspace_dir=str(root))
@@ -3269,12 +3301,21 @@ class AgencyAutoHealer:
                 planned.append(smoke)
 
         applied_files: List[str] = []
+        backup_files: List[str] = []
+        blocked_dirty_files: List[str] = []
         if apply and planned:
-            for item in planned:
-                out_path = root / item["file"]
-                out_path.parent.mkdir(parents=True, exist_ok=True)
-                out_path.write_text(item["_updated_source"], encoding="utf-8")
-                applied_files.append(item["file"])
+            if not force:
+                blocked_dirty_files = cls._dirty_git_files(root, [item["file"] for item in planned])
+            if not blocked_dirty_files:
+                for item in planned:
+                    out_path = root / item["file"]
+                    out_path.parent.mkdir(parents=True, exist_ok=True)
+                    if out_path.is_file():
+                        bak_path = out_path.with_name(out_path.name + ".tzero-bak")
+                        bak_path.write_text(out_path.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
+                        backup_files.append(item["file"] + ".tzero-bak")
+                    out_path.write_text(item["_updated_source"], encoding="utf-8")
+                    applied_files.append(item["file"])
 
         public_patches = [
             {k: v for k, v in item.items() if not k.startswith("_")}
@@ -3293,14 +3334,23 @@ class AgencyAutoHealer:
             after_score = before_res.readiness_score
             after_grade = before_res.readiness_grade
 
-        mode_label = "APPLIED" if apply else "PREVIEW (Dry Run — pass --apply to write changes)"
+        if blocked_dirty_files:
+            mode_label = f"BLOCKED (dirty/untracked git files: {', '.join(blocked_dirty_files)} — commit/stash or pass --force)"
+        else:
+            mode_label = "APPLIED" if apply else "PREVIEW (Dry Run — pass --apply to write changes)"
         lines = [
             f"# T-Zero Agency Auto-Healer — `{prof.project_name}`",
             f"- **Mode:** `{mode_label}`",
             f"- **Readiness:** `{before_res.readiness_score}/100 ({before_res.readiness_grade})` -> `{after_score}/100 ({after_grade})`",
-            f"- **Planned Fixes:** `{len(public_patches)}` | **Files Written:** `{len(applied_files)}`",
+            f"- **Planned Fixes:** `{len(public_patches)}` | **Files Written:** `{len(applied_files)}` | **Backups Created:** `{len(backup_files)}`",
             "",
         ]
+        if blocked_dirty_files:
+            lines.append(
+                f"> ⚠️ Refused in-place modification on uncommitted/untracked git file(s): "
+                + ", ".join(f"`{f}`" for f in blocked_dirty_files)
+                + ". Commit/stash changes or re-run with `--force`.\n"
+            )
         if public_patches:
             lines.append("## Surgical Remediation Plan")
             for p in public_patches:
@@ -3311,13 +3361,15 @@ class AgencyAutoHealer:
         return {
             "project_name": prof.project_name,
             "workspace_dir": str(root),
-            "applied": bool(apply),
+            "applied": bool(apply and not blocked_dirty_files),
             "before_score": before_res.readiness_score,
             "before_grade": before_res.readiness_grade,
             "after_score": after_score,
             "after_grade": after_grade,
             "patches": public_patches,
             "applied_files": applied_files,
+            "backup_files": backup_files,
+            "blocked_dirty_files": blocked_dirty_files,
             "summary_markdown": "\n".join(lines) + "\n",
         }
 
@@ -3405,6 +3457,7 @@ class TZeroAgency:
             readiness_grade=readiness_grade,
         )
         written_path: Optional[str] = None
+        backup_path: Optional[str] = None
         if output_path:
             out_p = Path(output_path)
             if not out_p.is_absolute():
@@ -3412,6 +3465,10 @@ class TZeroAgency:
             if out_p.exists() and not force:
                 raise FileExistsError(f"Output already exists: {out_p}. Pass --force or choose another path.")
             out_p.parent.mkdir(parents=True, exist_ok=True)
+            if out_p.exists():
+                bak_p = out_p.with_name(out_p.name + ".tzero-bak")
+                bak_p.write_text(out_p.read_text(encoding="utf-8", errors="replace"), encoding="utf-8")
+                backup_path = str(bak_p)
             out_p.write_text(md, encoding="utf-8")
             written_path = str(out_p)
         return {
@@ -3419,6 +3476,7 @@ class TZeroAgency:
             "profile": prof.to_dict(),
             "markdown": md,
             "written_path": written_path,
+            "backup_path": backup_path,
             "with_badge": with_badge,
             "readiness_score": readiness_score,
             "readiness_grade": readiness_grade,
@@ -3459,6 +3517,7 @@ class TZeroAgency:
         apply: bool = False,
         scaffold_tests: bool = True,
         fix_bare_excepts: bool = True,
+        force: bool = False,
     ) -> Dict[str, Any]:
         """Preview or apply safe AST-verified fixes (bare excepts + missing smoke tests)."""
         return AgencyAutoHealer.heal(
@@ -3466,6 +3525,7 @@ class TZeroAgency:
             apply=apply,
             scaffold_tests=scaffold_tests,
             fix_bare_excepts=fix_bare_excepts,
+            force=force,
         )
 
     @staticmethod
@@ -3761,7 +3821,7 @@ def run_agency_cli(argv: Sequence[str]) -> int:
         return 0
 
     if act in ("fix", "autofix", "heal"):
-        res = TZeroAgency.autofix(project_dir=args.dir, apply=args.apply)
+        res = TZeroAgency.autofix(project_dir=args.dir, apply=args.apply, force=args.force)
         if args.json:
             print(json.dumps(res, indent=2, ensure_ascii=False))
         else:

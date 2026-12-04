@@ -77,11 +77,15 @@ def _resolve_asset_stats(asset_name: str, existing_html: str, default_size: str,
 
 def build_downloads_grid(version: str, existing_html: str) -> str:
     setup_name = f"TZero-v{version}-Setup.exe"
+    msix_name = f"TZero-v{version}.msix"
     zip_name = f"TZero-v{version}-Windows-x64.zip"
     vsix_name = f"tzero-vscode-{version}.vsix"
 
     setup_size, setup_sha = _resolve_asset_stats(
-        setup_name, existing_html, "314.80 MB", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        setup_name, existing_html, "387.30 MB", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    )
+    msix_size, msix_sha = _resolve_asset_stats(
+        msix_name, existing_html, "385.24 MB", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     )
     zip_size, zip_sha = _resolve_asset_stats(
         zip_name, existing_html, "355.02 MB", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
@@ -119,7 +123,7 @@ def build_downloads_grid(version: str, existing_html: str) -> str:
       <a href="https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/latest" target="_blank" rel="noopener noreferrer" class="rel-banner-link" id="live-release-link">
         View Release on GitHub →
       </a>
-      <div class="rel-banner-body" id="live-release-body">T-Zero v{version} Agency &amp; Hypervisor Pro Release: 640 README blueprints (40 domains &times; 16 styles), 32 skills, 24 deep subagents, 8 presets, Swarm Hypervisor Pro &amp; native Windows Setup EXE.</div>
+      <div class="rel-banner-body" id="live-release-body">T-Zero v{version} Security Hardening, Agency &amp; Hypervisor Pro Release: 640 README blueprints (40 domains &times; 16 styles), 32 skills, 24 deep subagents, 8 presets, Swarm Hypervisor Pro &amp; native Windows Setup EXE + MSIX.</div>
     </div>
 
     <div class="downloads-grid animate-on-scroll">
@@ -139,6 +143,26 @@ def build_downloads_grid(version: str, existing_html: str) -> str:
         </a>
         <div class="dl-sha">
           <span>SHA-256: <code class="sha-copy" data-sha="{setup_sha}" title="Click to copy full SHA-256">{setup_sha[:12]}... 📋</code></span>
+          <a href="{rel_tag}" target="_blank" rel="noopener noreferrer" class="sha-link">Verify</a>
+        </div>
+      </div>
+
+      <!-- 0b. Official Windows MSIX Package (.MSIX) -->
+      <div class="download-card highlight-card" style="border-color: rgba(14, 165, 233, 0.7); background: rgba(10, 22, 36, 0.96);">
+        <div class="dl-badge" style="background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff;">Windows App Package (.MSIX)</div>
+        <div class="dl-icon">🪟</div>
+        <h3 class="dl-name">{msix_name}</h3>
+        <p class="dl-desc">Native Caphyon Advanced Installer Desktop Bridge MSIX container bundling all 5 T-Zero binaries, AppxManifest.xml &amp; Windows Start tiles.</p>
+        <div class="dl-meta">
+          <span>Size: <strong>{msix_size}</strong></span>
+          <span>Version: <strong>v{version}</strong></span>
+        </div>
+        <a href="{rel_base}/{msix_name}" target="_blank" rel="noopener noreferrer" download class="btn btn-hero-primary" style="background: linear-gradient(135deg, #0ea5e9, #6366f1);" data-name="{msix_name}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download Windows MSIX
+        </a>
+        <div class="dl-sha">
+          <span>SHA-256: <code class="sha-copy" data-sha="{msix_sha}" title="Click to copy full SHA-256">{msix_sha[:12]}... 📋</code></span>
           <a href="{rel_tag}" target="_blank" rel="noopener noreferrer" class="sha-link">Verify</a>
         </div>
       </div>

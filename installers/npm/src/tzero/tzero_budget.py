@@ -12,7 +12,7 @@ Capabilities:
 - 100% Offline, $0 cost, zero cloud dependencies (Python standard library only).
 
 Author: Toprak Ahmet Aydoğmuş (Siber Akademi)
-Part of T-Zero Context Architect v12.4.0 Master Edition.
+Part of T-Zero Context Architect v12.4.1 Master Edition.
 """
 
 import hashlib
@@ -73,8 +73,8 @@ class ASTTokenBudgetOptimizer:
         rel_ws = os.path.relpath(candidate, base_root)
         if rel_ws == ".." or rel_ws.startswith(".." + os.sep) or os.path.isabs(rel_ws):
             raise ValueError(f"Workspace path outside allowed scope: {workspace_root}")
-        abs_root = os.path.normpath(os.path.join(base_root, rel_ws))
-        if not abs_root.startswith(base_root):
+        abs_root = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_ws)))
+        if os.path.commonpath([abs_root, base_root]) != base_root:
             raise ValueError(f"Workspace path outside allowed scope: {workspace_root}")
         total_chars = 0
         file_count = 0

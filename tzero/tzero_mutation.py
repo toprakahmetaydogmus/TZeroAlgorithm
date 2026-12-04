@@ -18,6 +18,7 @@ import ast
 import copy
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -251,8 +252,8 @@ class ASTMutationEngine:
         rel = os.path.relpath(resolved, base_root)
         if rel == ".." or rel.startswith(".." + os.sep) or os.path.isabs(rel):
             raise ValueError(f"Path outside allowed workspace or temp scope: {target_path}")
-        real_target = os.path.normpath(os.path.join(base_root, rel))
-        if not real_target.startswith(base_root):
+        real_target = os.path.realpath(os.path.normpath(os.path.join(base_root, rel)))
+        if os.path.commonpath([real_target, base_root]) != base_root:
             raise ValueError(f"Path outside allowed workspace or temp scope: {target_path}")
         return real_target
 
@@ -273,8 +274,8 @@ class ASTMutationEngine:
         rel_t = os.path.relpath(resolved_t, base_root)
         if rel_t == ".." or rel_t.startswith(".." + os.sep) or os.path.isabs(rel_t):
             raise ValueError(f"Target path outside allowed root: {target_file}")
-        abs_target = os.path.normpath(os.path.join(base_root, rel_t))
-        if not abs_target.startswith(base_root):
+        abs_target = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_t)))
+        if os.path.commonpath([abs_target, base_root]) != base_root:
             raise ValueError(f"Target path outside allowed root: {target_file}")
         if not os.path.isfile(abs_target):
             raise FileNotFoundError(f"Target file not found: {target_file}")
@@ -362,34 +363,52 @@ class ASTMutationEngine:
         timeouts = 0
         errors = 0
 
-        safe_bak_name = os.path.basename(abs_target) + ".tzero_mut_bak"
-        backup_path = os.path.normpath(os.path.join(target_dir, safe_bak_name))
-        if not backup_path.startswith(target_dir):
-            raise ValueError("Backup path escaped target directory.")
-        with open(backup_path, "w", encoding="utf-8") as f:
-            f.write(original_code)
+        copy_src_root = target_dir if base_root == tmp_root else ws_root
+        shadow_ignore = shutil.ignore_patterns(
+            ".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache",
+            "dist", "build", "target", "installers", "extensions", "benchmark-site",
+            "huggingface-space", "*.exe", "*.zip", "*.whl", "*.pyc", "*.tzero_mut_bak",
+        )
 
-        env = os.environ.copy()
-        existing_pythonpath = env.get("PYTHONPATH", "")
-        env["PYTHONPATH"] = f"{target_dir}{os.pathsep}{existing_pythonpath}" if existing_pythonpath else target_dir
+        with tempfile.TemporaryDirectory(prefix="tzero_mut_shadow_", ignore_cleanup_errors=True) as raw_shadow_root:
+            shadow_root = os.path.realpath(raw_shadow_root)
+            shutil.copytree(copy_src_root, shadow_root, dirs_exist_ok=True, ignore=shadow_ignore)
+            rel_target = os.path.relpath(abs_target, copy_src_root)
+            shadow_target = os.path.realpath(os.path.normpath(os.path.join(shadow_root, rel_target)))
+            rel_target_dir = os.path.relpath(target_dir, copy_src_root)
+            shadow_target_dir = os.path.realpath(os.path.normpath(os.path.join(shadow_root, rel_target_dir)))
 
-        try:
+            def _map_to_shadow(arg: str) -> str:
+                real_arg = os.path.realpath(os.path.abspath(arg)) if os.path.exists(arg) else None
+                if real_arg and os.path.commonpath([real_arg, copy_src_root]) == copy_src_root:
+                    return os.path.realpath(os.path.join(shadow_root, os.path.relpath(real_arg, copy_src_root)))
+                return arg
+
+            shadow_cmd_args = [_map_to_shadow(a) for a in test_cmd_args]
+
+            env = os.environ.copy()
+            existing_pythonpath = env.get("PYTHONPATH", "")
+            shadow_paths = [shadow_target_dir]
+            if shadow_root not in shadow_paths:
+                shadow_paths.append(shadow_root)
+            prefix_pp = os.pathsep.join(shadow_paths)
+            env["PYTHONPATH"] = f"{prefix_pp}{os.pathsep}{existing_pythonpath}" if existing_pythonpath else prefix_pp
+
             for m in mutants:
-                # Write mutant to disk
-                if not abs_target.startswith(base_root):
-                    raise ValueError("Target path escaped allowed root.")
-                with open(abs_target, "w", encoding="utf-8") as f:
+                if os.path.commonpath([shadow_root, shadow_target]) != shadow_root:
+                    raise ValueError("Shadow target escaped temporary sandbox.")
+                with open(shadow_target, "w", encoding="utf-8") as f:
                     f.write(m.mutated_code)
 
                 try:
                     proc = subprocess.run(
-                        test_cmd_args,
+                        shadow_cmd_args,
                         shell=False,
                         capture_output=True,
                         text=True,
                         timeout=timeout_seconds,
                         env=env,
-                        cwd=target_dir
+                        cwd=shadow_root
                     )
                     if proc.returncode != 0:
                         m.status = "KILLED"
@@ -406,15 +425,6 @@ class ASTMutationEngine:
                     m.status = "ERROR"
                     errors += 1
                     m.output_snippet = str(ex)
-
-        finally:
-            # Always restore original code cleanly
-            if os.path.isfile(backup_path):
-                with open(backup_path, "r", encoding="utf-8") as f:
-                    restored = f.read()
-                with open(abs_target, "w", encoding="utf-8") as f:
-                    f.write(restored)
-                os.remove(backup_path)
 
         total = len(mutants)
         score = round((killed / total) * 100.0, 1) if total > 0 else 100.0

@@ -110,9 +110,9 @@ def build_advanced_installer_package(version: str):
     if not find_advanced_installer():
         log("AdvancedInstaller.com not found on host; skipping native .exe setup installer.")
         return
-    log(f"Building Windows Setup Installer (TZero-v{version}-Setup.exe) via Advanced Installer...")
+    log(f"Building Windows Setup Installer (TZero-v{version}-Setup.exe) & MSIX (TZero-v{version}.msix) via Advanced Installer...")
     subprocess.run([sys.executable, str(adv_script)], cwd=ROOT_DIR, check=True)
-    log("Advanced Installer setup built successfully.")
+    log("Advanced Installer Setup.exe & MSIX packages built successfully.")
 
 
 def generate_checksums():

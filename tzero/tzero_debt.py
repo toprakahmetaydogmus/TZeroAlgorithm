@@ -13,7 +13,7 @@ Capabilities:
 - 100% Offline, $0 cost, zero cloud dependencies (Python standard library only).
 
 Author: Toprak Ahmet Aydoğmuş (Siber Akademi)
-Part of T-Zero Context Architect v12.4.0 Master Edition.
+Part of T-Zero Context Architect v12.4.1 Master Edition.
 """
 
 import ast
@@ -263,8 +263,8 @@ class CodeHealthAnalyzer:
             rel_fp = os.path.relpath(cand_fp, base_root)
             if rel_fp == ".." or rel_fp.startswith(".." + os.sep) or os.path.isabs(rel_fp):
                 raise ValueError(f"Path outside allowed workspace/temp root: {file_path}")
-            real_fp = os.path.normpath(os.path.join(base_root, rel_fp))
-            if not real_fp.startswith(base_root):
+            real_fp = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_fp)))
+            if os.path.commonpath([real_fp, base_root]) != base_root:
                 raise ValueError(f"Path outside allowed workspace/temp root: {file_path}")
             try:
                 with open(real_fp, "r", encoding="utf-8", errors="replace") as f:
@@ -401,8 +401,8 @@ class CodeHealthAnalyzer:
         rel_root = os.path.relpath(cand_root, base_root)
         if rel_root == ".." or rel_root.startswith(".." + os.sep) or os.path.isabs(rel_root):
             raise ValueError(f"Workspace path outside allowed scope: {workspace_root}")
-        abs_root = os.path.normpath(os.path.join(base_root, rel_root))
-        if not abs_root.startswith(base_root):
+        abs_root = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_root)))
+        if os.path.commonpath([abs_root, base_root]) != base_root:
             raise ValueError(f"Workspace path outside allowed scope: {workspace_root}")
         reports: List[FileHealthReport] = []
 

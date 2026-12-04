@@ -118,6 +118,9 @@ class TestASTMutationEngine(unittest.TestCase):
         )
         self.assertEqual(report_weak.survived, 1)
         self.assertEqual(report_weak.mutation_score, 0.0)
+        self.assertFalse(os.path.exists(os.path.join(self.test_dir, "calculator.py.tzero_mut_bak")))
+        with open(mod_path, "r", encoding="utf-8") as f:
+            self.assertEqual(f.read(), "def add(a, b):\n    return a + b\n")
 
     def test_format_markdown_report(self):
         report = MutationReport(
