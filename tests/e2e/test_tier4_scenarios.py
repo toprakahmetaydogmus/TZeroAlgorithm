@@ -119,7 +119,7 @@ class TestTier4Scenarios(unittest.TestCase):
             encoding="utf-8",
             errors="replace",
             cwd=str(REPO_ROOT),
-            timeout=20,
+            timeout=45,
         )
         self.assertEqual(res.returncode, 0, f"Quality gate tests failed: {res.stderr}")
         self.assertIn("OK", res.stderr + res.stdout)

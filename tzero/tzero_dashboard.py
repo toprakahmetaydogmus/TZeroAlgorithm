@@ -457,7 +457,7 @@ HTML_PAGE = """<!DOCTYPE html>
       <div class="brand-logo">T0</div>
       <div>
         <div class="brand-title">T-Zero Developer Console</div>
-        <div class="brand-sub" id="headerBrandSub">Enterprise AST Context Architect &bull; v12.3.8</div>
+        <div class="brand-sub" id="headerBrandSub">Enterprise AST Context Architect &bull; v12.3.9</div>
       </div>
     </div>
     <div class="header-actions">
@@ -771,6 +771,7 @@ impl SwarmCluster {
           <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('hooks', this)">Hooks Guard</button>
           <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('scip', this)">SCIP Graph</button>
           <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('agency', this)">🤖 Agency (512+)</button>
+          <button class="btn-superdesign suite-tab-btn" onclick="switchSuiteTab('hypervisor', this)">🧠 Hypervisor</button>
         </div>
         <div id="tab-debt" class="suite-pane" style="display:block;">
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -857,6 +858,25 @@ x = 2
             <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {preset: 'full-audit'})">360° Full Audit Preset</button>
             <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {preset: 'security-fortress'})">Security Fortress</button>
             <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {preset: 'release-ready'})">Release Gate</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {action: 'fix', apply: false})">Auto-Fix Preview</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/agency/run', 'POST', {action: 'brag'})">Share &amp; Badge Kit</button>
+          </div>
+        </div>
+        <div id="tab-hypervisor" class="suite-pane" style="display:none;">
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+            <select id="hvModel" style="padding:8px 12px; background:var(--bg-canvas); color:var(--text-main); border:1px solid var(--border); border-radius:6px; font-family:var(--font-code);">
+              <option value="qwen-8k">qwen-8k (Local 8K)</option>
+              <option value="qwen-32k">qwen-32k</option>
+              <option value="claude-200k">claude-200k (Cloud 200K)</option>
+            </select>
+            <input id="hvInsight" value="Handler calls validate_user_token()" placeholder="Cross-model insight for Hallucination Firewall" style="flex:2; min-width:220px; padding:8px 12px; background:var(--bg-canvas); color:var(--text-main); border:1px solid var(--border); border-radius:6px; font-family:var(--font-code);" />
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button class="btn-run" onclick="runSuiteApi('/api/hypervisor/status', 'GET')">Hypervisor Telemetry</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/hypervisor/auction', 'POST', {model: document.getElementById('hvModel').value})">Elastic Token Auction</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/hypervisor/firewall', 'POST', {insight: document.getElementById('hvInsight').value})">Hallucination Firewall</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/hypervisor/schedule', 'POST', {task_weight: 'heavy_ast', vram_used_pct: 91})">Simulate 91% VRAM Offload</button>
+            <button class="btn-run" onclick="runSuiteApi('/api/hypervisor/branch', 'POST', {action: 'simulate'})">CoW Time-Travel Branch</button>
           </div>
         </div>
         <pre id="suiteResult" style="margin-top:14px; padding:14px; background:var(--bg-canvas); border:1px solid var(--border); border-radius:8px; font-family:var(--font-code); font-size:12px; color:var(--sky); max-height:260px; overflow:auto;">Select an Enterprise Suite tab and execute a local AST operation.</pre>
@@ -865,7 +885,7 @@ x = 2
   </main>
 
   <footer>
-    <span id="footerBrand">T-Zero Context Architect v12.3.8</span> &bull; Developer: Toprak Ahmet Aydoğmuş &bull; Siber Akademi
+    <span id="footerBrand">T-Zero Context Architect v12.3.9</span> &bull; Developer: Toprak Ahmet Aydoğmuş &bull; Siber Akademi
   </footer>
 
   <script>
@@ -1496,7 +1516,7 @@ def compute_live_dashboard_stats(workspace_dir: str = ".") -> Dict[str, Any]:
     if cached is not None and (now - _DASHBOARD_STATS_CACHE["ts"]) < 60.0:
         return cached
 
-    version = "12.3.8"
+    version = "12.3.9"
     tools_count = 57
     try:
         from tzero import tzero_mcp
@@ -1686,6 +1706,13 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
                     "skills": TZeroAgency.list_skills(),
                     "subagent_templates": TZeroAgency.list_templates(),
                 }
+            except Exception as e:
+                resp = {"success": False, "error": str(e)}
+            self._send_json(resp)
+        elif parsed.path == "/api/hypervisor/status":
+            try:
+                from tzero.tzero_hypervisor import get_workspace_hypervisor
+                resp = {"success": True, **get_workspace_hypervisor(".").status_report()}
             except Exception as e:
                 resp = {"success": False, "error": str(e)}
             self._send_json(resp)
@@ -1998,7 +2025,8 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
                 payload = self._read_json_body()
                 target_p = self._resolve_safe_api_path(payload.get("path", "."))
                 bp_id = str(payload.get("blueprint_id") or "auto")
-                res = TZeroAgency.generate_readme(project_dir=target_p, blueprint_id=bp_id)
+                with_badge = bool(payload.get("with_badge", False))
+                res = TZeroAgency.generate_readme(project_dir=target_p, blueprint_id=bp_id, with_badge=with_badge)
                 resp = {"success": True, **res}
             except Exception as e:
                 resp = {"success": False, "error": str(e)}
@@ -2008,11 +2036,18 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
                 from tzero.tzero_agency import TZeroAgency
                 payload = self._read_json_body()
                 target_p = self._resolve_safe_api_path(payload.get("path", "."))
+                action = str(payload.get("action") or "").strip().lower()
                 goal = str(payload.get("goal") or "")
                 bp_id = str(payload.get("blueprint_id") or "auto")
                 preset = payload.get("preset")
                 skill_id = payload.get("skill_id")
-                if skill_id:
+                if action in ("fix", "autofix"):
+                    fres = TZeroAgency.autofix(project_dir=target_p, apply=bool(payload.get("apply", False)))
+                    resp = {"success": True, **fres}
+                elif action in ("brag", "share"):
+                    bres = TZeroAgency.brag(project_dir=target_p)
+                    resp = {"success": True, **bres}
+                elif skill_id:
                     sres = TZeroAgency.run_skill(skill_id=str(skill_id), project_dir=target_p, goal=goal)
                     resp = {"success": True, **sres}
                 else:
@@ -2021,8 +2056,99 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
                         project_dir=target_p,
                         blueprint_id=bp_id,
                         preset=str(preset) if preset else None,
+                        with_badge=bool(payload.get("with_badge", False)),
                     )
                     resp = {"success": True, **res.to_dict()}
+            except Exception as e:
+                resp = {"success": False, "error": str(e)}
+            self._send_json(resp)
+        elif parsed.path == "/api/hypervisor/auction":
+            try:
+                from tzero.tzero_hypervisor import get_workspace_hypervisor
+                payload = self._read_json_body()
+                target_p = self._resolve_safe_api_path(payload.get("path", "."))
+                hv = get_workspace_hypervisor(target_p)
+                res = hv.auction_context_for_model(
+                    model_name=str(payload.get("model", "qwen-8k")),
+                    agent_id=str(payload.get("agent_id", "dashboard")),
+                    token_budget=payload.get("token_budget"),
+                )
+                resp = {"success": True, **res}
+            except Exception as e:
+                resp = {"success": False, "error": str(e)}
+            self._send_json(resp)
+        elif parsed.path == "/api/hypervisor/firewall":
+            try:
+                from tzero.tzero_hypervisor import get_workspace_hypervisor
+                payload = self._read_json_body()
+                target_p = self._resolve_safe_api_path(payload.get("path", "."))
+                hv = get_workspace_hypervisor(target_p)
+                hv.ensure_workspace_indexed()
+                verdict = hv.firewall.inject_cross_model_insight(
+                    agent_id=str(payload.get("agent_id", "dashboard-agent")),
+                    insight_text=str(payload.get("insight", "Check validate_user_token()")),
+                    referenced_symbols=payload.get("symbols"),
+                )
+                resp = {"success": True, **verdict}
+            except Exception as e:
+                resp = {"success": False, "error": str(e)}
+            self._send_json(resp)
+        elif parsed.path == "/api/hypervisor/schedule":
+            try:
+                from tzero.tzero_hypervisor import HardwareLoadScheduler
+                payload = self._read_json_body()
+                ov = None
+                if "vram_used_pct" in payload or "nvme_queue_depth" in payload:
+                    ov = {
+                        "gpu_name": str(payload.get("gpu_name", "Local GPU")),
+                        "vram_total_mb": int(payload.get("vram_total_mb", 12288)),
+                        "vram_used_pct": float(payload.get("vram_used_pct", 91.0)),
+                        "nvme_queue_depth": int(payload.get("nvme_queue_depth", 18)),
+                    }
+                res = HardwareLoadScheduler.evaluate_dispatch(
+                    task_weight=str(payload.get("task_weight", "heavy_ast")),
+                    requested_tokens=int(payload.get("requested_tokens", 64_000)),
+                    telemetry_override=ov,
+                )
+                resp = {"success": True, **res}
+            except Exception as e:
+                resp = {"success": False, "error": str(e)}
+            self._send_json(resp)
+        elif parsed.path == "/api/hypervisor/branch":
+            try:
+                from tzero.tzero_hypervisor import TimeTravelAstStore, get_workspace_hypervisor
+                payload = self._read_json_body()
+                action = str(payload.get("action", "list")).lower()
+                target_p = self._resolve_safe_api_path(payload.get("path", "."))
+                hv = get_workspace_hypervisor(target_p)
+                if action == "simulate":
+                    st = TimeTravelAstStore({"module.py": "def run(): return 1\n"})
+                    st.create_branch("branch-a", "agent-a")
+                    st.create_branch("branch-b", "agent-b")
+                    st.mutate_plan("branch-a", "module.py", "def run(): return 42\n", "Verified winner")
+                    st.mutate_plan("branch-b", "module.py", "def run(): raise RuntimeError()\n", "Failing trial")
+                    rb = st.rollback_branch("branch-b")
+                    cm = st.commit_mutation("branch-a")
+                    resp = {"success": True, "rolled_back": rb, "committed": cm, "branches": st.list_branches()}
+                elif action == "create":
+                    res = hv.branches.create_branch(str(payload.get("branch_id", "branch-1")), str(payload.get("agent_id", "dashboard")))
+                    resp = {"success": True, **res}
+                elif action == "mutate":
+                    res = hv.branches.mutate_plan(
+                        str(payload.get("branch_id", "branch-1")),
+                        str(payload.get("module_path", "app.py")),
+                        str(payload.get("proposed_source", "")),
+                        str(payload.get("note", "")),
+                    )
+                    resp = {"success": True, **res}
+                elif action == "commit":
+                    res = hv.branches.commit_mutation(str(payload.get("branch_id", "branch-1")))
+                    resp = {"success": True, **res}
+                elif action == "rollback":
+                    res = hv.branches.rollback_branch(str(payload.get("branch_id", "branch-1")))
+                    resp = {"success": True, **res}
+                else:
+                    resp = {"success": True, **hv.branches.list_branches()}
             except Exception as e:
                 resp = {"success": False, "error": str(e)}
             self._send_json(resp)

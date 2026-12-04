@@ -76,9 +76,13 @@ def _resolve_asset_stats(asset_name: str, existing_html: str, default_size: str,
 
 
 def build_downloads_grid(version: str, existing_html: str) -> str:
+    setup_name = f"TZero-v{version}-Setup.exe"
     zip_name = f"TZero-v{version}-Windows-x64.zip"
     vsix_name = f"tzero-vscode-{version}.vsix"
 
+    setup_size, setup_sha = _resolve_asset_stats(
+        setup_name, existing_html, "314.80 MB", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    )
     zip_size, zip_sha = _resolve_asset_stats(
         zip_name, existing_html, "355.02 MB", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     )
@@ -94,6 +98,9 @@ def build_downloads_grid(version: str, existing_html: str) -> str:
     addmcp_size, addmcp_sha = _resolve_asset_stats(
         "AddMCP.exe", existing_html, "99.78 MB", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     )
+    ci_size, ci_sha = _resolve_asset_stats(
+        "TZeroCI.exe", existing_html, "54.20 MB", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    )
     vsix_size, vsix_sha = _resolve_asset_stats(
         vsix_name, existing_html, "120 KB", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     )
@@ -105,17 +112,37 @@ def build_downloads_grid(version: str, existing_html: str) -> str:
     <div class="latest-release-banner animate-on-scroll" id="latest-release-banner">
       <div class="rel-banner-tag"><span class="rel-pulse"></span> Latest GitHub Release: <strong id="live-release-tag">v{version}</strong></div>
       <div class="rel-banner-meta">
-        <span>Published: <strong id="live-release-date">Nov 27, 2026</strong></span>
+        <span>Published: <strong id="live-release-date">Dec 04, 2026</strong></span>
         <span class="rel-divider">•</span>
-        <span>Verified Assets: <strong id="live-release-assets">24 Packages</strong></span>
+        <span>Verified Assets: <strong id="live-release-assets">28+ Packages</strong></span>
       </div>
       <a href="https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/latest" target="_blank" rel="noopener noreferrer" class="rel-banner-link" id="live-release-link">
         View Release on GitHub →
       </a>
-      <div class="rel-banner-body" id="live-release-body">Security maintenance release with local AST pruning, safer workspace rule generation and updated credential backups.</div>
+      <div class="rel-banner-body" id="live-release-body">T-Zero v{version} Agency Release: 512 README blueprints, 28 skills, 20 AST subagents, interactive website playground &amp; native Windows Setup EXE.</div>
     </div>
 
     <div class="downloads-grid animate-on-scroll">
+      <!-- 0. Official Windows Setup Installer (.EXE) -->
+      <div class="download-card highlight-card" style="border-color: rgba(16, 185, 129, 0.7); background: rgba(12, 28, 28, 0.96);">
+        <div class="dl-badge" style="background: linear-gradient(135deg, #10b981, #06b6d4); color: #050810;">Official Windows Setup (.EXE)</div>
+        <div class="dl-icon">🛡️</div>
+        <h3 class="dl-name">{setup_name}</h3>
+        <p class="dl-desc">Native Caphyon Advanced Installer MSI-wrapped Setup Wizard installing GUI, CLI, MCP, AddMCP &amp; PATH + Start Menu shortcuts in one click.</p>
+        <div class="dl-meta">
+          <span>Size: <strong>{setup_size}</strong></span>
+          <span>Version: <strong>v{version}</strong></span>
+        </div>
+        <a href="{rel_base}/{setup_name}" target="_blank" rel="noopener noreferrer" download class="btn btn-hero-primary" style="background: linear-gradient(135deg, #10b981, #0ea5e9);" data-name="{setup_name}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download Windows Installer
+        </a>
+        <div class="dl-sha">
+          <span>SHA-256: <code class="sha-copy" data-sha="{setup_sha}" title="Click to copy full SHA-256">{setup_sha[:12]}... 📋</code></span>
+          <a href="{rel_tag}" target="_blank" rel="noopener noreferrer" class="sha-link">Verify</a>
+        </div>
+      </div>
+
       <!-- 1. All-in-One Master Bundle -->
       <div class="download-card highlight-card" style="border-color: rgba(168, 85, 247, 0.6); background: rgba(20, 15, 38, 0.95);">
         <div class="dl-badge" style="background: linear-gradient(135deg, #a855f7, #6366f1); color: #fff;">Complete 5-Binary Suite (.ZIP)</div>
@@ -235,6 +262,26 @@ def build_downloads_grid(version: str, existing_html: str) -> str:
           <a href="{rel_tag}" target="_blank" rel="noopener noreferrer" class="sha-link">Verify</a>
         </div>
       </div>
+
+      <!-- 7. Standalone Local CI Gate -->
+      <div class="download-card">
+        <div class="dl-badge">Local CI Runner</div>
+        <div class="dl-icon">🧪</div>
+        <h3 class="dl-name">TZeroCI.exe</h3>
+        <p class="dl-desc">Standalone offline CI verification binary running secret scans, AST hygiene gates, and test validation before every push.</p>
+        <div class="dl-meta">
+          <span>Size: <strong>{ci_size}</strong></span>
+          <span>Version: <strong>v{version}</strong></span>
+        </div>
+        <a href="{rel_base}/TZeroCI.exe" target="_blank" rel="noopener noreferrer" download class="btn btn-dl" data-name="TZeroCI.exe">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download Local CI Runner
+        </a>
+        <div class="dl-sha">
+          <span>SHA-256: <code class="sha-copy" data-sha="{ci_sha}" title="Click to copy full SHA-256">{ci_sha[:12]}... 📋</code></span>
+          <a href="{rel_tag}" target="_blank" rel="noopener noreferrer" class="sha-link">Verify</a>
+        </div>
+      </div>
     </div>'''
 
 
@@ -278,13 +325,18 @@ def update_navbar_and_hero(html: str, version: str) -> str:
 
 def update_app_js(js_text: str, version: str) -> str:
     js_text = re.sub(r'(T-Zero )v\d+\.\d+\.\d+', rf'\1v{version}', js_text)
+    js_text = re.sub(r'TZero Context Architect v\d+\.\d+\.\d+', f'TZero Context Architect v{version}', js_text)
+    js_text = re.sub(r'TZero-v\d+\.\d+\.\d+-Setup\.exe', f'TZero-v{version}-Setup.exe', js_text)
     js_text = re.sub(r'(data\.tag_name \|\| ")v\d+\.\d+\.\d+(")', rf'\1v{version}\2', js_text)
     js_text = re.sub(r'(tag_name:\s*")v\d+\.\d+\.\d+(")', rf'\1v{version}\2', js_text)
     return js_text
 
 
 def update_llms_txt(llms_text: str, version: str) -> str:
-    return re.sub(r'(?m)^(> Version:\s*)\d+\.\d+\.\d+', rf'\1{version}', llms_text)
+    llms_text = re.sub(r'(?m)^(> Version:\s*)\d+\.\d+\.\d+', rf'\1{version}', llms_text)
+    llms_text = re.sub(r'(?m)^v\d+\.\d+\.\d+(\s*\|)', rf'v{version}\1', llms_text)
+    llms_text = re.sub(r'TZero-v\d+\.\d+\.\d+-Setup\.exe', f'TZero-v{version}-Setup.exe', llms_text)
+    return llms_text
 
 
 def sync_site(site_dir: Path, version: str, check_only: bool = False) -> bool:

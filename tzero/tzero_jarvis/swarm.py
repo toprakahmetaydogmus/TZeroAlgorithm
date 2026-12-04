@@ -199,7 +199,15 @@ class SwarmCoordinator:
                  causal_graph: Optional[CausalTemporalGraph] = None):
         self.injector = injector or DynamicVirtualMemoryInjector()
         self.causal_graph = causal_graph or CausalTemporalGraph(self.injector.codebook)
-        
+
+        # Hybrid Rust/Python Hypervisor (Gravity, Hallucination Firewall, CoW Branches, Hardware Scheduler)
+        try:
+            from tzero.tzero_hypervisor import get_workspace_hypervisor
+        except ImportError:
+            from tzero_hypervisor import get_workspace_hypervisor
+        self._hypervisor_factory = get_workspace_hypervisor
+        self.project_dir = "."
+
         # 4 Alt Uzman Ajan
         self.agents: List[BaseSwarmAgent] = [
             SecuritySentinelAgent(self.injector),
@@ -280,3 +288,83 @@ class SwarmCoordinator:
             "execution_time_ms": round(total_time_ms, 2),
             "causal_graph_node": mission_node_id
         }
+
+    def inject_cross_model_insight(
+        self,
+        agent_id: str,
+        insight_text: str,
+        referenced_symbols: Optional[List[str]] = None,
+        target_file: str = "",
+        project_dir: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Validate inter-agent insight against AST symbols via Hallucination Firewall before broadcast."""
+        hv = self._hypervisor_factory(project_dir or self.project_dir)
+        hv.ensure_workspace_indexed()
+        return hv.firewall.inject_cross_model_insight(
+            agent_id=agent_id,
+            insight_text=insight_text,
+            referenced_symbols=referenced_symbols,
+            target_file=target_file,
+        )
+
+    def auction_context_for_model(
+        self,
+        model_name: str = "claude-200k",
+        nodes: Optional[List[Dict[str, Any]]] = None,
+        agent_id: str = "swarm-coordinator",
+        token_budget: Optional[int] = None,
+        hardware_override: Optional[Dict[str, Any]] = None,
+        project_dir: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        hv = self._hypervisor_factory(project_dir or self.project_dir)
+        return hv.auction_context_for_model(
+            model_name=model_name,
+            nodes=nodes,
+            agent_id=agent_id,
+            token_budget=token_budget,
+            hardware_override=hardware_override,
+        )
+
+    def create_ast_branch(self, branch_id: str, agent_id: str = "swarm", project_dir: Optional[str] = None) -> Dict[str, Any]:
+        return self._hypervisor_factory(project_dir or self.project_dir).branches.create_branch(branch_id, agent_id)
+
+    def mutate_plan(
+        self,
+        branch_id: str,
+        module_path: str,
+        proposed_source: str,
+        note: str = "",
+        project_dir: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        return self._hypervisor_factory(project_dir or self.project_dir).branches.mutate_plan(
+            branch_id=branch_id,
+            module_path=module_path,
+            proposed_source=proposed_source,
+            note=note,
+        )
+
+    def commit_mutation(
+        self, branch_id: str, write_to_disk: bool = False, project_dir: Optional[str] = None
+    ) -> Dict[str, Any]:
+        return self._hypervisor_factory(project_dir or self.project_dir).branches.commit_mutation(
+            branch_id, write_to_disk=write_to_disk
+        )
+
+    def rollback_branch(self, branch_id: str, project_dir: Optional[str] = None) -> Dict[str, Any]:
+        return self._hypervisor_factory(project_dir or self.project_dir).branches.rollback_branch(branch_id)
+
+    def schedule_for_hardware(
+        self,
+        task_weight: str = "heavy_ast",
+        requested_tokens: int = 32_000,
+        hardware_override: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        try:
+            from tzero.tzero_hypervisor import HardwareLoadScheduler
+        except ImportError:
+            from tzero_hypervisor import HardwareLoadScheduler
+        return HardwareLoadScheduler.evaluate_dispatch(
+            task_weight=task_weight,
+            requested_tokens=requested_tokens,
+            telemetry_override=hardware_override,
+        )

@@ -7,7 +7,7 @@
 #![allow(warnings)]
 
 // -*- coding: utf-8 -*-
-//! T-Zero Turbo Rust Hybrid Core Engine (v12.3.8)
+//! T-Zero Turbo Rust Hybrid Core Engine (v12.3.9)
 //! Ultra-High Performance Multi-Language AST Pruning, Shannon Entropy Zero-Leak Guard & BPE Tokenizer.
 //! Developer: Toprak Ahmet Aydoğmuş (Siber Akademi)
 //! License: AGPL-3.0-only
@@ -21,12 +21,16 @@ pub mod contracts;
 pub mod duplicity;
 pub mod entropy_guard;
 pub mod fuzzy_matcher;
+pub mod hallucination_firewall;
 pub mod hallucination_guard;
+pub mod hardware_scheduler;
 pub mod mcp_server;
 pub mod pagerank;
 pub mod python_bindings;
 pub mod reachability;
+pub mod semantic_gravity;
 pub mod symbol_graph;
+pub mod time_travel_ast;
 pub mod token_cost;
 pub mod tokenizer;
 
@@ -48,6 +52,20 @@ pub use fuzzy_matcher::{
     damerau_levenshtein_distance, fuzzy_similarity, fuzzy_symbol_search, FuzzyMatch,
 };
 pub use hallucination_guard::{verify_hallucinations, HallucinatedSymbol, HallucinationReport};
+pub use hallucination_firewall::{
+    FirewallMismatch, FirewallVerdict, InsightFirewallEngine, VerifiedInsight,
+};
+pub use hardware_scheduler::{
+    evaluate_hardware_dispatch, ComputeRoute, DispatchPlan, HardwareTelemetry, TaskWeight,
+};
+pub use semantic_gravity::{
+    extract_signature_only, run_token_budget_auction, AuctionAllocation, AuctionNodeInput,
+    ElasticCompressionTier, ModelWindowProfile, SemanticGravityTracker, SuperPackage,
+    TokenAuctionReport,
+};
+pub use time_travel_ast::{
+    BranchDiffItem, BranchStatus, CommitOutcome, CoWBranch, TimeTravelAstStore,
+};
 pub use mcp_server::run_mcp_stdio_server;
 pub use pagerank::{compute_pagerank, PageRankResult};
 pub use reachability::{analyze_reachability, ReachabilityReport};

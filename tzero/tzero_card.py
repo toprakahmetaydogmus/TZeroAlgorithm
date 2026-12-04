@@ -165,14 +165,27 @@ class TZeroShowcaseGenerator:
         return output_file
 
     @classmethod
-    def generate_readme_markdown_badges(cls, savings_pct: float = 94.6) -> str:
+    def generate_readme_markdown_badges(
+        cls,
+        savings_pct: float = 94.6,
+        readiness_score: Optional[int] = None,
+        readiness_grade: Optional[str] = None,
+    ) -> str:
         """Returns ready-to-paste markdown badge block for GitHub READMEs."""
+        agency_badge = ""
+        if readiness_score is not None:
+            grade_lbl = f"%20({readiness_grade})" if readiness_grade else ""
+            agency_badge = (
+                f'  <a href="https://tzero-indol.vercel.app">\n'
+                f'    <img src="https://img.shields.io/badge/T--Zero%20Agency-Readiness%20{int(readiness_score)}%2F100{grade_lbl}-a855f7?style=for-the-badge" alt="T-Zero Agency Readiness" />\n'
+                f'  </a>\n'
+            )
         return f"""<!-- 🚀 T-ZERO VIRAL GITHUB BADGES -->
 <p align="center">
   <a href="https://github.com/toprakahmetaydogmus/TZeroAlgorithm">
     <img src="https://img.shields.io/badge/T--Zero-Context%20Compressed%20(-{savings_pct:.1f}%25)-38bdf8?style=for-the-badge&logo=probot&logoColor=white" alt="T-Zero Token Reduced" />
   </a>
-  <a href="https://github.com/toprakahmetaydogmus/TZeroAlgorithm">
+{agency_badge}  <a href="https://github.com/toprakahmetaydogmus/TZeroAlgorithm">
     <img src="https://img.shields.io/badge/Security-100%25%20Zero--Leak%20Certified-10b981?style=for-the-badge&logo=shield&logoColor=white" alt="100% Zero-Leak Certified" />
   </a>
   <a href="https://github.com/toprakahmetaydogmus/TZeroAlgorithm">

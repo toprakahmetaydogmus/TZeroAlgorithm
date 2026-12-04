@@ -57,12 +57,12 @@ tzero init
 
 # 3. VS Code / Cursor / Windsurf Extension:
 code --install-extension siber-akademi.tzero-vscode
-# (or local VSIX: code --install-extension dist/tzero-vscode-12.3.8.vsix)
+# (or local VSIX: code --install-extension dist/tzero-vscode-12.3.9.vsix)
 
 # 4. Native Windows Setup EXE (Advanced Installer) / Portable ZIP / Shell:
-# Setup Installer: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.8/TZero-v12.3.8-Setup.exe
+# Setup Installer: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.9/TZero-v12.3.9-Setup.exe
 # Standalone EXEs: TZeroAlgorithm.exe, TZeroCLI.exe, TZeroMCP.exe, TZeroCI.exe, AddMCP.exe
-# Windows x64 ZIP: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.8/TZero-v12.3.8-Windows-x64.zip
+# Windows x64 ZIP: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.3.9/TZero-v12.3.9-Windows-x64.zip
 # Windows PowerShell: irm https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.sh | bash
 ```
@@ -105,9 +105,9 @@ T-Zero reduces code passed as context by keeping the target file intact and summ
 ---
 
 <a id="tzero-agency"></a>
-### T-Zero Agency (v12.3.8): 512 README Blueprints, 28 Skills, 20 Deep Subagents & 6 Presets
+### T-Zero Agency (v12.3.9): 512 README Blueprints, 28 Skills, 20 Deep Subagents, Auto-Fix & Verified Badges
 
-Run **T-Zero Agency** in one command or from the Desktop GUI (`tzero-gui` &rarr; `🤖 AGENCY`) with zero API keys required:
+Run **T-Zero Agency** in one command, try the **[Interactive Web Playground](https://tzero-indol.vercel.app/#agency-studio)**, or launch from Desktop GUI (`tzero-gui` &rarr; `🤖 AGENCY`) with zero API keys required:
 
 ```bash
 # Auto-profile your repository, calculate Workspace Readiness (0-100), and suggest the best squad
@@ -116,9 +116,16 @@ tzero agency
 # Run 1-click Mission Presets (full-audit | readme-pro | security-fortress | backend-api-qa | refactor-perf | release-ready)
 tzero agency run --preset full-audit
 
-# Synthesize a tailored README.md from 512 domain x style blueprints (preview or write directly)
-tzero agency readme --apply-readme
+# Synthesize a tailored README.md from 512 domain x style blueprints (with Verified by T-Zero badges)
+tzero agency readme --apply-readme --with-badge
 tzero agency readme --list --domain mcp-server
+
+# Preview or apply AST-verified remediations (narrow bare except: handlers & scaffold smoke tests)
+tzero agency fix
+tzero agency fix --apply
+
+# Mint a Verified by T-Zero README badge + launch share kit (X, Reddit, Show HN) for your repo
+tzero agency brag
 
 # Execute a task-and-structure-aware multi-agent squad (English or Turkish goals)
 tzero agency run "Audit security, map API endpoints, and verify tests"
@@ -127,6 +134,12 @@ tzero agency run "Audit security, map API endpoints, and verify tests"
 tzero agency skills
 tzero agency templates
 tzero agency export
+
+# Run the Swarm Hypervisor (Semantic Gravity, Hallucination Firewall, Time-Travel CoW AST, VRAM Scheduler)
+tzero hypervisor status --json
+tzero hypervisor auction --model qwen-8k --vram-pct 91
+tzero hypervisor firewall "Handler calls validate_user_token()"
+tzero hypervisor hardware --vram-pct 92 --task-weight heavy_ast
 ```
 
 ---
@@ -151,7 +164,7 @@ tzero init --zed           # Zed Editor
 
 # Install official VS Code / Cursor Extension:
 code --install-extension siber-akademi.tzero-vscode
-# (or local VSIX: code --install-extension dist/tzero-vscode-12.3.8.vsix)
+# (or local VSIX: code --install-extension dist/tzero-vscode-12.3.9.vsix)
 ```
 
 ### Manual Configuration Snippets (Any MCP Client)
@@ -687,6 +700,7 @@ Help us reach our **500 Stars Milestone**! Share T-Zero with your network in one
 
 <a href="https://www.producthunt.com/products/tzeroalgorithm"><img src="assets/product_hunt_badge.png" width="120" alt="T-Zero on Product Hunt"></a>
 <a href="https://vibeshelf.co/tool/t-zero/"><img src="https://vibeshelf.co/badge.svg" width="120" alt="T-Zero on VibeShelf"></a>
+<a href="https://ynteractive.com/content/ai-tools/coding-developer#tool-t-zero" title="Featured on Stepthrough"><img src="https://ynteractive.com/badges/featured-on-stepthrough.svg" alt="Featured on Stepthrough" width="140" height="38" /></a>
 <a href="https://submitaitools.org/github-com-toprakahmetaydogmus-tzeroalgorithm/"><img src="https://submitaitools.org/static_submitaitools/images/submitaitools.png" width="100" alt="T-Zero on Submit AI Tools"></a>
 <a href="https://www.tensorblock.co/mcp/servers/github-toprakahmetaydogmus-tzeroalgorithm-bcabf281"><img src="https://mcp-index.tensorblock.co/v1/servers/github-toprakahmetaydogmus-tzeroalgorithm-bcabf281/badge.svg" alt="T-Zero on TensorBlock MCP Index"></a>
 <a href="https://glama.ai/mcp/servers/toprakahmetaydogmus/TZeroAlgorithm"><img src="https://img.shields.io/badge/Glama%20MCP-TDQS%205.0%2F5.0-8b5cf6?style=flat" alt="T-Zero on Glama MCP"></a>

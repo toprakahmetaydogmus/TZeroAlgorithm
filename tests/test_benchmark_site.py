@@ -174,6 +174,21 @@ class TestBenchmarkSite(unittest.TestCase):
             )
             self.assertEqual(chk.returncode, 0, f"Check after update failed: {chk.stdout}")
 
+    def test_agency_playground_and_setup_installer_card_present(self):
+        from pathlib import Path
+        site_dir = Path(__file__).resolve().parent.parent / "benchmark-site"
+        html = (site_dir / "index.html").read_text(encoding="utf-8")
+        js = (site_dir / "app.js").read_text(encoding="utf-8")
+        llms = (site_dir / "llms.txt").read_text(encoding="utf-8")
+        self.assertIn('id="agency-studio"', html)
+        self.assertIn("512 README Blueprints", html)
+        self.assertIn('id="ag-badge-stage"', html)
+        self.assertIn("Setup.exe", html)
+        self.assertIn("TZeroCI.exe", html)
+        self.assertIn("function initAgencyStudio()", js)
+        self.assertIn("function initHeroInstallSwitcher()", js)
+        self.assertIn("T-Zero Agency Studio", llms)
+
 
 if __name__ == "__main__":
     unittest.main()

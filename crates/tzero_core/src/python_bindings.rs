@@ -27,10 +27,14 @@ use crate::entropy_guard::{
 use crate::fuzzy_matcher::{
     damerau_levenshtein_distance, fuzzy_similarity, fuzzy_symbol_search,
 };
+use crate::hallucination_firewall::InsightFirewallEngine;
 use crate::hallucination_guard::verify_hallucinations;
+use crate::hardware_scheduler::{evaluate_hardware_dispatch, HardwareTelemetry, TaskWeight};
 use crate::pagerank::compute_pagerank;
 use crate::reachability::analyze_reachability;
+use crate::semantic_gravity::{run_token_budget_auction, AuctionNodeInput, SemanticGravityTracker};
 use crate::symbol_graph::{extract_symbols_from_source, DependencyEdge, SymbolRecord};
+use crate::time_travel_ast::TimeTravelAstStore;
 use crate::token_cost::compare_all_models;
 use crate::tokenizer::count_tokens;
 use crate::{fnv1a_hash64_bytes, jaccard_shingles_bytes};
@@ -587,6 +591,108 @@ pub fn py_core_version() -> PyResult<&'static str> {
     Ok(env!("CARGO_PKG_VERSION"))
 }
 
+/// Elastic AST token budget auction for a target LLM model window.
+#[pyfunction]
+#[pyo3(name = "auction_token_budget", signature = (model_name, nodes_json, token_budget = None))]
+pub fn py_auction_token_budget(
+    model_name: &str,
+    nodes_json: &str,
+    token_budget: Option<usize>,
+) -> PyResult<String> {
+    let nodes: Vec<AuctionNodeInput> = serde_json::from_str(nodes_json)
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("Invalid nodes JSON: {e}")))?;
+    let tracker = SemanticGravityTracker::new(600, 5);
+    let rep = run_token_budget_auction(model_name, &nodes, &tracker, token_budget);
+    serde_json::to_string(&rep)
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("Serialization error: {e}")))
+}
+
+/// Validates a cross-model agent insight against workspace AST symbols (Hallucination Firewall).
+#[pyfunction]
+#[pyo3(name = "inject_cross_model_insight", signature = (agent_id, insight_text, explicit_symbols, valid_symbols, target_file = None))]
+pub fn py_inject_cross_model_insight(
+    agent_id: &str,
+    insight_text: &str,
+    explicit_symbols: Vec<String>,
+    valid_symbols: Vec<String>,
+    target_file: Option<&str>,
+) -> PyResult<String> {
+    let mut engine = InsightFirewallEngine::new(valid_symbols);
+    let verdict = engine.inject_cross_model_insight(
+        agent_id,
+        insight_text,
+        &explicit_symbols,
+        target_file.unwrap_or(""),
+        0,
+    );
+    serde_json::to_string(&verdict)
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("Serialization error: {e}")))
+}
+
+/// Simulates a Copy-on-Write Time-Travel AST branch mutation and commit/rollback.
+#[pyfunction]
+#[pyo3(name = "simulate_cow_branch", signature = (base_modules_json, branch_id, agent_id, module_path, proposed_source, commit = false))]
+pub fn py_simulate_cow_branch(
+    base_modules_json: &str,
+    branch_id: &str,
+    agent_id: &str,
+    module_path: &str,
+    proposed_source: &str,
+    commit: bool,
+) -> PyResult<String> {
+    let base: std::collections::HashMap<String, String> = serde_json::from_str(base_modules_json)
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("Invalid modules JSON: {e}")))?;
+    let mut store = TimeTravelAstStore::new(base);
+    store
+        .create_branch(branch_id, agent_id)
+        .map_err(pyo3::exceptions::PyValueError::new_err)?;
+    store
+        .mutate_plan(branch_id, module_path, proposed_source, "PyO3 simulation")
+        .map_err(pyo3::exceptions::PyValueError::new_err)?;
+    let diff = store
+        .diff_branch(branch_id)
+        .map_err(pyo3::exceptions::PyValueError::new_err)?;
+    let serialized = if commit {
+        let outcome = store
+            .commit_mutation(branch_id)
+            .map_err(pyo3::exceptions::PyValueError::new_err)?;
+        serde_json::to_string(&serde_json::json!({"mode": "commit", "diff": diff, "outcome": outcome}))
+    } else {
+        let dropped = store
+            .rollback_branch(branch_id)
+            .map_err(pyo3::exceptions::PyValueError::new_err)?;
+        serde_json::to_string(&serde_json::json!({"mode": "rollback", "diff": diff, "dropped_deltas": dropped}))
+    };
+    serialized.map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("Serialization error: {e}")))
+}
+
+/// Evaluates GPU VRAM and NVMe queue depth telemetry to route tasks between local and cloud models.
+#[pyfunction]
+#[pyo3(name = "evaluate_hardware_dispatch", signature = (vram_used_pct, vram_total_mb, nvme_queue_depth, ram_used_pct, active_local_jobs, task_weight, requested_tokens))]
+pub fn py_evaluate_hardware_dispatch(
+    vram_used_pct: f64,
+    vram_total_mb: usize,
+    nvme_queue_depth: usize,
+    ram_used_pct: f64,
+    active_local_jobs: usize,
+    task_weight: &str,
+    requested_tokens: usize,
+) -> PyResult<String> {
+    let tel = HardwareTelemetry {
+        gpu_name: "local-gpu".to_string(),
+        vram_total_mb,
+        vram_used_mb: ((vram_total_mb as f64) * (vram_used_pct / 100.0)) as usize,
+        vram_used_pct,
+        nvme_queue_depth,
+        ram_used_pct,
+        active_local_jobs,
+        pcie_bandwidth_gbps: 15.75,
+    };
+    let plan = evaluate_hardware_dispatch(&tel, TaskWeight::parse(task_weight), requested_tokens);
+    serde_json::to_string(&plan)
+        .map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("Serialization error: {e}")))
+}
+
 /// Registers all Python functions onto the target PyModule bound handle.
 pub fn register_python_bindings(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(py_calculate_shannon_entropy, m)?)?;
@@ -613,6 +719,10 @@ pub fn register_python_bindings(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(py_enforce_boundaries, m)?)?;
     m.add_function(wrap_pyfunction!(py_verify_hallucinations, m)?)?;
     m.add_function(wrap_pyfunction!(py_estimate_costs, m)?)?;
+    m.add_function(wrap_pyfunction!(py_auction_token_budget, m)?)?;
+    m.add_function(wrap_pyfunction!(py_inject_cross_model_insight, m)?)?;
+    m.add_function(wrap_pyfunction!(py_simulate_cow_branch, m)?)?;
+    m.add_function(wrap_pyfunction!(py_evaluate_hardware_dispatch, m)?)?;
     m.add_function(wrap_pyfunction!(py_is_native, m)?)?;
     m.add_function(wrap_pyfunction!(py_core_version, m)?)?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;

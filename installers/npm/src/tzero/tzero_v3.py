@@ -494,7 +494,7 @@ def calculate_token_cost(token_count: int, provider_name: str) -> float:
 # i18n Translations
 TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "en": {
-        "title": "T-Zero Developer Console & Context Architect v12.3.8",
+        "title": "T-Zero Developer Console & Context Architect v12.3.9",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -531,7 +531,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "audit_btn": "🛡️ SECURITY AUDIT"
     },
     "tr": {
-        "title": "T-Zero Developer Console & Context Architect v12.3.8",
+        "title": "T-Zero Developer Console & Context Architect v12.3.9",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -7861,7 +7861,7 @@ class AutoReadmeGUI:
         self._show_error("Agency Error", message)
 
     def open_agency_studio_dialog(self, initial_tab: int = 0):
-        """Open the interactive T-Zero Agency Studio (448 READMEs, 24 Skills, 16 Subagent Templates)."""
+        """Open the interactive T-Zero Agency Studio (512 READMEs, 28 Skills, 20 Subagent Templates)."""
         play_sfx("click")
         try:
             from tzero.tzero_agency import (
@@ -7929,7 +7929,7 @@ class AutoReadmeGUI:
         studio_tabs.add(tab_squad, text=f"🐝 Multi-Agent Squad ({len(SUBAGENT_TEMPLATES)})")
         studio_tabs.add(tab_skills, text=f"⚡ Agency Skills ({len(AGENCY_SKILLS)})")
 
-        # --- STUDIO TAB 1: 448 README BLUEPRINTS ---
+        # --- STUDIO TAB 1: 512 README BLUEPRINTS ---
         filter_row = tk.Frame(tab_readme, bg=PALETTE["bg_start"])
         filter_row.pack(fill=tk.X, pady=(0, 8))
 
@@ -8146,12 +8146,48 @@ class AutoReadmeGUI:
             except Exception as exc:
                 self._show_error("Export Error", str(exc))
 
+        def on_autofix_preview():
+            sq_output.delete("1.0", tk.END)
+            sq_output.insert("1.0", "Scanning workspace for AST-verified Auto-Fix candidates (preview)...\n")
+
+            def work():
+                try:
+                    fix_res = TZeroAgency.autofix(project_dir=target_dir, apply=False)
+                    self.safe_after(0, lambda r=fix_res: dialog.winfo_exists() and (
+                        sq_output.delete("1.0", tk.END),
+                        sq_output.insert("1.0", r["summary_markdown"]),
+                        self.show_toast(f"🔧 Auto-Fix preview: {len(r['patches'])} patch(es) staged", "info"),
+                    ))
+                except Exception as exc:
+                    self.safe_after(0, lambda m=str(exc): dialog.winfo_exists() and sq_output.insert(tk.END, f"\n[ERROR] {m}"))
+
+            threading.Thread(target=work, daemon=True).start()
+
+        def on_generate_share_kit():
+            sq_output.delete("1.0", tk.END)
+            sq_output.insert("1.0", "Generating repo-personalized Verified by T-Zero badge & launch pack...\n")
+
+            def work():
+                try:
+                    pack = TZeroAgency.brag(project_dir=target_dir)
+                    self.safe_after(0, lambda p=pack: dialog.winfo_exists() and (
+                        sq_output.delete("1.0", tk.END),
+                        sq_output.insert("1.0", p["markdown"]),
+                        self.show_toast("📣 Generated Verified Badge & Share Kit!", "success"),
+                    ))
+                except Exception as exc:
+                    self.safe_after(0, lambda m=str(exc): dialog.winfo_exists() and sq_output.insert(tk.END, f"\n[ERROR] {m}"))
+
+            threading.Thread(target=work, daemon=True).start()
+
         sq_actions = tk.Frame(tab_squad, bg=PALETTE["bg_start"])
         sq_actions.pack(fill=tk.X)
         tk.Button(sq_actions, text="🚀 Analyze Structure & Run Squad", bg=PALETTE["accent_green"], fg="#000000", relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=on_run_squad, cursor="hand2").pack(side=tk.LEFT, padx=(0, 6), ipady=4, ipadx=12)
         tk.Button(sq_actions, text="📦 Export Squad & Skills (.tzero/agency/)", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=on_export_pack, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=10)
+        tk.Button(sq_actions, text="🔧 Auto-Fix (Preview)", bg=PALETTE["card_border"], fg=PALETTE.get("accent_gold", "#fbbf24"), relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=on_autofix_preview, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=10)
+        tk.Button(sq_actions, text="📣 Generate Share & Badge Kit", bg=PALETTE["card_border"], fg=PALETTE["accent_purple"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=on_generate_share_kit, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=10)
 
-        # --- STUDIO TAB 3: 24 AGENCY SKILLS ---
+        # --- STUDIO TAB 3: 28 AGENCY SKILLS ---
         sk_top = tk.Frame(tab_skills, bg=PALETTE["bg_start"])
         sk_top.pack(fill=tk.X, pady=(0, 6))
         tk.Label(sk_top, text="Search Skills:", font=("Segoe UI", 9, "bold"), fg=PALETTE["accent_purple"], bg=PALETTE["bg_start"]).pack(side=tk.LEFT, padx=(0, 6))
@@ -8227,7 +8263,77 @@ class AutoReadmeGUI:
         tk.Button(sk_actions, text="📥 Load into Template Workbench", bg=PALETTE["card_border"], fg=PALETTE["accent_purple"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=on_load_skill_to_workbench, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=10)
         tk.Button(sk_actions, text=f"📤 Export All {len(AGENCY_SKILLS)} Skills", bg=PALETTE["card_border"], fg=PALETTE["accent_cyan"], relief=tk.FLAT, font=("Segoe UI", 9, "bold"), command=on_export_pack, cursor="hand2").pack(side=tk.RIGHT, ipady=4, ipadx=10)
 
-        if 0 <= initial_tab <= 2:
+        # --- STUDIO TAB 4: SWARM HYPERVISOR (GRAVITY · FIREWALL · TIME-TRAVEL · VRAM) ---
+        tab_hv = tk.Frame(studio_tabs, bg=PALETTE["bg_start"], padx=8, pady=8)
+        studio_tabs.add(tab_hv, text="🧠 Swarm Hypervisor")
+
+        hv_bar = tk.Frame(tab_hv, bg=PALETTE["bg_start"])
+        hv_bar.pack(fill=tk.X, pady=(0, 8))
+        tk.Label(hv_bar, text="Model Window:", font=("Segoe UI", 8, "bold"), fg=PALETTE["accent_cyan"], bg=PALETTE["bg_start"]).pack(side=tk.LEFT, padx=(0, 4))
+        hv_model_var = tk.StringVar(value="qwen-8k")
+        ttk.Combobox(hv_bar, textvariable=hv_model_var, values=["qwen-8k", "qwen-32k", "gpt-4o-128k", "claude-200k", "gemini-1m"], state="readonly", width=16).pack(side=tk.LEFT, padx=(0, 10))
+        tk.Label(hv_bar, text="Firewall Query:", font=("Segoe UI", 8, "bold"), fg=PALETTE["accent_purple"], bg=PALETTE["bg_start"]).pack(side=tk.LEFT, padx=(0, 4))
+        hv_fw_entry = tk.Entry(hv_bar, bg=PALETTE["card_bg"], fg=PALETTE["text_main"], insertbackground="#ffffff", relief=tk.FLAT, width=30)
+        hv_fw_entry.pack(side=tk.LEFT, ipady=3, padx=(0, 8))
+        hv_fw_entry.insert(0, "Handler calls validate_user_token()")
+
+        hv_output = tk.Text(tab_hv, bg=PALETTE["card_bg"], fg=PALETTE["text_main"], insertbackground="#ffffff", relief=tk.FLAT, font=("Consolas", 9), wrap=tk.WORD)
+        hv_output.pack(fill=tk.BOTH, expand=True, pady=(0, 8))
+
+        def _hv_run(fn):
+            hv_output.delete("1.0", tk.END)
+            hv_output.insert("1.0", "Executing T-Zero Swarm Hypervisor...\n")
+
+            def work():
+                try:
+                    import json as _json
+                    data = fn()
+                    formatted = _json.dumps(data, indent=2, ensure_ascii=False) if not isinstance(data, str) else data
+                    self.safe_after(0, lambda t=formatted: dialog.winfo_exists() and (
+                        hv_output.delete("1.0", tk.END),
+                        hv_output.insert("1.0", t),
+                    ))
+                except Exception as exc:
+                    self.safe_after(0, lambda m=str(exc): dialog.winfo_exists() and hv_output.insert(tk.END, f"\n[ERROR] {m}"))
+
+            threading.Thread(target=work, daemon=True).start()
+
+        def on_hv_auction():
+            from tzero.tzero_hypervisor import get_workspace_hypervisor
+            _hv_run(lambda: get_workspace_hypervisor(target_dir).auction_context_for_model(model_name=hv_model_var.get()))
+
+        def on_hv_firewall():
+            from tzero.tzero_hypervisor import get_workspace_hypervisor
+            hv = get_workspace_hypervisor(target_dir)
+            hv.ensure_workspace_indexed()
+            txt = hv_fw_entry.get().strip() or "validate_user_token()"
+            _hv_run(lambda: hv.firewall.inject_cross_model_insight("gui-agent", txt))
+
+        def on_hv_hardware():
+            from tzero.tzero_hypervisor import HardwareLoadScheduler
+            _hv_run(lambda: HardwareLoadScheduler.evaluate_dispatch(task_weight="heavy_ast", requested_tokens=64000))
+
+        def on_hv_branch():
+            from tzero.tzero_hypervisor import TimeTravelAstStore
+            def sim():
+                st = TimeTravelAstStore({"app.py": "def run(): return 1\n"})
+                st.create_branch("agent-a-fix", "agent-a")
+                st.create_branch("agent-b-alt", "agent-b")
+                st.mutate_plan("agent-a-fix", "app.py", "def run(): return 42\n", "Verified patch")
+                st.mutate_plan("agent-b-alt", "app.py", "def run(): raise Exception()\n", "Failing attempt")
+                rb = st.rollback_branch("agent-b-alt")
+                cm = st.commit_mutation("agent-a-fix")
+                return {"rolled_back_loser": rb, "committed_winner": cm, "branches": st.list_branches()}
+            _hv_run(sim)
+
+        hv_btns = tk.Frame(tab_hv, bg=PALETTE["bg_start"])
+        hv_btns.pack(fill=tk.X)
+        tk.Button(hv_btns, text="⚖ Elastic Token Auction", bg=PALETTE["accent_cyan"], fg="#000000", relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=on_hv_auction, cursor="hand2").pack(side=tk.LEFT, padx=(0, 6), ipady=4, ipadx=8)
+        tk.Button(hv_btns, text="🛡️ Hallucination Firewall", bg=PALETTE["card_border"], fg=PALETTE["accent_purple"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=on_hv_firewall, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=8)
+        tk.Button(hv_btns, text="⏳ Time-Travel CoW Demo", bg=PALETTE["card_border"], fg=PALETTE["accent_green"], relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=on_hv_branch, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=8)
+        tk.Button(hv_btns, text="🎮 VRAM & NVMe Scheduler", bg=PALETTE["card_border"], fg=PALETTE.get("accent_gold", "#fbbf24"), relief=tk.FLAT, font=("Segoe UI", 8, "bold"), command=on_hv_hardware, cursor="hand2").pack(side=tk.LEFT, padx=4, ipady=4, ipadx=8)
+
+        if 0 <= initial_tab <= 3:
             studio_tabs.select(initial_tab)
 
         # Async initial profiling so dialog opens instantaneously
@@ -9941,10 +10047,15 @@ def main():
         run_system_disk_doctor(clean=True, workspace_dir=target_dir)
         sys.exit(0)
 
-    # Fast path for T-Zero Agency (448 README Blueprints, 24 Skills, 16 Subagent Templates)
+    # Fast path for T-Zero Agency (512 README Blueprints, 28 Skills, 20 Subagent Templates)
     if len(sys.argv) > 1 and sys.argv[1].lower() in ("agency", "--agency", "-agency"):
         from tzero.tzero_agency import run_agency_cli
         sys.exit(run_agency_cli(sys.argv[2:]))
+
+    # Fast path for Swarm Hypervisor (Gravity · Hallucination Firewall · Time-Travel AST · VRAM Scheduler)
+    if len(sys.argv) > 1 and sys.argv[1].lower() in ("hypervisor", "--hypervisor", "-hypervisor"):
+        from tzero.tzero_hypervisor import run_hypervisor_cli
+        sys.exit(run_hypervisor_cli(sys.argv[2:]))
 
     parser = argparse.ArgumentParser(
         description="Siber Akademi T-Zero Context Architect - Enterprise Codebase Context Builder & Token Reducer",
@@ -10041,7 +10152,7 @@ def main():
                         default="o200k_base", help="BPE encoding for --symbol-context")
     parser.add_argument("--cache-aligned", action="store_true", help="Order context for KV-cache prefix stability (immutable static prefix before dynamic query suffix)")
     parser.add_argument("--commit-msg", action="store_true", help="Generate Conventional Commit message from local AST git diff ($0 local engine)")
-    parser.add_argument("--changelog", nargs="?", const="v12.3.8", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
+    parser.add_argument("--changelog", nargs="?", const="v12.3.9", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
     parser.add_argument("--ci", choices=["github", "gitlab", "pre-commit", "local", "all"], default=None, help="Install CI/CD workflow or run local verification suite")
     parser.add_argument("--local-ci", action="store_true", help="Run comprehensive Local CI & Pre-Push verification battery ($0 quota burn)")
     parser.add_argument("--quick-ci", action="store_true", help="Run fast Local CI smoke checks in seconds")
@@ -10110,7 +10221,7 @@ def main():
     parser.add_argument("--agency-templates", action="store_true", help="List all 20 T-Zero Agency subagent templates")
     parser.add_argument("--agency-export", action="store_true", help="Export Agency skills and subagent templates to .tzero/agency/")
     parser.add_argument("--agency-run", nargs="?", const="", default=None, metavar="GOAL", help="Run task-and-structure-aware T-Zero Agency multi-agent squad")
-    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.3.8 Master Edition (engine v4.1.0)")
+    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.3.9 Master Edition (engine v4.1.0)")
 
 
     def print_master_tutorial():
@@ -10219,7 +10330,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
     def print_quickstart_guide():
         print("""
 ================================================================================
-⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.3.8 MASTER (engine v4.1.0)
+⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.3.9 MASTER (engine v4.1.0)
 ================================================================================
 🎯 %95'e Varan Token Tasarrufu & Otonom Yapay Zeka Mimari Bağlam Motoru
 
@@ -11182,7 +11293,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
         if not os.path.exists(app_path):
             app_path = os.path.join(os.getcwd(), "huggingface-space", "app.py")
         print("\033[36m" + "=" * 80)
-        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.3.8)")
+        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.3.9)")
         print("=" * 80 + "\033[0m")
         print("🌐 Official Live Space : https://huggingface.co/spaces/toprakke4/tzero-token-reducer")
         print(f"📁 Local Application   : {app_path}")

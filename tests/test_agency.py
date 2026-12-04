@@ -208,6 +208,42 @@ class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
             self.assertIn("SampleForge", text)
             self.assertIn("Yönetici Özeti", text)
 
+            # Verify --with-badge embeds Verified by T-Zero badges
+            out_badged = root / "BADGED_README.md"
+            gen_badge = subprocess.run(
+                [
+                    sys.executable, "tzero.py", "agency", "readme",
+                    "--dir", str(root),
+                    "--with-badge",
+                    "--out", str(out_badged),
+                ],
+                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(gen_badge.returncode, 0, gen_badge.stderr)
+            badged_txt = out_badged.read_text(encoding="utf-8")
+            self.assertIn("## Verified by T-Zero", badged_txt)
+            self.assertIn("Zero--Leak", badged_txt)
+            self.assertIn("Readiness", badged_txt)
+
+            # Verify CLI agency fix & agency brag subcommands
+            fix_cmd = subprocess.run(
+                [sys.executable, "tzero.py", "agency", "fix", "--dir", str(root), "--json"],
+                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(fix_cmd.returncode, 0, fix_cmd.stderr)
+            fix_json = json.loads(fix_cmd.stdout)
+            self.assertFalse(fix_json["applied"])
+            self.assertIn("before_score", fix_json)
+
+            brag_cmd = subprocess.run(
+                [sys.executable, "tzero.py", "agency", "brag", "--dir", str(root), "--json"],
+                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(brag_cmd.returncode, 0, brag_cmd.stderr)
+            brag_json = json.loads(brag_cmd.stdout)
+            self.assertIn("SampleForge", brag_json["project_name"])
+            self.assertIn("Zero--Leak", brag_json["badges_markdown"])
+
             run_cmd = subprocess.run(
                 [sys.executable, "tzero.py", "agency", "run", "security and readme", "--dir", str(root), "--json"],
                 cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8",
@@ -241,6 +277,20 @@ class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
             swarm_txt = res_swarm[0].text if isinstance(res_swarm, list) else res_swarm.content[0].text
             self.assertIn("T-Zero Agency Execution Dossier", swarm_txt)
 
+            res_fix = asyncio.run(server.call_tool(
+                "execute_codebase_workflow",
+                {"action": "agency_fix", "target": str(ROOT_DIR)},
+            ))
+            fix_txt = res_fix[0].text if isinstance(res_fix, list) else res_fix.content[0].text
+            self.assertIn("Auto-Healer", fix_txt)
+
+            res_brag = asyncio.run(server.call_tool(
+                "execute_codebase_workflow",
+                {"action": "agency_brag", "target": str(ROOT_DIR)},
+            ))
+            brag_txt = res_brag[0].text if isinstance(res_brag, list) else res_brag.content[0].text
+            self.assertIn("Share", brag_txt)
+
     def test_dashboard_agency_endpoints(self):
         from tzero.tzero_dashboard import start_dashboard_server
 
@@ -269,6 +319,29 @@ class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
                 rm = json.loads(resp.read().decode("utf-8"))
                 self.assertTrue(rm["success"])
                 self.assertEqual(rm["blueprint"]["blueprint_id"], "mcp-server/launch-viral")
+
+            # Verify Agency Auto-Fix preview & Brag Share Kit endpoints
+            req_fix = Request(
+                f"http://127.0.0.1:{port}/api/agency/run",
+                data=json.dumps({"path": "scripts", "action": "fix", "apply": False}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with urlopen(req_fix, timeout=25) as resp:
+                self.assertEqual(resp.status, 200)
+                fix_data = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(fix_data["success"])
+                self.assertIn("before_score", fix_data)
+
+            req_brag = Request(
+                f"http://127.0.0.1:{port}/api/agency/run",
+                data=json.dumps({"path": "scripts", "action": "brag"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            with urlopen(req_brag, timeout=25) as resp:
+                self.assertEqual(resp.status, 200)
+                brag_data = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(brag_data["success"])
+                self.assertIn("badges_markdown", brag_data)
         finally:
             if old_no_proxy is None:
                 os.environ.pop("NO_PROXY", None)
@@ -319,6 +392,46 @@ class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
                 root.destroy()
             except Exception:
                 pass
+
+
+class TestAgencyAutoHealerAndBrag(unittest.TestCase):
+    def test_autofix_preview_and_apply_heals_bare_except_and_scaffolds_smoke_tests(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _make_sample_python_project(root)
+            # Inject an untested module with a bare except handler
+            buggy = root / "app" / "legacy_worker.py"
+            buggy.parent.mkdir(parents=True, exist_ok=True)
+            buggy.write_text(
+                "def run_job(x):\n"
+                "    try:\n"
+                "        return int(x)\n"
+                "    except:\n"
+                "        return 0\n",
+                encoding="utf-8",
+            )
+
+            preview = TZeroAgency.autofix(project_dir=str(root), apply=False)
+            self.assertFalse(preview["applied"])
+            kinds = {p["kind"] for p in preview["patches"]}
+            self.assertIn("bare_except_to_exception", kinds)
+            self.assertIn("scaffold_smoke_tests", kinds)
+            self.assertIn("except:", buggy.read_text(encoding="utf-8"))
+
+            applied = TZeroAgency.autofix(project_dir=str(root), apply=True)
+            self.assertTrue(applied["applied"])
+            self.assertGreaterEqual(applied["after_score"], applied["before_score"])
+            healed_src = buggy.read_text(encoding="utf-8")
+            self.assertIn("except Exception:", healed_src)
+            self.assertNotIn("except:\n", healed_src)
+            smoke_test = root / "tests" / "test_agency_smoke.py"
+            self.assertTrue(smoke_test.is_file())
+
+            run_smoke = subprocess.run(
+                [sys.executable, "-m", "unittest", "discover", "-s", "tests"],
+                cwd=str(root), capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(run_smoke.returncode, 0, run_smoke.stderr)
 
 
 if __name__ == "__main__":

@@ -33,7 +33,7 @@ import ast
 import inspect
 import logging
 
-SERVER_VERSION = "12.3.8"
+SERVER_VERSION = "12.3.9"
 
 # Version checks must not initialize the MCP SDK or dependency bootstrap. Besides
 # being needlessly expensive, that path may wait on package discovery/network
@@ -4685,7 +4685,7 @@ def create_mcp_server():
                 return json.dumps(get_summary(workspace_dir=target_dir), indent=2)
             return render_report(workspace_dir=target_dir)
 
-        elif act in ("agency", "agency_run", "agency_readme", "agency_skills", "agency_templates", "agency_presets", "agency_skill", "agency_export", "agency_catalog"):
+        elif act in ("agency", "agency_run", "agency_readme", "agency_skills", "agency_templates", "agency_presets", "agency_skill", "agency_export", "agency_catalog", "agency_fix", "agency_brag"):
             from tzero.tzero_agency import TZeroAgency
             target_dir = target if os.path.isdir(target) else "."
             if act == "agency_catalog":
@@ -4700,6 +4700,10 @@ def create_mcp_server():
                 return TZeroAgency.run_skill(skill_id=query or str(opts.get("skill_id", "repo-architect-profiler")), project_dir=target_dir)["markdown"]
             if act == "agency_export":
                 return json.dumps(TZeroAgency.export_pack(project_dir=target_dir, goal=query), indent=2, ensure_ascii=False)
+            if act == "agency_fix":
+                return TZeroAgency.autofix(project_dir=target_dir, apply=bool(opts.get("apply", False)))["summary_markdown"]
+            if act == "agency_brag":
+                return TZeroAgency.brag(project_dir=target_dir)["markdown"]
             if act == "agency_readme":
                 bp = opts.get("blueprint_id", query or "auto")
                 res = TZeroAgency.generate_readme(
@@ -4707,6 +4711,7 @@ def create_mcp_server():
                     blueprint_id=bp,
                     output_path="README.md" if opts.get("apply_readme") else None,
                     force=bool(opts.get("apply_readme")),
+                    with_badge=bool(opts.get("with_badge", False)),
                 )
                 return res["markdown"]
             res = TZeroAgency.run(
@@ -4716,8 +4721,80 @@ def create_mcp_server():
                 export_pack=bool(opts.get("export", False)),
                 preset=opts.get("preset"),
                 apply_readme=bool(opts.get("apply_readme", False)),
+                with_badge=bool(opts.get("with_badge", False)),
             )
             return res.summary_markdown
+
+        elif act in (
+            "hypervisor",
+            "hypervisor_status",
+            "token_auction",
+            "semantic_gravity",
+            "elastic_compress",
+            "inject_insight",
+            "hallucination_firewall",
+            "ast_branch",
+            "mutate_plan",
+            "commit_mutation",
+            "rollback_branch",
+            "hardware_schedule",
+        ):
+            from tzero.tzero_hypervisor import HardwareLoadScheduler, get_workspace_hypervisor
+            target_dir = target if os.path.isdir(target) else "."
+            hv = get_workspace_hypervisor(target_dir)
+            hw_override = opts.get("hardware_override")
+
+            if act in ("hypervisor", "hypervisor_status"):
+                return json.dumps(hv.status_report(hardware_override=hw_override), indent=2, ensure_ascii=False)
+            if act in ("token_auction", "semantic_gravity", "elastic_compress"):
+                res = hv.auction_context_for_model(
+                    model_name=str(opts.get("model", "qwen-8k")),
+                    nodes=opts.get("nodes"),
+                    agent_id=str(opts.get("agent_id", "mcp-agent")),
+                    token_budget=opts.get("token_budget"),
+                    hardware_override=hw_override,
+                )
+                return json.dumps(res, indent=2, ensure_ascii=False)
+            if act in ("inject_insight", "hallucination_firewall"):
+                hv.ensure_workspace_indexed()
+                syms = opts.get("symbols") or []
+                verdict = hv.firewall.inject_cross_model_insight(
+                    agent_id=str(opts.get("agent_id", "mcp-agent")),
+                    insight_text=query or str(opts.get("insight", "")),
+                    referenced_symbols=syms,
+                    target_file=str(opts.get("target_file", "")),
+                )
+                return json.dumps(verdict, indent=2, ensure_ascii=False)
+            if act == "ast_branch":
+                bid = str(opts.get("branch_id") or query or "branch-1")
+                res = hv.branches.create_branch(bid, agent_id=str(opts.get("agent_id", "mcp-agent")))
+                return json.dumps(res, indent=2, ensure_ascii=False)
+            if act == "mutate_plan":
+                res = hv.branches.mutate_plan(
+                    branch_id=str(opts.get("branch_id") or "branch-1"),
+                    module_path=str(opts.get("module_path") or query or "app.py"),
+                    proposed_source=str(opts.get("proposed_source") or ""),
+                    note=str(opts.get("note") or ""),
+                )
+                return json.dumps(res, indent=2, ensure_ascii=False)
+            if act == "commit_mutation":
+                res = hv.branches.commit_mutation(
+                    branch_id=str(opts.get("branch_id") or query or "branch-1"),
+                    write_to_disk=bool(opts.get("write_to_disk", False)),
+                )
+                return json.dumps(res, indent=2, ensure_ascii=False)
+            if act == "rollback_branch":
+                res = hv.branches.rollback_branch(str(opts.get("branch_id") or query or "branch-1"))
+                return json.dumps(res, indent=2, ensure_ascii=False)
+            return json.dumps(
+                HardwareLoadScheduler.evaluate_dispatch(
+                    task_weight=str(opts.get("task_weight", "heavy_ast")),
+                    requested_tokens=int(opts.get("requested_tokens", 32_000)),
+                    telemetry_override=hw_override,
+                ),
+                indent=2,
+                ensure_ascii=False,
+            )
 
         # Fallback to general dispatch
         handler = _CANONICAL_DISPATCH.get(act) or _LEGACY_DISPATCH.get(act)

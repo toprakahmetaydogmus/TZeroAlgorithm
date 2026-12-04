@@ -72,6 +72,17 @@ class TestTZeroShowcaseGenerator(unittest.TestCase):
         self.assertEqual(res_showcase.returncode, 0)
         self.assertIn("Generated Interactive Split-Screen Showcase Slider", res_showcase.stdout)
 
+    def test_badges_with_agency_readiness(self):
+        from tzero.tzero_card import TZeroShowcaseGenerator
+        badges = TZeroShowcaseGenerator.generate_readme_markdown_badges(
+            savings_pct=94.6,
+            readiness_score=96,
+            readiness_grade="A+",
+        )
+        self.assertIn("-94.6%", badges)
+        self.assertIn("Zero--Leak", badges)
+        self.assertIn("Readiness%2096%2F100%20(A+)", badges)
+
 
 if __name__ == "__main__":
     unittest.main()

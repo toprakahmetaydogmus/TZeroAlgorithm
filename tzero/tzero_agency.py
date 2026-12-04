@@ -2065,6 +2065,9 @@ class AgencyReadmeSynthesizer:
         profile: ProjectProfile,
         blueprint_id: str = "auto",
         custom_notes: str = "",
+        with_badge: bool = False,
+        readiness_score: Optional[int] = None,
+        readiness_grade: Optional[str] = None,
     ) -> Tuple[str, ReadmeBlueprint]:
         bp = cls.resolve_blueprint(blueprint_id, profile)
         dom = _DOMAIN_BY_ID[bp.domain_id]
@@ -2100,6 +2103,18 @@ class AgencyReadmeSynthesizer:
 
         if custom_notes.strip():
             rendered_parts.append(f"## Custom Project Notes\n\n{custom_notes.strip()}")
+
+        if with_badge:
+            try:
+                from tzero.tzero_card import TZeroShowcaseGenerator
+            except ImportError:
+                from tzero_card import TZeroShowcaseGenerator
+            badge_md = TZeroShowcaseGenerator.generate_readme_markdown_badges(
+                savings_pct=max(0.0, float(profile.savings_pct or 90.0)),
+                readiness_score=readiness_score,
+                readiness_grade=readiness_grade,
+            ).strip()
+            rendered_parts.append(f"## Verified by T-Zero\n\n{badge_md}")
 
         rendered_parts.append(
             f"---\n\n*Synthesized by **T-Zero Agency** (`{bp.blueprint_id}`) • "
@@ -2758,6 +2773,8 @@ class AgencyOrchestrator:
         apply_readme: bool = False,
         force_overwrite: bool = True,
         write_report_path: Optional[str] = None,
+        with_badge: bool = False,
+        model_profile: str = "auto",
     ) -> AgencyExecutionResult:
         t0 = time.perf_counter()
         target = str(Path(workspace_dir or self.workspace_dir).resolve())
@@ -2784,7 +2801,13 @@ class AgencyOrchestrator:
         selected_bp_id = plan.recommended_blueprints[0].blueprint_id if plan.recommended_blueprints else "python-library/developer-dx"
         applied_readme_path: Optional[str] = None
         if generate_readme_flag or apply_readme:
-            readme_text, bp = AgencyReadmeSynthesizer.render(plan.profile, blueprint_id=blueprint_id)
+            readme_text, bp = AgencyReadmeSynthesizer.render(
+                plan.profile,
+                blueprint_id=blueprint_id,
+                with_badge=with_badge,
+                readiness_score=readiness_score,
+                readiness_grade=readiness_grade,
+            )
             selected_bp_id = bp.blueprint_id
             if apply_readme:
                 readme_out = Path(target) / "README.md"
@@ -2858,6 +2881,19 @@ class AgencyOrchestrator:
         if exported_files:
             md_lines.extend(["", f"## 📦 Exported `{len(exported_files)}` Agency Pack Files into `.tzero/agency/`"])
 
+        try:
+            from tzero.tzero_hypervisor import HardwareLoadScheduler, ModelProfile
+            mp = ModelProfile.resolve(model_profile)
+            hw = HardwareLoadScheduler.evaluate_dispatch(task_weight="standard", requested_tokens=mp.effective_input_budget)
+            md_lines.extend([
+                "",
+                "## 🧠 Hypervisor Elastic & Hardware Dispatch Profile",
+                f"- **Target Model Window:** `{mp.model_name}` (`{mp.context_window_tokens:,}` ctx -> Tier `{mp.preferred_tier}`)",
+                f"- **Hardware Scheduler:** Route `{hw['route']}` | GPU `{hw['telemetry']['gpu_name']}` ({hw['vram_pressure']} VRAM, {hw['io_pressure']} I/O) | Cap `{hw['max_token_budget']:,}` tokens",
+            ])
+        except Exception:
+            pass
+
         summary_markdown = "\n".join(md_lines)
         written_report_path: Optional[str] = None
         if write_report_path:
@@ -2885,6 +2921,178 @@ class AgencyOrchestrator:
             applied_readme_path=applied_readme_path,
             written_report_path=written_report_path,
         )
+
+
+# =============================================================================
+# 6B. SURGICAL AUTO-HEALER (PREVIEW + APPLY)
+# =============================================================================
+
+class AgencyAutoHealer:
+    """Applies safe, AST-verified surgical remediations for Agency readiness gaps."""
+
+    _BARE_EXCEPT_RE = re.compile(r"^(\s*)except\s*:(\s*(?:#.*)?)$")
+
+    @classmethod
+    def _plan_bare_except_fixes(cls, root: Path, bare_excepts: Sequence[str]) -> List[Dict[str, Any]]:
+        file_lines: Dict[str, List[int]] = {}
+        for item in bare_excepts:
+            head = item.split(" ", 1)[0]
+            if ":" not in head:
+                continue
+            rel_path, ln_str = head.rsplit(":", 1)
+            if ln_str.isdigit():
+                file_lines.setdefault(rel_path, []).append(int(ln_str))
+
+        patches: List[Dict[str, Any]] = []
+        for rel_path, target_lines in sorted(file_lines.items()):
+            fpath = root / rel_path
+            if not fpath.is_file() or fpath.suffix.lower() != ".py":
+                continue
+            original = fpath.read_text(encoding="utf-8", errors="ignore")
+            lines = original.splitlines(keepends=True)
+            changed_lines: List[int] = []
+            for ln in sorted(set(target_lines)):
+                idx = ln - 1
+                if 0 <= idx < len(lines):
+                    raw_line = lines[idx]
+                    eol = "\r\n" if raw_line.endswith("\r\n") else ("\n" if raw_line.endswith("\n") else "")
+                    body = raw_line[:-len(eol)] if eol else raw_line
+                    m = cls._BARE_EXCEPT_RE.match(body)
+                    if m:
+                        lines[idx] = f"{m.group(1)}except Exception:{m.group(2)}{eol}"
+                        changed_lines.append(ln)
+            if not changed_lines:
+                continue
+            updated = "".join(lines)
+            try:
+                ast.parse(updated)
+            except SyntaxError:
+                continue
+            patches.append({
+                "kind": "bare_except_to_exception",
+                "file": rel_path,
+                "lines": changed_lines,
+                "description": f"Narrow {len(changed_lines)} bare except: handler(s) to except Exception: in {rel_path}",
+                "_updated_source": updated,
+            })
+        return patches
+
+    @classmethod
+    def _plan_smoke_test_scaffold(cls, root: Path, prof: ProjectProfile) -> Optional[Dict[str, Any]]:
+        py_untested = [m for m in prof.untested_modules if m.endswith(".py")][:8]
+        if not py_untested:
+            return None
+        target_rel = "tests/test_agency_smoke.py"
+        if (root / target_rel).exists():
+            return None
+
+        quoted_paths = ",\n    ".join(f'"{m}"' for m in py_untested)
+        content = (
+            '"""Auto-generated AST & hygiene smoke tests scaffolded by T-Zero Agency AutoHealer."""\n\n'
+            "import ast\n"
+            "import unittest\n"
+            "from pathlib import Path\n\n"
+            "ROOT = Path(__file__).resolve().parent.parent\n"
+            "TARGET_MODULES = (\n"
+            f"    {quoted_paths},\n"
+            ")\n\n\n"
+            "class TestAgencyGeneratedSmoke(unittest.TestCase):\n"
+            '    """Verify target modules parse cleanly and avoid bare except handlers."""\n\n'
+            "    def test_modules_parse_and_avoid_bare_except(self) -> None:\n"
+            "        for rel in TARGET_MODULES:\n"
+            "            path = ROOT / rel\n"
+            "            self.assertTrue(path.is_file(), f\"Missing module {rel}\")\n"
+            '            tree = ast.parse(path.read_text(encoding="utf-8"))\n'
+            "            bare = [n.lineno for n in ast.walk(tree) if isinstance(n, ast.ExceptHandler) and n.type is None]\n"
+            '            self.assertEqual(bare, [], f"Bare except found in {rel}: {bare}")\n\n\n'
+            'if __name__ == "__main__":\n'
+            "    unittest.main()\n"
+        )
+        return {
+            "kind": "scaffold_smoke_tests",
+            "file": target_rel,
+            "lines": list(range(1, len(content.splitlines()) + 1)),
+            "description": f"Scaffold non-destructive AST smoke test suite for {len(py_untested)} untested Python modules",
+            "_updated_source": content,
+        }
+
+    @classmethod
+    def heal(
+        cls,
+        project_dir: str = ".",
+        apply: bool = False,
+        scaffold_tests: bool = True,
+        fix_bare_excepts: bool = True,
+    ) -> Dict[str, Any]:
+        root = Path(project_dir).resolve()
+        orch = AgencyOrchestrator(workspace_dir=str(root))
+        before_res = orch.run_mission(
+            goal="autofix readiness audit security testing quality",
+            workspace_dir=str(root),
+            generate_readme_flag=False,
+        )
+        prof = before_res.plan.profile
+
+        planned: List[Dict[str, Any]] = []
+        if fix_bare_excepts and prof.bare_excepts:
+            planned.extend(cls._plan_bare_except_fixes(root, prof.bare_excepts))
+        if scaffold_tests and prof.untested_modules:
+            smoke = cls._plan_smoke_test_scaffold(root, prof)
+            if smoke is not None:
+                planned.append(smoke)
+
+        applied_files: List[str] = []
+        if apply and planned:
+            for item in planned:
+                out_path = root / item["file"]
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                out_path.write_text(item["_updated_source"], encoding="utf-8")
+                applied_files.append(item["file"])
+
+        public_patches = [
+            {k: v for k, v in item.items() if not k.startswith("_")}
+            for item in planned
+        ]
+
+        if apply and applied_files:
+            after_res = orch.run_mission(
+                goal="autofix readiness audit security testing quality",
+                workspace_dir=str(root),
+                generate_readme_flag=False,
+            )
+            after_score = after_res.readiness_score
+            after_grade = after_res.readiness_grade
+        else:
+            after_score = before_res.readiness_score
+            after_grade = before_res.readiness_grade
+
+        mode_label = "APPLIED" if apply else "PREVIEW (Dry Run — pass --apply to write changes)"
+        lines = [
+            f"# T-Zero Agency Auto-Healer — `{prof.project_name}`",
+            f"- **Mode:** `{mode_label}`",
+            f"- **Readiness:** `{before_res.readiness_score}/100 ({before_res.readiness_grade})` -> `{after_score}/100 ({after_grade})`",
+            f"- **Planned Fixes:** `{len(public_patches)}` | **Files Written:** `{len(applied_files)}`",
+            "",
+        ]
+        if public_patches:
+            lines.append("## Surgical Remediation Plan")
+            for p in public_patches:
+                lines.append(f"- [`{p['kind']}`] **{p['file']}**: {p['description']}")
+        else:
+            lines.append("No automatic bare-except or missing-test gaps detected.")
+
+        return {
+            "project_name": prof.project_name,
+            "workspace_dir": str(root),
+            "applied": bool(apply),
+            "before_score": before_res.readiness_score,
+            "before_grade": before_res.readiness_grade,
+            "after_score": after_score,
+            "after_grade": after_grade,
+            "patches": public_patches,
+            "applied_files": applied_files,
+            "summary_markdown": "\n".join(lines) + "\n",
+        }
 
 
 # =============================================================================
@@ -2951,9 +3159,24 @@ class TZeroAgency:
         output_path: Optional[str] = None,
         force: bool = False,
         custom_notes: str = "",
+        with_badge: bool = False,
     ) -> Dict[str, Any]:
         prof = AgencyProjectProfiler.profile_workspace(project_dir)
-        md, bp = AgencyReadmeSynthesizer.render(prof, blueprint_id=blueprint_id, custom_notes=custom_notes)
+        readiness_score: Optional[int] = None
+        readiness_grade: Optional[str] = None
+        if with_badge:
+            orch = AgencyOrchestrator(workspace_dir=prof.root_dir)
+            plan = orch.plan_mission(goal="readiness audit", workspace_dir=prof.root_dir)
+            reports = [orch._run_template_agent(t, plan) for t in plan.selected_templates]
+            readiness_score, readiness_grade, _, _ = orch._compute_readiness(prof, reports)
+        md, bp = AgencyReadmeSynthesizer.render(
+            prof,
+            blueprint_id=blueprint_id,
+            custom_notes=custom_notes,
+            with_badge=with_badge,
+            readiness_score=readiness_score,
+            readiness_grade=readiness_grade,
+        )
         written_path: Optional[str] = None
         if output_path:
             out_p = Path(output_path)
@@ -2969,6 +3192,9 @@ class TZeroAgency:
             "profile": prof.to_dict(),
             "markdown": md,
             "written_path": written_path,
+            "with_badge": with_badge,
+            "readiness_score": readiness_score,
+            "readiness_grade": readiness_grade,
         }
 
     @staticmethod
@@ -2982,6 +3208,8 @@ class TZeroAgency:
         apply_readme: bool = False,
         force_overwrite: bool = True,
         write_report_path: Optional[str] = None,
+        with_badge: bool = False,
+        model_profile: str = "auto",
     ) -> AgencyExecutionResult:
         orch = AgencyOrchestrator(workspace_dir=project_dir)
         return orch.run_mission(
@@ -2994,7 +3222,33 @@ class TZeroAgency:
             apply_readme=apply_readme,
             force_overwrite=force_overwrite,
             write_report_path=write_report_path,
+            with_badge=with_badge,
+            model_profile=model_profile,
         )
+
+    @staticmethod
+    def autofix(
+        project_dir: str = ".",
+        apply: bool = False,
+        scaffold_tests: bool = True,
+        fix_bare_excepts: bool = True,
+    ) -> Dict[str, Any]:
+        """Preview or apply safe AST-verified fixes (bare excepts + missing smoke tests)."""
+        return AgencyAutoHealer.heal(
+            project_dir=project_dir,
+            apply=apply,
+            scaffold_tests=scaffold_tests,
+            fix_bare_excepts=fix_bare_excepts,
+        )
+
+    @staticmethod
+    def brag(project_dir: str = ".") -> Dict[str, Any]:
+        """Generate a repo-personalized viral badge + launch post share pack."""
+        try:
+            from tzero.tzero_growth import generate_personalized_share_pack
+        except ImportError:
+            from tzero_growth import generate_personalized_share_pack
+        return generate_personalized_share_pack(project_dir=project_dir)
 
     @staticmethod
     def run_preset(
@@ -3086,7 +3340,7 @@ def run_agency_cli(argv: Sequence[str]) -> int:
         "action",
         nargs="?",
         default="auto",
-        help="Action: auto | readme | run | presets | skills | skill | templates | export | catalog",
+        help="Action: auto | readme | run | presets | skills | skill | templates | export | catalog | fix | brag",
     )
     parser.add_argument("target", nargs="*", help="Goal text, blueprint ID, skill ID, or search query")
     parser.add_argument("--dir", default=".", help="Workspace directory (default: .)")
@@ -3098,6 +3352,8 @@ def run_agency_cli(argv: Sequence[str]) -> int:
     parser.add_argument("--list", action="store_true", help="List matching blueprints, skills, or templates")
     parser.add_argument("--out", "--output", "-o", default=None, help="Write generated README to file path")
     parser.add_argument("--apply-readme", action="store_true", help="Write the selected README directly to README.md")
+    parser.add_argument("--with-badge", action="store_true", help="Include Verified by T-Zero badges in generated README")
+    parser.add_argument("--apply", action="store_true", help="Apply surgical fixes during `tzero agency fix`")
     parser.add_argument("--report", default=None, help="Write Executive Agency Dossier Markdown to file path")
     parser.add_argument("--force", action="store_true", help="Allow overwriting existing output file")
     parser.add_argument("--export", action="store_true", help="Export skills and subagent templates to .tzero/agency/")
@@ -3165,6 +3421,7 @@ def run_agency_cli(argv: Sequence[str]) -> int:
                 blueprint_id=chosen_bp,
                 output_path=out_target,
                 force=force_flag,
+                with_badge=args.with_badge,
             )
         except (FileExistsError, FileNotFoundError, ValueError) as exc:
             print(f"[T-ZERO AGENCY ERROR] {exc}")
@@ -3232,6 +3489,31 @@ def run_agency_cli(argv: Sequence[str]) -> int:
             print(f"[SUCCESS] Exported complete T-Zero Agency pack ({exp['exported_count']} files) to {Path(exp['workspace_dir']) / '.tzero' / 'agency'}")
         return 0
 
+    if act in ("fix", "autofix", "heal"):
+        res = TZeroAgency.autofix(project_dir=args.dir, apply=args.apply)
+        if args.json:
+            print(json.dumps(res, indent=2, ensure_ascii=False))
+        else:
+            print(res["summary_markdown"])
+        return 0
+
+    if act in ("brag", "share", "viral"):
+        pack = TZeroAgency.brag(project_dir=args.dir)
+        if args.out:
+            out_p = Path(args.out)
+            if not out_p.is_absolute():
+                out_p = Path(args.dir).resolve() / out_p
+            if out_p.exists() and not args.force:
+                print(f"[T-ZERO AGENCY ERROR] Output already exists: {out_p}. Pass --force or choose another path.")
+                return 1
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(pack["markdown"], encoding="utf-8")
+        if args.json:
+            print(json.dumps(pack, indent=2, ensure_ascii=False))
+        else:
+            print(pack["markdown"])
+        return 0
+
     # Default: "run", "preset", or "auto"
     chosen_preset = args.preset or (extra_text if act in ("preset", "presets") else None)
     goal_text = extra_text if act in ("run", "auto", "preset", "presets") else f"{args.action} {extra_text}".strip()
@@ -3245,6 +3527,7 @@ def run_agency_cli(argv: Sequence[str]) -> int:
         apply_readme=args.apply_readme,
         force_overwrite=args.force or args.apply_readme,
         write_report_path=args.report,
+        with_badge=args.with_badge,
     )
     if args.out and result.generated_readme:
         out_p = Path(args.out)
@@ -3265,6 +3548,7 @@ def run_agency_cli(argv: Sequence[str]) -> int:
 
 __all__ = [
     "AGENCY_SKILLS",
+    "AgencyAutoHealer",
     "AgencyExecutionResult",
     "AgencyMissionPlan",
     "AgencyOrchestrator",

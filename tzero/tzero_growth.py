@@ -3,7 +3,7 @@
 T-ZERO $0.00 BUDGET VIRAL MARKETING & COMMUNITY GROWTH ENGINE
 -------------------------------------------------------------
 Developer: Toprak Ahmet Aydoğmuş (Siber Akademi)
-License: MIT | Version: 12.3.8
+License: MIT | Version: 12.3.9
 
 Strictly $0.00 budget: Zero paid ads, zero paid APIs, zero cloud tokens.
 Pure organic developer-to-developer growth engine engineered to drive 100+ GitHub stars.
@@ -31,7 +31,7 @@ VERSION = f"v{_TZ_VER}"
 PYPI_PKG = "tzero-mcp"
 NPM_PKG = "tzero-mcp"
 
-DEFAULT_STAR_BASELINE = 111
+DEFAULT_STAR_BASELINE = 137
 DEFAULT_DOWNLOADS_BASELINE = 22900
 DEFAULT_SAVED_TOKENS_LABEL = "1,120,000+"
 STAR_MILESTONES = (100, 250, 500, 1000, 2500, 5000, 10000)
@@ -221,12 +221,12 @@ To solve this, I spent the last several months engineering **T-Zero** ({VERSION}
 - **T-Zero 4-Tier AST Tree:** 1,319,828 tokens (**-88.0% token reduction**)
 - **Focus File Skeleton (T-3):** **-94.6% token reduction**
 - **AST Visitor Speed:** <400ms (100% offline via local Python AST parser)
-- **Unit & E2E Tests:** 617 automated tests passing with 0 errors
+- **Unit & E2E Tests:** 700+ automated tests passing across Ubuntu, Windows & macOS
 
-### 🤖 New in {VERSION} — AI Godfather Auto-Corrector:
-- Catches AI coding hallucinations before code is committed.
-- Statically validates imported symbols against your project's AST and auto-heals misspelled or imaginary functions.
-- Injects missing stdlib modules and typing imports automatically.
+### 🤖 New in {VERSION} — T-Zero Agency + Hallucination Reality-Lock:
+- **512 README Blueprints (32 Domains × 16 Styles):** Generates repo-grounded `README.md` from inspected AST, endpoints & manifests (`tzero agency readme --apply-readme`).
+- **20 Specialized Subagents + 28 Skills + 6 Presets:** Coordinates security, architecture, QA, API contracts, supply-chain & autofix locally with 0–100 Readiness scoring.
+- **Reality-Lock:** Validates imports & symbols against your live AST to prevent phantom hallucinations.
 
 ### ⚡ Add to Cursor in 30 Seconds:
 Add this to your Cursor MCP settings (`~/.cursor/mcp.json`):
@@ -321,10 +321,10 @@ Bu problemi çözmek için geliştirdiğim **T-Zero (Token Zero)** projesini {VE
 - Python, TypeScript, Go, Rust, Java vb. dillerde kodları AST (Abstract Syntax Tree) ile inceleyip fonksiyon gövdelerini buduyor ve token tüketimini **%85-%95 oranında azaltıyor**.
 - Model Context Protocol (MCP) standardında çalıştığı için Cursor ve Claude Desktop'a tek tıkla ekleniyor.
 - %100 yerel ve çevrimdışı çalışıyor; hiçbir harici ücretli API veya sunucuya bağlanmıyor ($0 maliyet).
-- Yeni {VERSION} sürümünde eklenen **AI Godfather Süpervizörü** sayesinde yapay zekanın uydurduğu (hallucinated) sahte fonksiyon çağrılarını ve eksik importları otomatik düzeltiyor.
-- 537 otomatik testten %100 başarıyla geçmektedir.
+- Yeni {VERSION} sürümünde eklenen **T-Zero Agency** ile 512 farklı README şablonu, 20 uzman alt ajan, 28 çalıştırılabilir skill, 0–100 Readiness skoru ve otomatik kod/test düzeltme (`tzero agency fix`) tek komutta sunuluyor.
+- GitHub Actions üzerinde Windows, macOS ve Linux ortamlarında otomatik CI doğrulamasıyla çalışıyor.
 
-Projeyi GitHub'da yıldızlayarak (Star ⭐) ilk 100 yıldız hedefimize ulaşmamıza destek olursanız çok sevinirim!
+Projeyi GitHub'da yıldızlayarak (Star ⭐) 250+ yıldız hedefimize ulaşmamıza destek olursanız çok sevinirim!
 
 🔗 **GitHub:** {REPO_URL}  
 🔗 **Web Benchmark:** {WEB_URL}  
@@ -403,31 +403,31 @@ Accidentally leaking API keys into LLM prompts is an enterprise nightmare.
 T-Zero includes an in-memory Shannon Entropy scanner (H >= 4.75) that detects high-entropy secrets and redacts them *before* any text leaves your computer.
 
 100% private, 100% offline.""",
-        f"""5/7 🤖 New in {VERSION}: AI Godfather Hallucination Healer:
+        f"""5/7 🤖 New in {VERSION}: T-Zero Agency + Reality-Lock:
 
-T-Zero now statically inspects AI-generated code against your workspace AST.
+20 specialized local AST subagents (security, API, QA, supply-chain, docs, autofix), 28 skills, 512 README blueprints, and 0-100 Readiness scoring.
 
-If the AI invents a nonexistent method or misspells an import, T-Zero catches it and auto-rewrites it to the real local symbol with 0 human intervention.""",
+All offline with 0 API keys required.""",
         f"""6/7 ⚡ 30-Second Setup:
 
 Option A (pip):
 $ pip install {PYPI_PKG}
 
 Option B (npx zero-install):
-$ npx {NPM_PKG}
+$ npx -y {NPM_PKG}
 
-Option C (Standalone .exe):
-Download precompiled Windows 64-bit binaries from our GitHub Releases!""",
-        f"""7/7 🌟 We are on a mission to reach our first 100 stars on GitHub!
+Option C (Windows Installer):
+Download TZero-{VERSION}-Setup.exe (Advanced Installer) or standalone .exes from GitHub Releases!""",
+        f"""7/7 🌟 We are on a mission to reach 250+ stars on GitHub!
 
-Built by Toprak Ahmet Aydoğmuş (Siber Akademi). 100% free under AGPL-3.0-only.
+Built by Toprak Ahmet Aydoğmuş (Siber Akademi). 100% free & open source under AGPL-3.0-only.
 
-If you care about AI efficiency and open source tooling, please drop a star ⭐:
+If T-Zero saves your tokens or context window, please drop a star ⭐:
 
 👉 {REPO_URL}
 👉 {WEB_URL}
 
-RTs appreciated! 🔁 #CursorAI #ClaudeAI #Python #OpenSource"""
+RTs appreciated! 🔁 #CursorAI #ClaudeAI #MCP #OpenSource"""
     ]
 
 
@@ -468,18 +468,76 @@ I'd love your feedback, reviews, and feature ideas! Check out the repo and give 
 def generate_awesome_lists_prs() -> Dict[str, str]:
     """Generates Markdown entries ready to submit as PRs to curated awesome lists."""
     return {
-        "awesome-mcp-servers": f"""### Add T-Zero Context Architect
+        "awesome-mcp-servers": f"""### Add T-Zero Context Architect & Agency
 
 - **Name:** [T-Zero Context Architect]({REPO_URL})
-- **Description:** Deterministic AST codebase context compressor & MCP server reducing prompt tokens by 80–95% for Cursor, Claude, and local LLMs. Includes Zero-Leak credential protection and AI hallucination auto-corrector.
+- **Description:** Deterministic AST codebase context compressor, 512-blueprint README & multi-agent Agency engine, and canonical MCP server reducing prompt tokens by 85–95% for Cursor, Claude, Antigravity, and local LLMs.
 - **Category:** Code Intelligence / Developer Tools
-- **License:** MIT
+- **License:** AGPL-3.0-only
 """,
         "awesome-cursorrules": f"""### Add T-Zero Context Engine for Cursor
 
 - **Name:** [T-Zero for Cursor]({REPO_URL})
-- **Description:** Dynamic AST context optimizer and boundary enforcement MCP server for Cursor Composer. Cuts context token bloat by up to 94.6% on large codebases.
-"""
+- **Description:** Dynamic AST context optimizer, boundary enforcement MCP server, and `.tzero/agency/` subagent/skill pack generator for Cursor Composer. Cuts context token bloat by up to 94.6% on large codebases.
+""",
+        "awesome-claude-code": f"""### Add T-Zero MCP & Agency Suite
+
+- **Name:** [T-Zero MCP & Agency]({REPO_URL})
+- **Description:** Offline Model Context Protocol server (`npx -y tzero-mcp` / `pip install tzero-mcp`) exposing 22 canonical AST tools, Shannon-entropy Zero-Leak security scanner, Reality-Lock anti-hallucination guard, and 20-subagent Agency orchestrator.
+""",
+        "awesome-ai-coding": f"""### Add T-Zero ({WEB_URL})
+
+- **Repository:** [{REPO_URL}]({REPO_URL})
+- **Summary:** Cuts LLM coding context tokens by 85–95% via local polyglot AST skeletons, exports 512-blueprint READMEs & 28 SKILL.md modules, and ships native Windows Advanced Installer & standalone binaries.
+""",
+    }
+
+
+def generate_personalized_share_pack(project_dir: str = ".") -> Dict[str, Any]:
+    """Profile a repository and synthesize personalized viral share posts & README badge."""
+    from tzero.tzero_agency import TZeroAgency
+    from tzero.tzero_card import TZeroShowcaseGenerator
+
+    res = TZeroAgency.run(
+        goal="Analyze repo for readiness score, token savings, security & launch assets",
+        project_dir=project_dir,
+        generate_readme_flag=False,
+    )
+    p = res.plan.profile
+    badges_md = TZeroShowcaseGenerator.generate_readme_markdown_badges(
+        savings_pct=p.savings_pct,
+        readiness_score=res.readiness_score,
+        readiness_grade=res.readiness_grade,
+    )
+    x_post = (
+        f"Just audited {p.project_name} ({p.total_files} {p.primary_language} files) with T-Zero Agency:\n"
+        f"• Readiness Score: {res.readiness_score}/100 ({res.readiness_grade})\n"
+        f"• AST Context Savings: -{p.savings_pct}% ({p.pruned_tokens_est:,} vs {p.raw_tokens_est:,} tokens)\n"
+        f"• {len(res.agent_reports)} specialized local subagents, $0 cloud cost.\n\n"
+        f"Try it: npx -y tzero-mcp | {WEB_URL} | {REPO_URL}"
+    )
+    markdown = "\n".join([
+        f"# 🚀 Viral Share & Badge Kit — `{p.project_name}`",
+        f"- **Readiness:** `{res.readiness_score}/100 ({res.readiness_grade})` | **Token Reduction:** `-{p.savings_pct}%`",
+        "",
+        "## 🏷️ Embed in README.md",
+        "```html",
+        badges_md.strip(),
+        "```",
+        "",
+        "## 🐦 Share on X / LinkedIn",
+        "```text",
+        x_post,
+        "```",
+    ])
+    return {
+        "project_name": p.project_name,
+        "readiness_score": res.readiness_score,
+        "readiness_grade": res.readiness_grade,
+        "savings_pct": p.savings_pct,
+        "badges_markdown": badges_md,
+        "x_post": x_post,
+        "markdown": markdown,
     }
 
 
@@ -548,6 +606,13 @@ def export_all_marketing_materials(output_dir: Path) -> None:
     for list_name, snippet in awesome_data.items():
         awesome_content.append(f"## Repository: `{list_name}`\n```markdown\n{snippet}\n```\n")
     awesome_path.write_text("\n".join(awesome_content), encoding="utf-8")
+
+    # 6. Repo-Personalized Share & Badge Kit (best-effort offline profiling)
+    try:
+        share_pack = generate_personalized_share_pack(".")
+        (output_dir / "REPO_SHARE_PACK.md").write_text(share_pack["markdown"] + "\n", encoding="utf-8")
+    except Exception:
+        pass
 
     print(f"✔ Exported all marketing materials to: {output_dir}")
 

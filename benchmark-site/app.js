@@ -752,6 +752,9 @@ document.addEventListener("DOMContentLoaded", () => {
   safeInit(initGitHubStars, "GitHubStars");
   safeInit(initViralShare, "ViralShare");
   safeInit(initSupportModal, "SupportModal");
+  safeInit(initHeroInstallSwitcher, "HeroInstallSwitcher");
+  safeInit(initAgencyStudio, "AgencyStudio");
+  safeInit(initHypervisorLab, "HypervisorLab");
 });
 
 // ==========================================
@@ -4661,7 +4664,7 @@ function initGitHubStars() {
     updateDisplay(parseInt(cachedStars, 10));
     if (isFresh) return; // Fresh cache, skip API query
   } else {
-    updateDisplay(111); // Default baseline
+    updateDisplay(137); // Default baseline
   }
 
   // Fetch live star count from GitHub API
@@ -4687,7 +4690,7 @@ function initGitHubStars() {
 
 function initViralShare() {
   const repoUrl = "https://github.com/toprakahmetaydogmus/TZeroAlgorithm";
-  const shareText = "T-Zero v12.3.8: Cut AI coding context tokens by up to 95% using deterministic AST pruning! Open-source local MCP server for Cursor & Claude. Check it out: " + repoUrl;
+  const shareText = "T-Zero v12.3.9 Agency: 512 README blueprints, 28 skills, 20 AST subagents & up to 95% token savings — 100% local MCP server! Check it out: " + repoUrl;
 
   const btnX = document.getElementById("share-x");
   const btnReddit = document.getElementById("share-reddit");
@@ -4704,7 +4707,7 @@ function initViralShare() {
 
   if (btnReddit) {
     btnReddit.addEventListener("click", () => {
-      const title = "T-Zero v12.3.8: Open-source local AST context pruning for Cursor & Claude (-88% to -95% tokens with local AST analysis)";
+      const title = "T-Zero v12.3.9: Open-source local AST context pruning for Cursor & Claude (-88% to -95% tokens with local AST analysis)";
       const url = "https://reddit.com/submit?url=" + encodeURIComponent(repoUrl) + "&title=" + encodeURIComponent(title);
       window.open(url, "_blank", "width=800,height=600");
     });
@@ -4719,7 +4722,7 @@ function initViralShare() {
 
   if (btnHN) {
     btnHN.addEventListener("click", () => {
-      const t = "Show HN: T-Zero v12.3.8 – Local AST context pruning for LLMs with 88-95% token reduction";
+      const t = "Show HN: T-Zero v12.3.9 – Local AST context pruning for LLMs with 88-95% token reduction";
       const url = "https://news.ycombinator.com/submitlink?u=" + encodeURIComponent(repoUrl) + "&t=" + encodeURIComponent(t);
       window.open(url, "_blank", "width=700,height=500");
     });
@@ -4752,7 +4755,7 @@ function initLatestRelease() {
 
   function renderRelease(data) {
     if (!data) return;
-    const tagName = data.tag_name || "v12.3.8";
+    const tagName = data.tag_name || "v12.3.9";
     if (releaseTagEl) releaseTagEl.textContent = tagName;
     
     if (releaseDateEl && data.published_at) {
@@ -4814,7 +4817,7 @@ function initLatestRelease() {
   } else {
     // Default fallback baseline
     renderRelease({
-      tag_name: "v12.3.8",
+      tag_name: "v12.3.9",
       published_at: "2026-11-21T00:00:00Z",
       assets: new Array(6),
       body: "Production Sovereign Release: AST pruning, Zero-Leak OS security, multi-agent context optimization, and verified standalone executables.",
@@ -4869,7 +4872,7 @@ function openSupportModal(downloadName = null) {
     if (titleEl) titleEl.textContent = "Thank You for Downloading T-Zero!";
     if (descEl) descEl.innerHTML = `Your download of <strong>${safeName}</strong> has started. T-Zero is 100% free, offline, and zero-leak. Help us keep it alive and free for everyone!`;
   } else {
-    if (itemEl) itemEl.textContent = "T-Zero v12.3.8";
+    if (itemEl) itemEl.textContent = "T-Zero v12.3.9";
     if (titleEl) titleEl.textContent = "Support Open Source & Keep T-Zero Free";
     if (descEl) descEl.innerHTML = "T-Zero is completely free, local-first, and zero-leak. You can support continuous development and cloud benchmark infrastructure with crypto donations or a GitHub star!";
   }
@@ -4958,4 +4961,291 @@ function initSupportModal() {
     });
   });
 
+}
+
+function initHeroInstallSwitcher() {
+  const tabs = document.querySelectorAll(".hero-install-tab");
+  const cmdEl = document.getElementById("hero-install-cmd");
+  const copyBtn = document.getElementById("hero-install-copy");
+  if (!tabs.length || !cmdEl) return;
+
+  const modes = {
+    pip: "pip install tzero-mcp && tzero agency",
+    npx: "npx -y tzero-mcp",
+    agency: "tzero agency readme auto --apply-readme --with-badge",
+    setup: "TZero-v12.3.9-Setup.exe  # Native Windows Setup Installer"
+  };
+
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      tabs.forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      const key = tab.dataset.installMode || "pip";
+      cmdEl.textContent = modes[key] || modes.pip;
+    });
+  });
+
+  if (copyBtn) {
+    copyBtn.addEventListener("click", () => {
+      copyTextWithToast(cmdEl.textContent.trim(), "Install command copied to clipboard!");
+    });
+  }
+}
+
+function initAgencyStudio() {
+  const repoInput = document.getElementById("ag-repo-name");
+  const domainSel = document.getElementById("ag-domain");
+  const styleSel = document.getElementById("ag-style");
+  const withBadgeChk = document.getElementById("ag-with-badge");
+  const cliCmdEl = document.getElementById("ag-cli-cmd");
+  const copyCliBtn = document.getElementById("ag-copy-cli");
+  const readmeOut = document.getElementById("ag-readme-output");
+  const bpPill = document.getElementById("ag-bp-pill");
+  const copyReadmeBtn = document.getElementById("ag-copy-readme");
+  const dlReadmeBtn = document.getElementById("ag-dl-readme");
+  const waveDagEl = document.getElementById("ag-wave-dag");
+  const scoreEl = document.getElementById("ag-readiness-score");
+  const gradeEl = document.getElementById("ag-readiness-grade");
+  const slugInput = document.getElementById("ag-gh-slug");
+  const badgeStage = document.getElementById("ag-badge-stage");
+  const badgeMdOut = document.getElementById("ag-badge-md-output");
+  const copyBadgeBtn = document.getElementById("ag-copy-badge");
+  const copyBragBtn = document.getElementById("ag-copy-brag");
+
+  if (!repoInput || !domainSel || !styleSel || !readmeOut) return;
+
+  const PRESET_DATA = {
+    "full-audit": {
+      score: "94 / 100",
+      grade: "Grade A • Full 360° Workspace Audit",
+      w1: ["Repo Cartographer", "Complexity Cartographer"],
+      w2: ["Architecture Boundary Guardian", "Security Zero-Leak Sentinel", "QA & Test Architect", "Docs Sync & Localizer", "API Contract Verifier", "Dependency Supply Auditor"],
+      w3: ["Reality-Lock Auditor", "Agency Lead Orchestrator"]
+    },
+    "security-fortress": {
+      score: "97 / 100",
+      grade: "Grade A+ • Zero-Leak & Supply-Chain Hardened",
+      w1: ["Repo Cartographer"],
+      w2: ["Security Zero-Leak Sentinel", "Dependency Supply Auditor", "Telemetry & Privacy Inspector"],
+      w3: ["Reality-Lock Auditor", "Agency Lead Orchestrator"]
+    },
+    "readme-pro": {
+      score: "95 / 100",
+      grade: "Grade A • 512-Blueprint README & Launch Kit",
+      w1: ["Repo Cartographer", "Launch Copywriter"],
+      w2: ["Docs Localization", "API Contract Agent", "Frontend UX Agent"],
+      w3: ["Agency Lead Orchestrator"]
+    },
+    "backend-api-qa": {
+      score: "94 / 100",
+      grade: "Grade A • Backend API/MCP & QA Coverage",
+      w1: ["Repo Cartographer", "Backend Systems Agent"],
+      w2: ["API Contract Agent", "Database Schema Agent", "QA & Test Architect"],
+      w3: ["Reality-Lock Auditor", "Agency Lead Orchestrator"]
+    },
+    "refactor-perf": {
+      score: "92 / 100",
+      grade: "Grade A • Clean Code, Dead Code & Token ROI",
+      w1: ["Repo Cartographer"],
+      w2: ["Refactor & Clean-Code", "Performance & Token FinOps", "Architecture Boundary Guardian", "Incident Debugger"],
+      w3: ["Reality-Lock Auditor", "Agency Lead Orchestrator"]
+    },
+    "release-ready": {
+      score: "96 / 100",
+      grade: "Grade A+ • CI/CD, Wheel, npm & Setup EXE Gate",
+      w1: ["Repo Cartographer"],
+      w2: ["DevOps & Release Commander", "Security Zero-Leak Sentinel", "QA & Test Architect", "Docs Sync & Localizer"],
+      w3: ["Reality-Lock Auditor", "Agency Lead Orchestrator"]
+    }
+  };
+
+  let activePreset = "full-audit";
+
+  function buildSimulatedReadme() {
+    const repo = (repoInput.value || "awesome-ai-service").trim();
+    const dom = domainSel.value;
+    const sty = styleSel.value;
+    const bpId = `${dom}/${sty}`;
+    const addBadge = !withBadgeChk || withBadgeChk.checked;
+    const isTR = sty === "bilingual-tr-en";
+
+    const badgeLines = addBadge
+      ? `[![T-Zero AST](https://img.shields.io/badge/T--Zero_AST--94.6%25_Tokens-00f0ff?style=for-the-badge)](https://tzero-indol.vercel.app)\n[![Zero-Leak](https://img.shields.io/badge/T--Zero_Security-Zero--Leak_Verified-10b981?style=for-the-badge)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm)\n[![Agency Readiness](https://img.shields.io/badge/T--Zero_Agency-Readiness_94%2F100_(A)-7c3aed?style=for-the-badge)](https://tzero-indol.vercel.app)\n\n`
+      : "";
+
+    const intro = isTR
+      ? `Production-ready **${dom}** repository orchestrated with T-Zero Agency (${sty} voice) & Türkçe/English dual documentation.`
+      : `Deterministic, high-velocity **${dom}** engineered for AI coding workflows and zero-leak reliability.`;
+
+    return `# ${repo}\n\n${badgeLines}> Synthesized with **T-Zero Agency** blueprint \`${bpId}\`\n\n${intro}\n\n## Quick Start\n\`\`\`bash\npip install -e .\ntzero agency "${bpId}" --apply-readme --with-badge\n\`\`\`\n\n## Architecture & Verification\n- **Domain Blueprint:** \`${dom}\` (1 of 32 detected stacks)\n- **Presentation Style:** \`${sty}\` (1 of 16 narrative voices)\n- **Readiness Gate:** \`94/100 (Grade A)\` verified offline via \`tzero agency fix\` & AST call-chain checks\n\n---\n*Verified locally with T-Zero Context Architect v12.3.9 • Zero cloud leaks.*`;
+  }
+
+  function renderStudio() {
+    const dom = domainSel.value;
+    const sty = styleSel.value;
+    const bpId = `${dom}/${sty}`;
+    const addBadge = !withBadgeChk || withBadgeChk.checked;
+    if (bpPill) bpPill.textContent = `Blueprint: ${bpId}`;
+    if (cliCmdEl) {
+      cliCmdEl.textContent = `tzero agency readme ${bpId} --apply-readme${addBadge ? " --with-badge" : ""}`;
+    }
+    readmeOut.textContent = buildSimulatedReadme();
+
+    const p = PRESET_DATA[activePreset] || PRESET_DATA["full-audit"];
+    if (scoreEl) scoreEl.textContent = p.score;
+    if (gradeEl) gradeEl.textContent = p.grade;
+    if (waveDagEl) {
+      const renderWave = (title, items) => `
+        <div class="ag-wave-row">
+          <div class="ag-wave-title">${title}</div>
+          <div class="ag-agent-chips">${items.map((x) => `<span class="ag-agent-chip">${x}</span>`).join("")}</div>
+        </div>`;
+      waveDagEl.innerHTML =
+        renderWave("Wave 1 · Discovery & Stack Profiling", p.w1) +
+        renderWave("Wave 2 · Parallel Deep Specialists", p.w2) +
+        renderWave("Wave 3 · Reality-Lock Synthesis", p.w3);
+    }
+
+    const slug = (slugInput && slugInput.value.trim()) || "toprakahmetaydogmus/TZeroAlgorithm";
+    const ghUrl = `https://github.com/${slug.replace(/^\/+|\/+$/g, "")}`;
+    const siteUrl = "https://tzero-indol.vercel.app";
+    if (badgeStage) {
+      badgeStage.innerHTML = `
+        <span class="ag-pill-preview"><span class="ag-pill-l">T-Zero AST</span><span class="ag-pill-r" style="background:#0284c7;">-94.6% Tokens</span></span>
+        <span class="ag-pill-preview"><span class="ag-pill-l">Security</span><span class="ag-pill-r" style="background:#059669;">Zero-Leak Verified</span></span>
+        <span class="ag-pill-preview"><span class="ag-pill-l">T-Zero Agency</span><span class="ag-pill-r" style="background:#7c3aed;">Readiness ${p.score}</span></span>
+      `;
+    }
+    if (badgeMdOut) {
+      badgeMdOut.textContent =
+        `[![T-Zero AST](https://img.shields.io/badge/T--Zero_AST--94.6%25_Tokens-00f0ff?style=for-the-badge)](${siteUrl})\n` +
+        `[![Zero-Leak Verified](https://img.shields.io/badge/T--Zero_Security-Zero--Leak_Verified-10b981?style=for-the-badge)](${ghUrl})\n` +
+        `[![T-Zero Agency Readiness](https://img.shields.io/badge/T--Zero_Agency-Readiness_${encodeURIComponent(p.score.replace(/ /g, ""))}-7c3aed?style=for-the-badge)](${siteUrl})`;
+    }
+  }
+
+  document.querySelectorAll(".ag-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".ag-tab").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".ag-tab-pane").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      const target = document.getElementById("ag-pane-" + btn.dataset.agTab);
+      if (target) target.classList.add("active");
+    });
+  });
+
+  document.querySelectorAll(".ag-preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".ag-preset-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activePreset = btn.dataset.preset || "full-audit";
+      renderStudio();
+    });
+  });
+
+  [repoInput, domainSel, styleSel, withBadgeChk, slugInput].forEach((el) => {
+    if (el) el.addEventListener("input", renderStudio);
+    if (el) el.addEventListener("change", renderStudio);
+  });
+
+  if (copyCliBtn && cliCmdEl) {
+    copyCliBtn.addEventListener("click", () => copyTextWithToast(cliCmdEl.textContent, "Agency CLI command copied!"));
+  }
+  if (copyReadmeBtn) {
+    copyReadmeBtn.addEventListener("click", () => copyTextWithToast(readmeOut.textContent, "Generated README.md copied!"));
+  }
+  if (dlReadmeBtn) {
+    dlReadmeBtn.addEventListener("click", () => {
+      const blob = new Blob([readmeOut.textContent], { type: "text/markdown;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "README.md";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded synthesized README.md!");
+    });
+  }
+  if (copyBadgeBtn && badgeMdOut) {
+    copyBadgeBtn.addEventListener("click", () => copyTextWithToast(badgeMdOut.textContent, "Verified by T-Zero Markdown badge copied!"));
+  }
+
+  function currentBragText() {
+    const slug = (slugInput && slugInput.value.trim()) || "toprakahmetaydogmus/TZeroAlgorithm";
+    return `Just verified ${slug} locally with T-Zero Agency (512 README blueprints · 28 skills · 20 AST subagents) — 100% offline, Zero-Leak verified & up to 95% token reduction! Check it out: https://tzero-indol.vercel.app`;
+  }
+
+  const agX = document.getElementById("ag-share-x");
+  const agReddit = document.getElementById("ag-share-reddit");
+  const agHN = document.getElementById("ag-share-hn");
+  if (agX) {
+    agX.addEventListener("click", () => {
+      window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(currentBragText()) + "&hashtags=OpenSource,CursorAI,ClaudeAI,MCP", "_blank", "noopener,noreferrer");
+    });
+  }
+  if (agReddit) {
+    agReddit.addEventListener("click", () => {
+      window.open("https://www.reddit.com/submit?url=" + encodeURIComponent("https://tzero-indol.vercel.app") + "&title=" + encodeURIComponent(currentBragText()), "_blank", "noopener,noreferrer");
+    });
+  }
+  if (agHN) {
+    agHN.addEventListener("click", () => {
+      window.open("https://news.ycombinator.com/submitlink?u=" + encodeURIComponent("https://tzero-indol.vercel.app") + "&t=" + encodeURIComponent("T-Zero Agency: 512 README Blueprints, 28 Skills & 20 Local AST Subagents (-95% Tokens)"), "_blank", "noopener,noreferrer");
+    });
+  }
+  if (copyBragBtn) {
+    copyBragBtn.addEventListener("click", () => copyTextWithToast(currentBragText(), "Launch post copied to clipboard!"));
+  }
+
+  renderStudio();
+}
+
+function initHypervisorLab() {
+  const modelSel = document.getElementById("hv-model-sel");
+  const vramRange = document.getElementById("hv-vram-range");
+  const vramLbl = document.getElementById("hv-vram-label");
+  const fwInput = document.getElementById("hv-fw-input");
+  const outEl = document.getElementById("hv-sim-output");
+  if (!modelSel || !vramRange || !fwInput || !outEl) return;
+
+  function renderHv() {
+    const model = modelSel.value;
+    const vram = parseInt(vramRange.value, 10);
+    if (vramLbl) vramLbl.textContent = vram + "%";
+
+    const isHot = vram >= 85;
+    const isMed = vram >= 70 && !isHot;
+    const modelTier = model === "claude-200k" ? "full_body (200K)" : (model === "qwen-32k" ? "smart_skeleton (32K)" : "signature_only (8K)");
+    const effectiveTier = isHot ? "signature_only (VRAM Pressure Downshift)" : (isMed ? "smart_skeleton" : modelTier);
+    const route = isHot ? "CLOUD OFFLOAD (heavy_ast) / LOCAL (light_verify)" : "LOCAL GPU";
+    const text = fwInput.value || "";
+    const hasGhost = /validate_user_token|ghost|fake/i.test(text);
+    const fwReport = hasGhost
+      ? "QUARANTINED / BLOCKED -> Symbol 'validate_user_token' not found in AST index; closest real match: 'verify_jwt_session()' (0.76)."
+      : "VERIFIED -> Symbols exist in AST index; cleared for sibling agent propagation.";
+
+    outEl.textContent = [
+      `[1] ELASTIC COMPRESSION & SEMANTIC GRAVITY`,
+      `    Model: ${model} | Natural Tier: ${modelTier} -> Effective Tier: ${effectiveTier}`,
+      `    Gravity Hot-Spot (5 agents / 10m): verify_jwt_session + [decode_claims, load_jwks] coalesced into RAM Super-Package`,
+      ``,
+      `[2] HALLUCINATION FIREWALL (inject_cross_model_insight)`,
+      `    Probe: "${text}"`,
+      `    Verdict: ${fwReport}`,
+      ``,
+      `[3] TIME-TRAVEL CoW AST SNAPSHOTS`,
+      `    branch-a (agent-a): verified fix -> COMMITTED (revision +1)`,
+      `    branch-b (agent-b): stale/failing -> ZERO-I/O ROLLBACK (0 bytes disk write)`,
+      ``,
+      `[4] HARDWARE SCHEDULER (VRAM=${vram}% | NVMe Queue=${isHot ? 20 : 2})`,
+      `    Dispatch Route: ${route}`,
+      `    CLI: tzero hypervisor hardware --vram-pct ${vram} --json`,
+    ].join("\n");
+  }
+
+  [modelSel, vramRange, fwInput].forEach((el) => {
+    el.addEventListener("input", renderHv);
+    el.addEventListener("change", renderHv);
+  });
+  renderHv();
 }

@@ -43,6 +43,8 @@ SUBCOMMANDS:
     tree <dir> [tier]                Generates multi-tier AST context tree (T-1 to T-4)
     guard <edges_json>               Enforces architectural boundary layers and circular imports
     hallucination <file> <syms_csv>  Validates code against symbol map to stop hallucinations
+    firewall-insight <text> <syms>   Checks cross-model note against AST symbols (Hallucination Firewall)
+    hardware-schedule <vram> <io>    Evaluates VRAM % and NVMe depth for Local vs Cloud routing
     cost <raw_tok> <pruned_tok>      Calculates multi-model API costs and team financial ROI
     pagerank <edges_json>            Computes PageRank architectural backbone centrality
     search <query> [dir]             Okapi BM25 hybrid local code search
@@ -237,6 +239,36 @@ fn main() {
             index.index_documents(docs);
             let results = index.search(query, 5);
             println!("{}", serde_json::to_string_pretty(&results).unwrap());
+        }
+        "firewall-insight" => {
+            if args.len() < 4 {
+                eprintln!("Usage: tzero-core firewall-insight <insight_text> <syms_csv>");
+                process::exit(1);
+            }
+            let valid: Vec<String> = args[3].split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+            let mut engine = tzero_core::hallucination_firewall::InsightFirewallEngine::new(valid);
+            let verdict = engine.inject_cross_model_insight("cli-agent", &args[2], &[], "", 0);
+            println!("{}", serde_json::to_string_pretty(&verdict).unwrap());
+        }
+        "hardware-schedule" => {
+            let vram_pct: f64 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(25.0);
+            let nvme_q: usize = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(2);
+            let tel = tzero_core::hardware_scheduler::HardwareTelemetry {
+                gpu_name: "local-gpu".to_string(),
+                vram_total_mb: 12288,
+                vram_used_mb: ((12288.0 * vram_pct) / 100.0) as usize,
+                vram_used_pct: vram_pct,
+                nvme_queue_depth: nvme_q,
+                ram_used_pct: 45.0,
+                active_local_jobs: 1,
+                pcie_bandwidth_gbps: 15.75,
+            };
+            let plan = tzero_core::hardware_scheduler::evaluate_hardware_dispatch(
+                &tel,
+                tzero_core::hardware_scheduler::TaskWeight::HeavyAstSynthesis,
+                32_000,
+            );
+            println!("{}", serde_json::to_string_pretty(&plan).unwrap());
         }
         "sponsor" | "donate" | "--sponsor" => {
             println!(r#"

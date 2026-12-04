@@ -67,6 +67,22 @@ class TestTZeroGrowthEngine(unittest.TestCase):
             self.assertTrue((out_p / "TWITTER_THREAD.md").is_file())
             self.assertTrue((out_p / "PRODUCT_HUNT_LAUNCH.md").is_file())
             self.assertTrue((out_p / "AWESOME_LISTS_PRS.md").is_file())
+            self.assertTrue((out_p / "REPO_SHARE_PACK.md").is_file())
+
+    def test_personalized_share_pack_contains_badges_and_drafts(self):
+        import tempfile
+        from pathlib import Path
+        from tzero.tzero_growth import generate_personalized_share_pack
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pyproject.toml").write_text('[project]\nname = "mini-demo"\nversion = "1.0.0"\n', encoding="utf-8")
+            (root / "app.py").write_text("def hello(name: str) -> str:\n    return name\n", encoding="utf-8")
+            pack = generate_personalized_share_pack(str(root))
+            self.assertIn("mini-demo", pack["project_name"])
+            self.assertIn("Zero--Leak", pack["badges_markdown"])
+            self.assertIn("Readiness", pack["badges_markdown"])
+            self.assertIn("Readiness Score:", pack["x_post"])
+            self.assertIn("Viral Share & Badge Kit", pack["markdown"])
 
     def test_live_stars_fallback(self):
         stars = get_live_github_stars()
