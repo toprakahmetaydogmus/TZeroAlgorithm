@@ -12,7 +12,7 @@
 
 *Free, open-source, and runs locally on your computer for Cursor, Claude, Windsurf, VS Code, Antigravity IDE, Cline, and Zed.*
 
-**[Try Online (No Install)](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[Windows Setup EXE](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/TZero-v12.4.1-Setup.exe)** &bull; **[Windows MSIX](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/TZero-v12.4.1.msix)** &bull; **[Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
+**[Try Live (Hugging Face Space)](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[PyPI (`tzero-mcp`)](https://pypi.org/project/tzero-mcp/)** &bull; **[Windows Setup EXE](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/TZero-v12.4.1-Setup.exe)** &bull; **[Windows MSIX](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/TZero-v12.4.1.msix)** &bull; **[Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
 
 [![PyPI](https://img.shields.io/pypi/v/tzero-mcp?style=flat&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-mcp/)
 [![npm](https://img.shields.io/npm/v/tzero-mcp?style=flat&logo=npm)](https://www.npmjs.com/package/tzero-mcp)
@@ -803,9 +803,10 @@ Join the revolution in context engineering and deterministic token pruning!
 
 ---
 
-## Build & Packaging Acknowledgments
+## Build, Packaging & AI Tools
 
-Official Windows installers (**`Setup.exe`** & **`.msix`** Desktop Bridge packages) for T-Zero releases are authored and compiled using **[Advanced Installer](https://www.advancedinstaller.com/)** by Caphyon. Special thanks to the Advanced Installer team for supporting open-source tooling with a project license!
+- **AI Tools Disclosure:** AI coding assistants (Google Antigravity, Gemini, and Claude) were used as pair-programming tools for boilerplate scaffolding, test-case generation, cross-platform packaging scripts, and security audit remediation, while the core AST pruning architecture and final code reviews were authored and verified by the maintainer.
+- **Windows Installers:** Official Windows installers (**`Setup.exe`** & **`.msix`** Desktop Bridge packages) for T-Zero releases are authored and compiled using **[Advanced Installer](https://www.advancedinstaller.com/)** by Caphyon. Special thanks to the Advanced Installer team for supporting open-source tooling with a project license!
 
 ---
 
