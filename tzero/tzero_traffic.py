@@ -9,21 +9,36 @@ Bio: https://hopp.bio/siberegitim
 
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 import os
+import re
 import shutil
+import subprocess
 import sys
+import tempfile
+import urllib.parse
 import urllib.request
 import webbrowser
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
-CURRENT_VERSION = "12.4.1"
+CURRENT_VERSION = "12.4.2"
 REPO_URL = "https://github.com/toprakahmetaydogmus/TZeroAlgorithm"
 RELEASES_URL = f"{REPO_URL}/releases"
 PYPI_URL = "https://pypi.org/project/tzero-mcp/"
 NPM_URL = "https://www.npmjs.com/package/tzero-mcp"
 BIO_URL = "https://hopp.bio/siberegitim"
+
+_TRUSTED_RELEASE_HOSTS = frozenset({
+    "api.github.com",
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+    "pypi.org",
+})
+_SHA256_RE = re.compile(r"([0-9a-fA-F]{64})")
 
 # Official Crypto Donation Addresses (100% Free & Open-Source Sustenance)
 CRYPTO_ETH = "0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5"
@@ -40,14 +55,92 @@ LLM_PRICING = {
 }
 
 
+def _parse_semver(version: str) -> Tuple[int, ...]:
+    """Parse a semantic version string into an integer comparison tuple."""
+    nums = [int(p) for p in re.findall(r"\d+", str(version or ""))[:4]]
+    return tuple(nums) if nums else (0, 0, 0)
+
+
+def is_newer_version(candidate: str, current: str = CURRENT_VERSION) -> bool:
+    """Return True only if candidate is strictly newer than current."""
+    cand_t = _parse_semver(candidate)
+    curr_t = _parse_semver(current)
+    max_len = max(len(cand_t), len(curr_t))
+    cand_p = cand_t + (0,) * (max_len - len(cand_t))
+    curr_p = curr_t + (0,) * (max_len - len(curr_t))
+    return cand_p > curr_p
+
+
+def is_trusted_release_url(url: str) -> bool:
+    """Validate that a download or metadata URL strictly targets official T-Zero HTTPS origins."""
+    try:
+        parsed = urllib.parse.urlparse(str(url or "").strip())
+    except Exception:
+        return False
+    if parsed.scheme != "https" or not parsed.netloc:
+        return False
+    host = (parsed.hostname or "").lower()
+    if host not in _TRUSTED_RELEASE_HOSTS:
+        return False
+    if host == "api.github.com" and not parsed.path.startswith("/repos/toprakahmetaydogmus/TZeroAlgorithm/"):
+        return False
+    if host == "github.com" and not parsed.path.startswith("/toprakahmetaydogmus/TZeroAlgorithm/"):
+        return False
+    return True
+
+
+def _validated_urlopen(url: str, timeout: int = 10, headers: Optional[Dict[str, str]] = None):
+    """Fetch HTTPS content while verifying both the request URL and any final redirect URL."""
+    if not is_trusted_release_url(url):
+        raise ValueError(f"Blocked untrusted release URL: {url}")
+    req_headers = {"User-Agent": f"T-Zero-Update-Engine/{CURRENT_VERSION}"}
+    if headers:
+        req_headers.update(headers)
+    req = urllib.request.Request(url, headers=req_headers)
+    resp = urllib.request.urlopen(req, timeout=timeout)
+    geturl = getattr(resp, "geturl", None)
+    if callable(geturl):
+        final_url = str(geturl() or "")
+        if final_url and not is_trusted_release_url(final_url):
+            resp.close()
+            raise ValueError(f"Blocked untrusted redirect target: {final_url}")
+    return resp
+
+
 def fetch_latest_pypi_version() -> Optional[str]:
     """Fetches the latest published release version from PyPI JSON API."""
     try:
         url = "https://pypi.org/pypi/tzero-mcp/json"
-        req = urllib.request.Request(url, headers={"User-Agent": f"T-Zero-Update-Engine/{CURRENT_VERSION}"})
-        with urllib.request.urlopen(req, timeout=4) as resp:
+        with _validated_urlopen(url, timeout=4) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             return str(data.get("info", {}).get("version", CURRENT_VERSION))
+    except Exception:
+        return None
+
+
+def fetch_latest_release_manifest() -> Optional[Dict[str, Any]]:
+    """Fetch latest GitHub Release tag and vetted HTTPS assets + SHA-256 sidecars."""
+    try:
+        url = "https://api.github.com/repos/toprakahmetaydogmus/TZeroAlgorithm/releases/latest"
+        with _validated_urlopen(url, timeout=8, headers={"Accept": "application/vnd.github+json"}) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        tag = str(data.get("tag_name") or f"v{CURRENT_VERSION}")
+        assets: Dict[str, Dict[str, Any]] = {}
+        for item in data.get("assets") or []:
+            name = str(item.get("name") or "").strip()
+            dl_url = str(item.get("browser_download_url") or "").strip()
+            if name and is_trusted_release_url(dl_url):
+                assets[name] = {
+                    "name": name,
+                    "url": dl_url,
+                    "size": int(item.get("size") or 0),
+                }
+        return {
+            "tag_name": tag,
+            "version": tag.lstrip("v"),
+            "html_url": str(data.get("html_url") or RELEASES_URL),
+            "assets": assets,
+        }
     except Exception:
         return None
 
@@ -56,8 +149,7 @@ def fetch_latest_github_version() -> Optional[str]:
     """Fetches the latest release tag from GitHub API."""
     try:
         url = "https://api.github.com/repos/toprakahmetaydogmus/TZeroAlgorithm/releases/latest"
-        req = urllib.request.Request(url, headers={"User-Agent": f"T-Zero-Update-Engine/{CURRENT_VERSION}"})
-        with urllib.request.urlopen(req, timeout=4) as resp:
+        with _validated_urlopen(url, timeout=4, headers={"Accept": "application/vnd.github+json"}) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             tag = str(data.get("tag_name", f"v{CURRENT_VERSION}"))
             return tag.lstrip("v")
@@ -65,12 +157,236 @@ def fetch_latest_github_version() -> Optional[str]:
         return None
 
 
+def _fetch_expected_sha256(sha_url: str) -> str:
+    """Download a GitHub Release `.sha256` sidecar over verified HTTPS and extract the 64-hex digest."""
+    with _validated_urlopen(sha_url, timeout=15) as resp:
+        raw = resp.read().decode("utf-8", errors="ignore").strip()
+    first_token = raw.split()[0] if raw else ""
+    match = _SHA256_RE.fullmatch(first_token)
+    if not match:
+        raise ValueError(f"Malformed SHA-256 sidecar payload from {sha_url}")
+    return match.group(1).lower()
+
+
+def _download_verified_asset(
+    asset_url: str,
+    sha256_url: str,
+    dest_dir: Path,
+    asset_name: str,
+) -> Tuple[Path, str]:
+    """Download a release artifact into `dest_dir` and enforce mandatory SHA-256 equality."""
+    expected_sha = _fetch_expected_sha256(sha256_url)
+    safe_name = os.path.basename(asset_name)
+    if not safe_name or safe_name in (".", ".."):
+        raise ValueError(f"Invalid asset filename: {asset_name}")
+    dest_root = dest_dir.resolve()
+    dest_path = (dest_root / safe_name).resolve()
+    if os.path.commonpath([str(dest_root), str(dest_path)]) != str(dest_root):
+        raise ValueError("Unsafe destination path")
+
+    hasher = hashlib.sha256()
+    with _validated_urlopen(asset_url, timeout=120) as resp:
+        with open(dest_path, "wb") as fh:
+            while True:
+                chunk = resp.read(1024 * 256)
+                if not chunk:
+                    break
+                hasher.update(chunk)
+                fh.write(chunk)
+
+    actual_sha = hasher.hexdigest().lower()
+    if actual_sha != expected_sha:
+        try:
+            dest_path.unlink(missing_ok=True)
+        except Exception:
+            pass
+        raise RuntimeError(
+            f"SHA-256 verification failed for {safe_name}: expected {expected_sha}, got {actual_sha}. Removed unverified file."
+        )
+    return dest_path, actual_sha
+
+
+def _resolve_upgrade_channel(requested_method: str, target_ver: str) -> str:
+    method_norm = (requested_method or "auto").strip().lower()
+    if method_norm in ("pip", "npm", "winget", "installer", "zip"):
+        return method_norm
+    if os.name == "nt" and getattr(sys, "frozen", False):
+        return "installer"
+    return "pip"
+
+
+def upgrade_tzero(
+    yes: bool = False,
+    dry_run: bool = False,
+    method: str = "auto",
+    silent: bool = False,
+    verify_only: bool = False,
+    open_browser: bool = False,
+    confirm_fn: Optional[Callable[[str], str]] = None,
+) -> Dict[str, Any]:
+    """Explicitly check and perform a user-confirmed, SHA-256-verified T-Zero upgrade.
+
+    Never runs automatically on startup and never executes unverified binaries.
+    """
+    manifest = fetch_latest_release_manifest()
+    pypi_ver = fetch_latest_pypi_version()
+    gh_ver = manifest["version"] if manifest else fetch_latest_github_version()
+
+    candidates = [v for v in (gh_ver, pypi_ver) if v]
+    target_ver = max(candidates, key=_parse_semver) if candidates else CURRENT_VERSION
+    if not is_newer_version(target_ver, CURRENT_VERSION):
+        print(f"[OK] T-Zero v{CURRENT_VERSION} is already up to date (latest: v{target_ver}).")
+        return {
+            "upgraded": False,
+            "up_to_date": True,
+            "current_version": CURRENT_VERSION,
+            "latest_version": target_ver,
+        }
+
+    channel = _resolve_upgrade_channel(method, target_ver)
+    assets = manifest.get("assets", {}) if manifest else {}
+    asset_name = f"TZero-v{target_ver}-Windows-x64.zip" if channel == "zip" else f"TZero-v{target_ver}-Setup.exe"
+    sha_name = f"{asset_name}.sha256"
+
+    print(f"[UPDATE AVAILABLE] Local v{CURRENT_VERSION} -> Latest v{target_ver} (channel: {channel})")
+
+    if channel in ("installer", "zip"):
+        asset_info = assets.get(asset_name)
+        sha_info = assets.get(sha_name)
+        if not asset_info or not sha_info:
+            msg = f"Official release asset or SHA-256 sidecar missing for v{target_ver} ({asset_name})."
+            print(f"[SAFE ABORT] {msg} Download manually from {RELEASES_URL}")
+            return {
+                "upgraded": False,
+                "aborted": True,
+                "reason": msg,
+                "releases_url": RELEASES_URL,
+                "latest_version": target_ver,
+            }
+        print(f"  Asset : {asset_info['url']}")
+        print(f"  SHA256: {sha_info['url']}")
+    elif channel == "pip":
+        print(f"  Command: {sys.executable} -m pip install --upgrade tzero-mcp=={target_ver}")
+    elif channel == "npm":
+        print(f"  Command: npm install -g tzero-mcp@{target_ver}")
+    elif channel == "winget":
+        print("  Command: winget upgrade --id SiberAkademi.TZero --exact")
+
+    if dry_run or verify_only:
+        return {
+            "upgraded": False,
+            "dry_run": True,
+            "channel": channel,
+            "current_version": CURRENT_VERSION,
+            "latest_version": target_ver,
+        }
+
+    if not yes:
+        if confirm_fn is None and not (sys.stdin and sys.stdin.isatty()):
+            print("[CONSENT REQUIRED] Non-interactive terminal; pass '--yes' to explicitly authorize upgrade.")
+            return {
+                "upgraded": False,
+                "aborted": True,
+                "reason": "explicit consent required (--yes)",
+                "channel": channel,
+                "latest_version": target_ver,
+            }
+        prompt_text = f"Proceed with verified upgrade from v{CURRENT_VERSION} to v{target_ver} via {channel}? [y/N]: "
+        answer = (confirm_fn(prompt_text) if confirm_fn is not None else input(prompt_text)).strip().lower()
+        if answer not in ("y", "yes", "e", "evet"):
+            print("[ABORTED] Upgrade cancelled by user.")
+            return {
+                "upgraded": False,
+                "aborted": True,
+                "reason": "cancelled by user",
+                "channel": channel,
+                "latest_version": target_ver,
+            }
+
+    if channel in ("installer", "zip"):
+        asset_info = assets[asset_name]
+        sha_info = assets[sha_name]
+        with tempfile.TemporaryDirectory(prefix="tzero_upgrade_") as tmp_dir:
+            downloaded_path, verified_sha = _download_verified_asset(
+                asset_info["url"], sha_info["url"], Path(tmp_dir), asset_name
+            )
+            print(f"[VERIFIED] SHA-256 matches official GitHub Release: {verified_sha}")
+            if channel == "zip":
+                out_dir = Path.home() / "Downloads" / f"TZero-v{target_ver}-verified"
+                out_dir.mkdir(parents=True, exist_ok=True)
+                shutil.unpack_archive(str(downloaded_path), str(out_dir))
+                print(f"[OK] Extracted verified suite to: {out_dir}")
+                return {
+                    "upgraded": True,
+                    "channel": channel,
+                    "latest_version": target_ver,
+                    "sha256": verified_sha,
+                    "extract_dir": str(out_dir),
+                }
+            cmd = [str(downloaded_path)]
+            if silent:
+                cmd.append("/exenoui")
+            proc = subprocess.run(cmd, shell=False)
+            return {
+                "upgraded": proc.returncode == 0,
+                "channel": channel,
+                "latest_version": target_ver,
+                "sha256": verified_sha,
+                "returncode": proc.returncode,
+            }
+
+    if channel == "pip":
+        proc = subprocess.run([sys.executable, "-m", "pip", "install", "--upgrade", f"tzero-mcp=={target_ver}"], shell=False)
+        return {"upgraded": proc.returncode == 0, "channel": channel, "latest_version": target_ver, "returncode": proc.returncode}
+    if channel == "npm":
+        npm_bin = shutil.which("npm")
+        if not npm_bin:
+            raise RuntimeError("npm CLI not found on PATH.")
+        proc = subprocess.run([npm_bin, "install", "-g", f"tzero-mcp@{target_ver}"], shell=False)
+        return {"upgraded": proc.returncode == 0, "channel": channel, "latest_version": target_ver, "returncode": proc.returncode}
+    if channel == "winget":
+        winget_bin = shutil.which("winget")
+        if not winget_bin:
+            raise RuntimeError("winget CLI not found on PATH.")
+        proc = subprocess.run([winget_bin, "upgrade", "--id", "SiberAkademi.TZero", "--exact"], shell=False)
+        return {"upgraded": proc.returncode == 0, "channel": channel, "latest_version": target_ver, "returncode": proc.returncode}
+
+    if open_browser:
+        webbrowser.open(RELEASES_URL)
+    return {"upgraded": False, "channel": channel, "latest_version": target_ver}
+
+
+def run_upgrade_cli(argv: Optional[List[str]] = None) -> int:
+    """CLI handler for explicit `tzero upgrade` / `tzero update --apply` invocations."""
+    parser = argparse.ArgumentParser(prog="tzero upgrade", description="Explicit SHA-256-verified T-Zero upgrader.")
+    parser.add_argument("-y", "--yes", action="store_true", help="Confirm downloading and running the verified upgrade.")
+    parser.add_argument("--check", "--dry-run", dest="dry_run", action="store_true", help="Inspect available version and SHA-256 without installing.")
+    parser.add_argument("--verify-only", action="store_true", help="Alias for --dry-run (print verification plan only).")
+    parser.add_argument("--method", choices=("auto", "pip", "npm", "winget", "installer", "zip"), default="auto")
+    parser.add_argument("--silent", action="store_true", help="Pass standard unattended UI flag to verified Setup.exe.")
+    parser.add_argument("--open", action="store_true", help="Open official GitHub Releases page in browser.")
+    args = parser.parse_args(argv)
+    try:
+        res = upgrade_tzero(
+            yes=args.yes,
+            dry_run=args.dry_run,
+            method=args.method,
+            silent=args.silent,
+            verify_only=args.verify_only,
+            open_browser=args.open,
+        )
+        return 0 if (res.get("upgraded") or res.get("up_to_date") or res.get("dry_run")) else 1
+    except Exception as exc:
+        print(f"[UPGRADE ERROR] {exc}", file=sys.stderr)
+        return 1
+
+
 def check_version_and_updates(open_browser: bool = False) -> Dict[str, Any]:
     """Checks local version against PyPI and GitHub, returning comparison stats."""
     pypi_ver = fetch_latest_pypi_version() or CURRENT_VERSION
     gh_ver = fetch_latest_github_version() or CURRENT_VERSION
 
-    is_outdated = (pypi_ver != CURRENT_VERSION) or (gh_ver != CURRENT_VERSION)
+    is_outdated = is_newer_version(pypi_ver, CURRENT_VERSION) or is_newer_version(gh_ver, CURRENT_VERSION)
 
     res = {
         "current_version": CURRENT_VERSION,

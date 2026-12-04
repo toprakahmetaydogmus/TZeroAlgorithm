@@ -171,6 +171,121 @@ class TestTrafficAndSupport(unittest.TestCase):
         self.assertIn("cursor", res["opened"])
         mock_webopen.assert_called_once()
 
+    def test_semver_and_trusted_release_url_validation(self):
+        from tzero.tzero_traffic import is_newer_version, is_trusted_release_url
+
+        self.assertTrue(is_newer_version("12.4.2", "12.4.1"))
+        self.assertTrue(is_newer_version("13.0.0", "12.9.9"))
+        self.assertFalse(is_newer_version("12.4.1", "12.4.1"))
+        self.assertFalse(is_newer_version("12.4.0", "12.4.1"))
+
+        self.assertTrue(is_trusted_release_url("https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.2/TZero-v12.4.2-Setup.exe"))
+        self.assertTrue(is_trusted_release_url("https://objects.githubusercontent.com/github-production-release-asset/123"))
+        self.assertFalse(is_trusted_release_url("http://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/latest"))
+        self.assertFalse(is_trusted_release_url("file:///C:/evil.exe"))
+        self.assertFalse(is_trusted_release_url("https://evil.example.com/TZero-Setup.exe"))
+        self.assertFalse(is_trusted_release_url("https://github.com/attacker/EvilRepo/releases/download/v1/x.exe"))
+
+    def test_upgrade_requires_consent_and_enforces_sha256(self):
+        import hashlib
+        from tzero.tzero_traffic import _download_verified_asset, upgrade_tzero
+
+        fake_manifest = {
+            "tag_name": "v99.0.0",
+            "version": "99.0.0",
+            "html_url": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/tag/v99.0.0",
+            "assets": {
+                "TZero-v99.0.0-Setup.exe": {
+                    "name": "TZero-v99.0.0-Setup.exe",
+                    "url": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v99.0.0/TZero-v99.0.0-Setup.exe",
+                    "size": 12,
+                },
+                "TZero-v99.0.0-Setup.exe.sha256": {
+                    "name": "TZero-v99.0.0-Setup.exe.sha256",
+                    "url": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v99.0.0/TZero-v99.0.0-Setup.exe.sha256",
+                    "size": 90,
+                },
+            },
+        }
+
+        with patch("tzero.tzero_traffic.fetch_latest_release_manifest", return_value=fake_manifest), \
+             patch("tzero.tzero_traffic.fetch_latest_pypi_version", return_value="99.0.0"), \
+             patch("tzero.tzero_traffic.subprocess.run", side_effect=AssertionError("Must not execute without consent")):
+            declined = upgrade_tzero(yes=False, method="installer", confirm_fn=lambda _p: "n")
+            self.assertTrue(declined.get("aborted"))
+            self.assertFalse(declined.get("upgraded"))
+
+            dry = upgrade_tzero(yes=False, dry_run=True, method="installer")
+            self.assertTrue(dry.get("dry_run"))
+            self.assertFalse(dry.get("upgraded"))
+
+        import tempfile
+
+        class _FakeResp:
+            def __init__(self, payload: bytes, url: str):
+                self._payload = payload
+                self._pos = 0
+                self._url = url
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                pass
+            def geturl(self):
+                return self._url
+            def read(self, size: int = -1):
+                if size is None or size < 0:
+                    data = self._payload[self._pos:]
+                    self._pos = len(self._payload)
+                    return data
+                chunk = self._payload[self._pos:self._pos + size]
+                self._pos += len(chunk)
+                return chunk
+
+        good_payload = b"MZ-verified-installer-bytes"
+        good_sha = hashlib.sha256(good_payload).hexdigest().encode("ascii")
+        bad_sha = (b"0" * 64)
+
+        def _mock_open_bad(url, timeout=10, headers=None):
+            if url.endswith(".sha256"):
+                return _FakeResp(bad_sha + b"  TZero-v99.0.0-Setup.exe\n", url)
+            return _FakeResp(good_payload, url)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with patch("tzero.tzero_traffic._validated_urlopen", side_effect=_mock_open_bad):
+                with self.assertRaises(RuntimeError):
+                    _download_verified_asset(
+                        fake_manifest["assets"]["TZero-v99.0.0-Setup.exe"]["url"],
+                        fake_manifest["assets"]["TZero-v99.0.0-Setup.exe.sha256"]["url"],
+                        Path(tmpdir),
+                        "TZero-v99.0.0-Setup.exe",
+                    )
+            self.assertFalse((Path(tmpdir) / "TZero-v99.0.0-Setup.exe").exists())
+
+        def _mock_open_good(url, timeout=10, headers=None):
+            if url.endswith(".sha256"):
+                return _FakeResp(good_sha + b"  TZero-v99.0.0-Setup.exe\n", url)
+            return _FakeResp(good_payload, url)
+
+        with patch("tzero.tzero_traffic.fetch_latest_release_manifest", return_value=fake_manifest), \
+             patch("tzero.tzero_traffic.fetch_latest_pypi_version", return_value="99.0.0"), \
+             patch("tzero.tzero_traffic._validated_urlopen", side_effect=_mock_open_good), \
+             patch("tzero.tzero_traffic.subprocess.run") as mock_run:
+            mock_run.return_value.returncode = 0
+            ok = upgrade_tzero(yes=True, method="installer")
+            self.assertTrue(ok.get("upgraded"))
+            self.assertEqual(ok.get("sha256"), good_sha.decode("ascii"))
+            mock_run.assert_called_once()
+            self.assertFalse(mock_run.call_args.kwargs.get("shell", False))
+
+    def test_upgrade_not_exposed_in_mcp_tools(self):
+        from tzero import tzero_mcp
+
+        with patch.dict(os.environ, {"TZERO_MCP_TOOL_MODE": "all"}):
+            srv = tzero_mcp.create_mcp_server()
+            tool_names = [t.name for t in getattr(srv, "_tool_manager", srv).list_tools()] if hasattr(getattr(srv, "_tool_manager", srv), "list_tools") else []
+            for forbidden_name in ("upgrade_tzero", "self_update", "auto_update"):
+                self.assertNotIn(forbidden_name, tool_names)
+
 
 if __name__ == "__main__":
     unittest.main()

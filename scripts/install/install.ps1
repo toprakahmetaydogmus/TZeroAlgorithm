@@ -12,7 +12,7 @@ Write-Host " |_   _|__  /| ____|  _ \ / _ \ " -ForegroundColor Cyan
 Write-Host "   | |   / / |  _| | |_) | | | |" -ForegroundColor Cyan
 Write-Host "   | |  / /_ | |___|  _ <| |_| |" -ForegroundColor Cyan
 Write-Host "   |_| /____|_____|_| \_\\___/ " -ForegroundColor Cyan
-Write-Host "      SOVEREIGN MASTER v10.7.0 EDITION" -ForegroundColor Yellow
+Write-Host "      SOVEREIGN MASTER v12.4.2 EDITION" -ForegroundColor Yellow
 Write-Host ""
 
 Write-Host "[1/4] Checking Python environment..." -ForegroundColor Magenta
@@ -41,10 +41,11 @@ try {
 
 Write-Host ""
 Write-Host "================================================================================" -ForegroundColor Green
-Write-Host "⚡ T-ZERO v10.7.0 INSTALLED SUCCESSFULLY ON WINDOWS!" -ForegroundColor Green
+Write-Host "⚡ T-ZERO v12.4.2 INSTALLED SUCCESSFULLY ON WINDOWS!" -ForegroundColor Green
 Write-Host "================================================================================" -ForegroundColor Green
 Write-Host ""
 Write-Host "Key Capabilities:" -ForegroundColor White
+Write-Host "  - Verified Upgrade    : tzero upgrade --yes" -ForegroundColor Cyan
 Write-Host "  - 1-Click Auto-Vault  : tzero --vault --migrate" -ForegroundColor Cyan
 Write-Host "  - Pre-Flight Guard    : tzero --guard <file_or_code>" -ForegroundColor Cyan
 Write-Host "  - Change Blast Radius : tzero --impact <symbol>" -ForegroundColor Cyan

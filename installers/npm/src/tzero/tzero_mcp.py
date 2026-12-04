@@ -33,7 +33,7 @@ import ast
 import inspect
 import logging
 
-SERVER_VERSION = "12.4.1"
+SERVER_VERSION = "12.4.2"
 
 # Version checks must not initialize the MCP SDK or dependency bootstrap. Besides
 # being needlessly expensive, that path may wait on package discovery/network
@@ -4883,6 +4883,45 @@ def create_mcp_server():
                 indent=2,
                 ensure_ascii=False,
             )
+
+        # Fast-path EnvCloak blind credential inspection / policy / execution proxy
+        if act in ("env_inspect", "env_cloak", "env_mask", "env_policy", "env_run", "env_exec"):
+            from tzero.tzero_env_cloak import (
+                EnvCloak,
+                cloak_env_file,
+                get_env_access_policy,
+                set_env_access_policy,
+            )
+            env_ws = target if target and target != "." else "."
+            if act in ("env_inspect", "env_cloak", "env_mask"):
+                env_file = str(opts.get("file") or opts.get("env_file") or ".env")
+                prefix_len = max(0, min(6, int(opts.get("prefix_len", 6))))
+                rep = cloak_env_file(env_file, workspace_dir=env_ws, prefix_len=prefix_len)
+                rep["policy"] = get_env_access_policy(env_ws)
+                return json.dumps(rep, indent=2, ensure_ascii=False)
+            if act == "env_policy":
+                req_mode = str(opts.get("mode") or "").strip().lower()
+                if req_mode:
+                    allow_mcp_writes = os.environ.get("TZERO_MCP_ALLOW_WRITES", "").strip().lower() in ("1", "true", "yes")
+                    if not allow_mcp_writes:
+                        return (
+                            f"[MCP GUARD] Blocked modifying .env access policy to '{req_mode}' via MCP. "
+                            f"Use `tzero env policy --mode {req_mode}` locally or set TZERO_MCP_ALLOW_WRITES=1."
+                        )
+                    return json.dumps(set_env_access_policy(req_mode, workspace_dir=env_ws), indent=2, ensure_ascii=False)
+                return json.dumps(get_env_access_policy(env_ws), indent=2, ensure_ascii=False)
+            allow_env_exec = os.environ.get("TZERO_MCP_ALLOW_ENV_EXEC", "").strip().lower() in ("1", "true", "yes")
+            if not allow_env_exec:
+                return (
+                    "[MCP GUARD] Blind env execution via MCP requires explicit operator opt-in "
+                    "(TZERO_MCP_ALLOW_ENV_EXEC=1). Run `tzero env run -- <command>` locally."
+                )
+            cmd_list = opts.get("cmd") or opts.get("command") or []
+            if not isinstance(cmd_list, list) or not cmd_list:
+                return "[ERROR] 'options.cmd' must be a non-empty list of command arguments."
+            allow_vars = opts.get("allow_vars")
+            cloak = EnvCloak(workspace_dir=env_ws)
+            return json.dumps(cloak.run_with_cloaked_env([str(x) for x in cmd_list], allow_vars=allow_vars), indent=2, ensure_ascii=False)
 
         # Fallback to general dispatch
         handler = _CANONICAL_DISPATCH.get(act) or _LEGACY_DISPATCH.get(act)

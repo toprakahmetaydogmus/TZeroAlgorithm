@@ -12,7 +12,7 @@
 
 *Free, open-source, and runs locally on your computer for Cursor, Claude, Windsurf, VS Code, Antigravity IDE, Cline, and Zed.*
 
-**[Try Live (Hugging Face Space)](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[PyPI (`tzero-mcp`)](https://pypi.org/project/tzero-mcp/)** &bull; **[Windows Setup EXE](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/TZero-v12.4.1-Setup.exe)** &bull; **[Windows MSIX](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/TZero-v12.4.1.msix)** &bull; **[Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
+**[Try Live (Hugging Face Space)](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[PyPI (`tzero-mcp`)](https://pypi.org/project/tzero-mcp/)** &bull; **[Windows Setup EXE](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.2/TZero-v12.4.2-Setup.exe)** &bull; **[Windows MSIX](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.2/TZero-v12.4.2.msix)** &bull; **[Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
 
 [![PyPI](https://img.shields.io/pypi/v/tzero-mcp?style=flat&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-mcp/)
 [![npm](https://img.shields.io/npm/v/tzero-mcp?style=flat&logo=npm)](https://www.npmjs.com/package/tzero-mcp)
@@ -66,7 +66,7 @@ With T-Zero:
    Open the **[Hugging Face Live Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** or **[Web Benchmark Hub](https://tzero-indol.vercel.app)**, paste any code, and watch T-Zero shrink it instantly.
 
 2. **Prefer a clickable installer or desktop app? (Windows)**
-   Download and run the **[Windows Setup Installer (`TZero-v12.4.1-Setup.exe`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/TZero-v12.4.1-Setup.exe)** or the **[Windows App Package (`TZero-v12.4.1.msix`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/TZero-v12.4.1.msix)** (built with **[Advanced Installer](https://www.advancedinstaller.com/)**) — or launch the desktop studio anytime with `tzero-gui`.
+   Download and run the **[Windows Setup Installer (`TZero-v12.4.2-Setup.exe`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.2/TZero-v12.4.2-Setup.exe)** or the **[Windows App Package (`TZero-v12.4.2.msix`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.2/TZero-v12.4.2.msix)** (built with **[Advanced Installer](https://www.advancedinstaller.com/)**) — or launch the desktop studio anytime with `tzero-gui`.
 
 3. **Already use Cursor, Claude, Windsurf, or VS Code? (2 commands)**
    ```bash
@@ -74,6 +74,7 @@ With T-Zero:
    tzero init
    ```
    `tzero init` automatically detects your installed AI code editor and connects T-Zero for you in one second.
+   *Stay updated anytime with SHA-256 verification:* run `tzero upgrade --yes` (or `npx -y tzero-mcp@latest` / `winget upgrade SiberAkademi.TZero`).
 
 > ⭐ **If T-Zero helps you save AI limits or keeps your workflow cleaner, [star the repo on GitHub](https://github.com/toprakahmetaydogmus/TZeroAlgorithm)** — it helps more people find free, local developer tools.
 
@@ -135,12 +136,12 @@ tzero init
 
 # 3. VS Code / Cursor / Windsurf Extension:
 code --install-extension siber-akademi.tzero-vscode
-# (or local VSIX: code --install-extension dist/tzero-vscode-12.4.1.vsix)
+# (or local VSIX: code --install-extension dist/tzero-vscode-12.4.2.vsix)
 
 # 4. Native Windows Setup EXE (Advanced Installer) / Portable ZIP / Shell:
 # Setup Installer: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.0/TZero-v12.4.0-Setup.exe
 # Standalone EXEs: TZeroAlgorithm.exe, TZeroCLI.exe, TZeroMCP.exe, TZeroCI.exe, AddMCP.exe
-# Windows x64 ZIP: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/TZero-v12.4.1-Windows-x64.zip
+# Windows x64 ZIP: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.2/TZero-v12.4.2-Windows-x64.zip
 # Windows PowerShell: irm https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.sh | bash
 ```
@@ -244,7 +245,7 @@ tzero init --zed           # Zed Editor
 
 # Install official VS Code / Cursor Extension:
 code --install-extension siber-akademi.tzero-vscode
-# (or local VSIX: code --install-extension dist/tzero-vscode-12.4.1.vsix)
+# (or local VSIX: code --install-extension dist/tzero-vscode-12.4.2.vsix)
 ```
 
 ### Manual Configuration Snippets (Any MCP Client)
@@ -807,6 +808,8 @@ Join the revolution in context engineering and deterministic token pruning!
 
 - **AI Tools Disclosure:** AI coding assistants (Google Antigravity, Gemini, and Claude) were used as pair-programming tools for boilerplate scaffolding, test-case generation, cross-platform packaging scripts, and security audit remediation, while the core AST pruning architecture and final code reviews were authored and verified by the maintainer.
 - **Windows Installers:** Official Windows installers (**`Setup.exe`** & **`.msix`** Desktop Bridge packages) for T-Zero releases are authored and compiled using **[Advanced Installer](https://www.advancedinstaller.com/)** by Caphyon. Special thanks to the Advanced Installer team for supporting open-source tooling with a project license!
+- **Blind `.env` Cloaking (`tzero env`):** Exposes at most 5–6 identifying prefix characters (`sk-pro***`, `nvapi-***`, `AIzaSy***`) plus `TZREF_` handles to AI assistants (`tzero env inspect` / `tzero env policy --mode ask|deny`) without ever sending raw API keys, and executes commands safely via `tzero env run -- <cmd>` with automatic stdout/stderr leak scrubbing.
+- **Supply-Chain & Release Verification:** npm and PyPI packages publish via tokenless GitHub OIDC Trusted Publishing (`--provenance`); `tzero upgrade --yes` requires explicit user consent and validates official GitHub Release SHA-256 checksums before execution.
 
 ---
 

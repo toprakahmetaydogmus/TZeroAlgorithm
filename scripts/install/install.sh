@@ -20,7 +20,7 @@ cat << "EOF"
    | |   / / |  _| | |_) | | | |
    | |  / /_ | |___|  _ <| |_| |
    |_| /____|_____|_| \_\\___/ 
-      SOVEREIGN MASTER v10.7.0 EDITION
+      SOVEREIGN MASTER v12.4.2 EDITION
 EOF
 echo -e "${NC}"
 
@@ -45,10 +45,11 @@ $PY_CMD -m tzero_mcp --install || true
 
 echo -e "${GREEN}"
 echo "================================================================================"
-echo "⚡ T-ZERO v10.7.0 INSTALLED SUCCESSFULLY!"
+echo "⚡ T-ZERO v12.4.2 INSTALLED SUCCESSFULLY!"
 echo "================================================================================"
 echo -e "${NC}"
 echo "Key Capabilities:"
+echo "  - Verified Upgrade    : tzero upgrade --yes"
 echo "  - 1-Click Auto-Vault  : tzero --vault --migrate"
 echo "  - Pre-Flight Guard    : tzero --guard <file_or_code>"
 echo "  - Change Blast Radius : tzero --impact <symbol>"

@@ -461,7 +461,7 @@ HTML_PAGE = """<!DOCTYPE html>
       <div class="brand-logo">T0</div>
       <div>
         <div class="brand-title">T-Zero Developer Console</div>
-        <div class="brand-sub" id="headerBrandSub">Enterprise AST Context Architect &bull; v12.4.1</div>
+        <div class="brand-sub" id="headerBrandSub">Enterprise AST Context Architect &bull; v12.4.2</div>
       </div>
     </div>
     <div class="header-actions">
@@ -892,7 +892,7 @@ x = 2
   </main>
 
   <footer>
-    <span id="footerBrand">T-Zero Context Architect v12.4.1</span> &bull; Developer: Toprak Ahmet Aydoğmuş &bull; Siber Akademi
+    <span id="footerBrand">T-Zero Context Architect v12.4.2</span> &bull; Developer: Toprak Ahmet Aydoğmuş &bull; Siber Akademi
   </footer>
 
   <script>
@@ -1526,7 +1526,7 @@ def compute_live_dashboard_stats(workspace_dir: str = ".") -> Dict[str, Any]:
     if cached is not None and (now - _DASHBOARD_STATS_CACHE["ts"]) < 60.0:
         return cached
 
-    version = "12.4.1"
+    version = "12.4.2"
     tools_count = 57
     try:
         from tzero import tzero_mcp

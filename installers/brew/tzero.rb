@@ -3,9 +3,9 @@ class Tzero < Formula
 
   desc "AST Codebase Context Architect, Token Reducer & Autonomous MCP Engine"
   homepage "https://tzero-indol.vercel.app"
-  url "https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.1/tzero_mcp-12.4.1.tar.gz"
+  url "https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.2/tzero_mcp-12.4.2.tar.gz"
   sha256 "6b4284d3898251130f96c72acb1b9574b2df9614abf1e52d7ffafec0c1c82d0d"
-  version "12.4.1"
+  version "12.4.2"
   license "AGPL-3.0-only"
 
   depends_on "python@3.12"

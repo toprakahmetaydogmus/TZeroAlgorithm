@@ -137,12 +137,20 @@ def sync_release_metadata(target_version: str, check_only: bool = False) -> Dict
         rf'\1"{target_version}"',
         check_only,
     )
+    tzero_promo_p = ROOT_DIR / "tzero" / "tzero_promo.py"
     results["tzero_promo.py"] = _regex_replace(
-        ROOT_DIR / "tzero" / "tzero_promo.py",
+        tzero_promo_p,
         r'(?m)^(CANONICAL_VERSION\s*=\s*)"[^"]+"',
         rf'\1"v{target_version}"',
         check_only,
     )
+
+    for inst_rel in ("scripts/install/install.ps1", "scripts/install/install.sh"):
+        inst_p = ROOT_DIR / inst_rel
+        if inst_p.is_file():
+            c_i1 = _regex_replace(inst_p, r'SOVEREIGN MASTER v[0-9]+\.[0-9]+\.[0-9]+ EDITION', f"SOVEREIGN MASTER v{target_version} EDITION", check_only)
+            c_i2 = _regex_replace(inst_p, r'T-ZERO v[0-9]+\.[0-9]+\.[0-9]+ INSTALLED SUCCESSFULLY', f"T-ZERO v{target_version} INSTALLED SUCCESSFULLY", check_only)
+            results[inst_rel] = c_i1 or c_i2
 
     cargo_p = ROOT_DIR / "crates" / "tzero_core" / "Cargo.toml"
     if cargo_p.is_file():

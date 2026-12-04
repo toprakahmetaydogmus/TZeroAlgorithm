@@ -311,7 +311,38 @@ def evaluate_pre_tool_use(
     if tool_name in READ_TOOL_NAMES:
         if _is_sensitive_file_read(file_path):
             base_name = os.path.basename(file_path.replace("\\", "/"))
-            return {
+            cloaked_preview = ""
+            env_mode = "deny"
+            try:
+                from tzero.tzero_env_cloak import cloak_env_file, get_env_access_policy
+
+                env_mode = str(get_env_access_policy(workspace_dir).get("mode", "deny")).lower()
+                if base_name.lower().startswith(".env"):
+                    rep = cloak_env_file(file_path, workspace_dir=workspace_dir)
+                    if rep.get("exists"):
+                        cloaked_preview = str(rep.get("cloaked_text") or "")
+            except Exception:
+                pass
+
+            if env_mode == "ask":
+                out: Dict[str, Any] = {
+                    "decision": "ask",
+                    "hookSpecificOutput": {
+                        "hookEventName": "PreToolUse",
+                        "permissionDecision": "ask",
+                    },
+                    "reason": (
+                        f"T-Zero Zero-Leak Permission Prompt: AI agent requested read access to '{base_name}'. "
+                        f"Use `tzero env inspect` for 5-6 char prefix cloaking or `tzero env run -- <cmd>` for blind execution."
+                    ),
+                    "findings": 1,
+                    "exit_code": 0,
+                }
+                if cloaked_preview:
+                    out["cloakedPreview"] = cloaked_preview
+                return out
+
+            out_deny: Dict[str, Any] = {
                 "decision": "block",
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
@@ -319,11 +350,15 @@ def evaluate_pre_tool_use(
                 },
                 "reason": (
                     f"Blocked by T-Zero Zero-Leak Hook: sensitive secret file read denied "
-                    f"for {base_name}."
+                    f"for {base_name}. Use `tzero env inspect` (max 6-char prefix preview) or "
+                    f"`tzero env run -- <cmd>` (blind execution with scrubbed output)."
                 ),
                 "findings": 1,
                 "exit_code": 2,
             }
+            if cloaked_preview:
+                out_deny["cloakedPreview"] = cloaked_preview
+            return out_deny
 
     elif tool_name in SHELL_TOOL_NAMES:
         cmd = str(tool_input.get("command") or tool_input.get("CommandLine") or "")

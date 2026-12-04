@@ -494,7 +494,7 @@ def calculate_token_cost(token_count: int, provider_name: str) -> float:
 # i18n Translations
 TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "en": {
-        "title": "T-Zero Developer Console & Context Architect v12.4.1",
+        "title": "T-Zero Developer Console & Context Architect v12.4.2",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -531,7 +531,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "audit_btn": "🛡️ SECURITY AUDIT"
     },
     "tr": {
-        "title": "T-Zero Developer Console & Context Architect v12.4.1",
+        "title": "T-Zero Developer Console & Context Architect v12.4.2",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -10052,11 +10052,22 @@ def main():
         open_github_star_page(open_browser=True)
         sys.exit(0)
 
+    # Fast path for explicit SHA-256-verified upgrade (`tzero upgrade`)
+    if len(sys.argv) > 1 and sys.argv[1].lower() in ("upgrade", "--upgrade", "-upgrade"):
+        from tzero.tzero_traffic import run_upgrade_cli
+        sys.exit(run_upgrade_cli(sys.argv[2:]))
+
     # Fast path for update / version check
     if len(sys.argv) > 1 and sys.argv[1].lower() in ("update", "--update", "version", "--version-check"):
-        from tzero.tzero_traffic import check_version_and_updates
-        open_b = any(arg in ("--open", "-o", "open") for arg in sys.argv[2:])
-        check_version_and_updates(open_browser=open_b)
+        from tzero.tzero_traffic import check_version_and_updates, run_upgrade_cli
+        extra = sys.argv[2:]
+        if any(arg in ("--apply", "--yes", "-y") for arg in extra):
+            clean_args = [a for a in extra if a != "--apply"]
+            sys.exit(run_upgrade_cli(clean_args))
+        open_b = any(arg in ("--open", "-o", "open") for arg in extra)
+        res = check_version_and_updates(open_browser=open_b)
+        if res.get("is_outdated"):
+            print("\nTip: Run 'tzero upgrade --yes' to upgrade safely with SHA-256 verification.")
         sys.exit(0)
 
     # Fast path for support / donate
@@ -10088,6 +10099,11 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1].lower() in ("hypervisor", "--hypervisor", "-hypervisor"):
         from tzero.tzero_hypervisor import run_hypervisor_cli
         sys.exit(run_hypervisor_cli(sys.argv[2:]))
+
+    # Fast path for EnvCloak (Blind .env Prefix Masking, Policy & Output-Scrubbed Run)
+    if len(sys.argv) > 1 and sys.argv[1].lower() in ("env", "env-cloak", "--env-cloak"):
+        from tzero.tzero_env_cloak import run_env_cli
+        sys.exit(run_env_cli(sys.argv[2:]))
 
     parser = argparse.ArgumentParser(
         description="Siber Akademi T-Zero Context Architect - Enterprise Codebase Context Builder, Agency & Swarm Hypervisor",
@@ -10189,7 +10205,7 @@ SUBCOMMANDS (Fast-Path):
                         default="o200k_base", help="BPE encoding for --symbol-context")
     parser.add_argument("--cache-aligned", action="store_true", help="Order context for KV-cache prefix stability (immutable static prefix before dynamic query suffix)")
     parser.add_argument("--commit-msg", action="store_true", help="Generate Conventional Commit message from local AST git diff ($0 local engine)")
-    parser.add_argument("--changelog", nargs="?", const="v12.4.1", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
+    parser.add_argument("--changelog", nargs="?", const="v12.4.2", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
     parser.add_argument("--ci", choices=["github", "gitlab", "pre-commit", "local", "all"], default=None, help="Install CI/CD workflow or run local verification suite")
     parser.add_argument("--local-ci", action="store_true", help="Run comprehensive Local CI & Pre-Push verification battery ($0 quota burn)")
     parser.add_argument("--quick-ci", action="store_true", help="Run fast Local CI smoke checks in seconds")
@@ -10258,7 +10274,7 @@ SUBCOMMANDS (Fast-Path):
     parser.add_argument("--agency-templates", action="store_true", help="List all 20 T-Zero Agency subagent templates")
     parser.add_argument("--agency-export", action="store_true", help="Export Agency skills and subagent templates to .tzero/agency/")
     parser.add_argument("--agency-run", nargs="?", const="", default=None, metavar="GOAL", help="Run task-and-structure-aware T-Zero Agency multi-agent squad")
-    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.4.1 Master Edition (engine v4.1.0)")
+    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.4.2 Master Edition (engine v4.1.0)")
 
 
     def print_master_tutorial():
@@ -10367,7 +10383,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
     def print_quickstart_guide():
         print("""
 ================================================================================
-⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.4.1 MASTER (engine v4.1.0)
+⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.4.2 MASTER (engine v4.1.0)
 ================================================================================
 🎯 %95'e Varan Token Tasarrufu & Otonom Yapay Zeka Mimari Bağlam Motoru
 
@@ -11330,7 +11346,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
         if not os.path.exists(app_path):
             app_path = os.path.join(os.getcwd(), "huggingface-space", "app.py")
         print("\033[36m" + "=" * 80)
-        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.4.1)")
+        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.4.2)")
         print("=" * 80 + "\033[0m")
         print("🌐 Official Live Space : https://huggingface.co/spaces/toprakke4/tzero-token-reducer")
         print(f"📁 Local Application   : {app_path}")
