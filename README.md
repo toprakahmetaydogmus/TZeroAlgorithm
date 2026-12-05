@@ -813,6 +813,12 @@ Join the revolution in context engineering and deterministic token pruning!
 
 ---
 
+## Commercial Licensing & Enterprise Plans
+
+Need to embed T-Zero into a proprietary IDE/SaaS or deploy across engineering teams without **AGPL-3.0** network copyleft obligations? See **[ENTERPRISE.md](ENTERPRISE.md)** for **Team Commercial Licenses ($1,000/yr)**, **OEM / Enterprise Licensing ($5,000+/yr)**, Intune/GPO silent deployment, and **Featured B2B Sponsor Slots** ([GitHub Sponsors](https://github.com/sponsors/toprakahmetaydogmus) · `toprakahmetileq@gmail.com`).
+
+---
+
 ## License & Siber Akademi
 
 - **Author & Architect:** Toprak Ahmet Aydoğmuş (Lead Software Engineer & Architect, Siber Akademi)
