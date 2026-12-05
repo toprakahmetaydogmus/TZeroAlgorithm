@@ -815,7 +815,9 @@ Join the revolution in context engineering and deterministic token pruning!
 
 ## Commercial Licensing & Enterprise Plans
 
-Need to embed T-Zero into a proprietary IDE/SaaS or deploy across engineering teams without **AGPL-3.0** network copyleft obligations? See **[ENTERPRISE.md](ENTERPRISE.md)** for **Team Commercial Licenses ($1,000/yr)**, **OEM / Enterprise Licensing ($5,000+/yr)**, Intune/GPO silent deployment, and **Featured B2B Sponsor Slots** ([GitHub Sponsors](https://github.com/sponsors/toprakahmetaydogmus) · `toprakahmetileq@gmail.com`).
+## Commercial Licensing & Enterprise Plans (Instant Crypto Settlement)
+
+Need to embed T-Zero into a proprietary IDE/SaaS or deploy across engineering teams without **AGPL-3.0** copyleft obligations? See **[ENTERPRISE.md](ENTERPRISE.md)** for **Team Commercial Licenses ($1,000/yr)**, **OEM / Enterprise Licensing ($5,000+/yr)**, and **Featured B2B Sponsor Slots ($250+/mo)** with direct **USDC / USDT / ETH / BTC** settlement (`toprakahmetileq@gmail.com` · [Web3 Portal](https://tzero-indol.vercel.app/#enterprise)).
 
 ---
 
