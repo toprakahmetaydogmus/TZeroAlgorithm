@@ -8,7 +8,7 @@ For teams, AI IDE vendors, and companies that want to embed T-Zero in proprietar
 
 ## Licensing & Sponsorship Tiers
 
-| Plan | Best For | Pricing (USDC / USDT / ETH / BTC) | Includes |
+| Plan | Best For | Pricing (USD equivalent in ETH) | Includes |
 | :--- | :--- | :--- | :--- |
 | **Community (AGPL-3.0)** | Individual devs & open-source | **Free** | Full CLI, MCP Server, EnvCloak, AST Pruner, Swarm Hypervisor, VS Code Extension |
 | **Team Commercial License** | Teams (up to 25 seats) needing proprietary AGPL exemption | **$1,000 / year** | Written AGPL-3.0 commercial exception, EnvCloak policy templates (`tzero env policy`), Intune/GPO silent EXE+MSIX rollout guide, priority support |
@@ -19,13 +19,7 @@ For teams, AI IDE vendors, and companies that want to embed T-Zero in proprietar
 
 ## Instant Crypto Settlement (3 Steps — No Bank / IBAN Needed)
 
-1. **Send exact tier amount in USDC / USDT / ETH / BTC** to one of the verified treasury addresses below:
-   - **USDC / USDT / ETH (Ethereum, Arbitrum, Polygon, Optimism, BSC):**
-     `0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5`
-   - **USDT (TRC-20 Tron Network):**
-     `TE7uKxZJ414u938gWf6bYh9QvRk2141517`
-   - **Bitcoin (BTC Native SegWit):**
-     `bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s`
+1. **Send the tier amount in ETH on Ethereum mainnet** to `0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5`.
    *(1-click wallet deep links & QR codes are available at [tzero-indol.vercel.app/#support](https://tzero-indol.vercel.app/#support).)*
 2. **Email your Transaction Hash (TXID)** + Company / Project Name + Tier to:
    - `toprakahmetileq@gmail.com` *(Subject: `T-Zero Commercial License TX`)*

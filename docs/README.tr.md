@@ -8,10 +8,10 @@ AST analizi ve kelime tabanlı kod araması yerel çalışır. Ağ kullanan öze
 
 <!-- Rozetler 1. Kademe: Dağıtım, Sürüm ve Ölçek -->
 [![GitHub Sürüm](https://img.shields.io/github/v/release/toprakahmetaydogmus/TZeroAlgorithm?style=flat-square&logo=github&color=38bdf8)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases)
-[![PyPI](https://img.shields.io/badge/pypi-v12.4.3-3b82f6?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-mcp/)
-[![npm](https://img.shields.io/badge/npm-v12.4.3-cb3837?style=flat-square&logo=npm)](https://www.npmjs.com/package/tzero-mcp)
-[![VS Code](https://img.shields.io/badge/vscode-v12.4.3-007acc?style=flat-square&logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=siber-akademi.tzero-vscode)
-[![Open VSX](https://img.shields.io/badge/open--vsx-v12.4.3-8b5cf6?style=flat-square&logo=openvsx&logoColor=white)](https://open-vsx.org/extension/siber-akademi/tzero-vscode)
+[![PyPI](https://img.shields.io/badge/pypi-v12.4.4-3b82f6?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-mcp/)
+[![npm](https://img.shields.io/badge/npm-v12.4.4-cb3837?style=flat-square&logo=npm)](https://www.npmjs.com/package/tzero-mcp)
+[![VS Code](https://img.shields.io/badge/vscode-v12.4.4-007acc?style=flat-square&logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=siber-akademi.tzero-vscode)
+[![Open VSX](https://img.shields.io/badge/open--vsx-v12.4.4-8b5cf6?style=flat-square&logo=openvsx&logoColor=white)](https://open-vsx.org/extension/siber-akademi/tzero-vscode)
 [![İndirmeler](https://img.shields.io/badge/downloads-20%2C880%2B-10b981?style=flat-square&logo=git)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases)
 [![Yıldızlar](https://img.shields.io/github/stars/toprakahmetaydogmus/TZeroAlgorithm?style=flat-square&logo=github&color=f59e0b)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/stargazers)
 
@@ -108,7 +108,7 @@ tzero init
 tzero share
 
 # VS Code / Cursor Eklentisini (.vsix) Yükle:
-code --install-extension dist/tzero-vscode-12.4.3.vsix
+code --install-extension dist/tzero-vscode-12.4.4.vsix
 
 # Yerel CI ve Pre-Push Korumasını Çalıştır ($0 Kota):
 tzero local-ci --quick
@@ -141,22 +141,20 @@ T-Zero'nun hiçbir risk sermayesi fonu, ücretli aboneliği veya telemetri takib
 
 | Ağ / Platform | Cüzdan Adresi | 1-Tıkla Gönder (Deep Link) | Açıklama ve Doğrulama |
 | :--- | :--- | :--- | :--- |
-| 🔷 **Ethereum / EVM** | `0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5` | [⚡ **Web3 ile Gönder (EIP-681)**](ethereum:0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5) | [🔍 Etherscan](https://etherscan.io/address/0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5) &bull; ERC-20, Arbitrum, Polygon, Optimism, BSC |
-| 🟠 **Bitcoin (BTC)** | `bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s` | [⚡ **Bitcoin ile Gönder (BIP-21)**](bitcoin:bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s?label=T-Zero%20Sponsorship) | [🔍 Mempool Gezgini](https://mempool.space/address/bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s) &bull; Native SegWit |
-| 🟢 **USDT (TRC-20)** | `TE7uKxZJ414u938gWf6bYh9QvRk2141517` | [⚡ **Tron ile Gönder**](tron:TE7uKxZJ414u938gWf6bYh9QvRk2141517) | [🔍 Tronscan](https://tronscan.org/#/address/TE7uKxZJ414u938gWf6bYh9QvRk2141517) &bull; Düşük komisyonlu TRC-20 ağı |
+| 🔷 **Ethereum** | `0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5` | [⚡ **Web3 ile Gönder (EIP-681)**](ethereum:0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5) | [🔍 Etherscan](https://etherscan.io/address/0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5) &bull; ERC-20, Arbitrum, Polygon, Optimism, BSC |
 | 💖 **GitHub Sponsors** | Toprak Ahmet Aydoğmuş | [💖 **GitHub'da Sponsor Ol**](https://github.com/sponsors/toprakahmetaydogmus) | Aylık düzenli veya tek seferlik açık kaynak desteği |
 | 🌐 **Geliştirici İletişim** | Siber Akademi | [🌐 **hopp.bio/siberegitim**](https://hopp.bio/siberegitim) | Tüm sosyal medya ve geliştirici profil bağlantıları |
 
 <details>
-<summary>📱 <b>1-Tıkla QR Kodları Görüntüle (Ethereum, Bitcoin, Tron)</b></summary>
+<summary>📱 <b>1-Tıkla QR Kodları Görüntüle (Ethereum)</b></summary>
 <br>
 
 <div align="center">
 
-| 🔷 Ethereum / EVM | 🟠 Bitcoin (BTC) | 🟢 USDT (TRC-20 Tron) |
-| :---: | :---: | :---: |
-| <img src="../assets/qr_ethereum.svg" width="180" height="180" alt="Ethereum QR Kodu"><br><br>[⚡ **Gönder (EIP-681)**](ethereum:0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5) | <img src="../assets/qr_bitcoin.svg" width="180" height="180" alt="Bitcoin QR Kodu"><br><br>[⚡ **Gönder (BIP-21)**](bitcoin:bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s?label=T-Zero%20Sponsorship) | <img src="../assets/qr_tron.svg" width="180" height="180" alt="Tron QR Kodu"><br><br>[⚡ **Tron ile Gönder**](tron:TE7uKxZJ414u938gWf6bYh9QvRk2141517) |
-| `0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5` | `bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s` | `TE7uKxZJ414u938gWf6bYh9QvRk2141517` |
+| Ethereum (ETH) |
+| :---: |
+| <img src="../assets/qr_ethereum.svg" width="180" height="180" alt="Ethereum QR Kodu"><br><br>[⚡ **Gönder (EIP-681)**](ethereum:0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5) |
+| `0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5` |
 
 </div>
 

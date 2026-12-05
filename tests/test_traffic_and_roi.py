@@ -12,8 +12,7 @@ from unittest.mock import patch
 
 from tzero.tzero_traffic import (
     CURRENT_VERSION,
-    CRYPTO_USDT_TRC20,
-    CRYPTO_BTC,
+    CRYPTO_ETH,
     REPO_URL,
     BIO_URL,
     LLM_PRICING,
@@ -28,15 +27,15 @@ from tzero.tzero_rust_bridge import RustCoreBridge, get_bridge
 
 class TestTrafficAndSupport(unittest.TestCase):
     def test_crypto_addresses_and_links(self):
-        self.assertEqual(CRYPTO_USDT_TRC20, "TE7uKxZJ414u938gWf6bYh9QvRk2141517")
-        self.assertEqual(CRYPTO_BTC, "bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s")
+        self.assertEqual(CRYPTO_ETH, "0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5")
         self.assertIn("github.com", REPO_URL)
         self.assertIn("hopp.bio", BIO_URL)
 
     def test_support_card_output(self):
         res = print_crypto_support_card()
-        self.assertEqual(res["usdt_trc20"], CRYPTO_USDT_TRC20)
-        self.assertEqual(res["btc"], CRYPTO_BTC)
+        self.assertEqual(res["ethereum"], CRYPTO_ETH)
+        self.assertNotIn("btc", res)
+        self.assertNotIn("usdt_trc20", res)
         self.assertEqual(res["repo"], REPO_URL)
         self.assertEqual(res["bio"], BIO_URL)
 

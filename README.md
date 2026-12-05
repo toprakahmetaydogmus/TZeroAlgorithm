@@ -136,12 +136,12 @@ tzero init
 
 # 3. VS Code / Cursor / Windsurf Extension:
 code --install-extension siber-akademi.tzero-vscode
-# (or local VSIX: code --install-extension dist/tzero-vscode-12.4.3.vsix)
+# (or local VSIX: code --install-extension dist/tzero-vscode-12.4.4.vsix)
 
 # 4. Native Windows Setup EXE (Advanced Installer) / Portable ZIP / Shell:
 # Setup Installer: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.0/TZero-v12.4.0-Setup.exe
 # Standalone EXEs: TZeroAlgorithm.exe, TZeroCLI.exe, TZeroMCP.exe, TZeroCI.exe, AddMCP.exe
-# Windows x64 ZIP: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.3/TZero-v12.4.3-Windows-x64.zip
+# Windows x64 ZIP: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZero-v12.4.4-Windows-x64.zip
 # Windows PowerShell: irm https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/install.sh | bash
 ```
@@ -245,7 +245,7 @@ tzero init --zed           # Zed Editor
 
 # Install official VS Code / Cursor Extension:
 code --install-extension siber-akademi.tzero-vscode
-# (or local VSIX: code --install-extension dist/tzero-vscode-12.4.3.vsix)
+# (or local VSIX: code --install-extension dist/tzero-vscode-12.4.4.vsix)
 ```
 
 ### Manual Configuration Snippets (Any MCP Client)
@@ -734,23 +734,21 @@ T-Zero has no venture capital backing, no paywalls, and can store usage statisti
 
 | Network / Asset | Address | 1-Click Send Link (Deep Link) | Explorer / Info |
 | :--- | :--- | :--- | :--- |
-| 🔷 **Ethereum / EVM**<br>*(ETH, ERC-20, Polygon, Arbitrum, BSC, Optimism)* | `0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5` | [⚡ **Send via Web3 Wallet (EIP-681)**](ethereum:0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5) | [🔍 Etherscan](https://etherscan.io/address/0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5) &bull; [DeBank](https://debank.com/profile/0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5) |
-| 🟠 **Bitcoin (BTC)**<br>*(Native SegWit bech32)* | `bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s` | [⚡ **Send via Bitcoin Wallet (BIP-21)**](bitcoin:bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s?label=T-Zero%20Sponsorship) | [🔍 Mempool Explorer](https://mempool.space/address/bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s) |
-| 🟢 **USDT (TRC-20)**<br>*(Tron Network)* | `TE7uKxZJ414u938gWf6bYh9QvRk2141517` | [⚡ **Send via Tron Wallet**](tron:TE7uKxZJ414u938gWf6bYh9QvRk2141517) | [🔍 Tronscan](https://tronscan.org/#/address/TE7uKxZJ414u938gWf6bYh9QvRk2141517) |
+| 🔷 **Ethereum** (ETH) | `0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5` | [⚡ **Send via Web3 Wallet (EIP-681)**](ethereum:0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5) | [🔍 Etherscan](https://etherscan.io/address/0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5) &bull; [DeBank](https://debank.com/profile/0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5) |
 | 🌐 **Web3 Support Hub** | T-Zero Interactive Portal | [🌐 **tzero-indol.vercel.app/#support**](https://tzero-indol.vercel.app/#support) | Direct interactive crypto & QR hub |
 | 💖 **GitHub Sponsors** | Direct GitHub Sponsorship | [💖 **Sponsor on GitHub**](https://github.com/sponsors/toprakahmetaydogmus) | Recurring or one-time |
 | 🌐 **Creator Hub** | Toprak Ahmet Aydoğmuş (Siber Akademi) | [🌐 **hopp.bio/siberegitim**](https://hopp.bio/siberegitim) | Direct developer hub & profiles |
 
 <details>
-<summary>📱 <b>Click to view 1-Click QR Codes (Ethereum, Bitcoin, Tron)</b></summary>
+<summary>📱 <b>Click to view 1-Click QR Codes (Ethereum)</b></summary>
 <br>
 
 <div align="center">
 
-| 🔷 Ethereum / EVM | 🟠 Bitcoin (BTC) | 🟢 USDT (TRC-20 Tron) |
-| :---: | :---: | :---: |
-| <img src="assets/qr_ethereum.svg" width="180" height="180" alt="Ethereum QR Code"><br><br>[⚡ **Send (EIP-681)**](ethereum:0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5) | <img src="assets/qr_bitcoin.svg" width="180" height="180" alt="Bitcoin QR Code"><br><br>[⚡ **Send (BIP-21)**](bitcoin:bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s?label=T-Zero%20Sponsorship) | <img src="assets/qr_tron.svg" width="180" height="180" alt="Tron QR Code"><br><br>[⚡ **Send (Tron)**](tron:TE7uKxZJ414u938gWf6bYh9QvRk2141517) |
-| `0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5` | `bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s` | `TE7uKxZJ414u938gWf6bYh9QvRk2141517` |
+| Ethereum (ETH) |
+| :---: |
+| <img src="assets/qr_ethereum.svg" width="180" height="180" alt="Ethereum QR Code"><br><br>[⚡ **Send (EIP-681)**](ethereum:0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5) |
+| `0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5` |
 
 </div>
 
@@ -818,7 +816,7 @@ Join the revolution in context engineering and deterministic token pruning!
 
 ## Commercial Licensing & Enterprise Plans (Instant Crypto Settlement)
 
-Need to embed T-Zero into a proprietary IDE/SaaS or deploy across engineering teams without **AGPL-3.0** copyleft obligations? See **[ENTERPRISE.md](ENTERPRISE.md)** for **Team Commercial Licenses ($1,000/yr)**, **OEM / Enterprise Licensing ($5,000+/yr)**, and **Featured B2B Sponsor Slots ($250+/mo)** with direct **USDC / USDT / ETH / BTC** settlement (`toprakahmetileq@gmail.com` · [Web3 Portal](https://tzero-indol.vercel.app/#enterprise)).
+Need to embed T-Zero into a proprietary IDE/SaaS or deploy across engineering teams without **AGPL-3.0** copyleft obligations? See **[ENTERPRISE.md](ENTERPRISE.md)** for **Team Commercial Licenses ($1,000/yr)**, **OEM / Enterprise Licensing ($5,000+/yr)**, and **Featured B2B Sponsor Slots ($250+/mo)** with direct **ETH on Ethereum mainnet** settlement (`toprakahmetileq@gmail.com` · [Web3 Portal](https://tzero-indol.vercel.app/#enterprise)).
 
 ---
 

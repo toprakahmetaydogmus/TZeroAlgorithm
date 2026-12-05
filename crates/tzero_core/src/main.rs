@@ -277,20 +277,10 @@ fn main() {
 │  Keeping T-Zero 100% Free, Offline & Zero-Leak Worldwide                │
 └────────────────────────────────────────────────────────────────────────┘
 
-[🔷 Ethereum / EVM] (ETH, ERC-20, Polygon, Arbitrum, BSC, Optimism):
+[🔷 Ethereum mainnet (ETH)]:
   Address:       0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5
   Web3 URI:      ethereum:0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5
   Explorer:      https://etherscan.io/address/0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5
-
-[🟠 Bitcoin] (Native SegWit bech32):
-  Address:       bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s
-  Bitcoin URI:   bitcoin:bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s?label=T-Zero%20Sponsorship
-  Explorer:      https://mempool.space/address/bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s
-
-[🟢 USDT] (TRC-20 Tron Network):
-  Address:       TE7uKxZJ414u938gWf6bYh9QvRk2141517
-  Tron URI:      tron:TE7uKxZJ414u938gWf6bYh9QvRk2141517
-  Explorer:      https://tronscan.org/#/address/TE7uKxZJ414u938gWf6bYh9QvRk2141517
 
 [💖 GitHub Sponsors]:
   https://github.com/sponsors/toprakahmetaydogmus

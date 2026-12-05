@@ -1,5 +1,5 @@
 # T-Zero (Token Zero) Context Architect, MCP Suite & T-Zero Agency
-v12.4.3 | License: AGPL-3.0-only | Author: Toprak Ahmet Aydoğmuş (Siber Akademi)
+v12.4.4 | License: AGPL-3.0-only | Author: Toprak Ahmet Aydoğmuş (Siber Akademi)
 > Repository: https://github.com/toprakahmetaydogmus/TZeroAlgorithm
 > Live Playground & Benchmark: https://tzero-indol.vercel.app | PyPI: https://pypi.org/project/tzero-mcp/ | npm: https://www.npmjs.com/package/tzero-mcp
 
@@ -23,7 +23,7 @@ pip install tzero-mcp
 npx -y tzero-mcp
 
 # Option C: Native Windows Setup Installer (no Python needed)
-# Download TZero-v12.4.3-Setup.exe from GitHub Releases
+# Download TZero-v12.4.4-Setup.exe from GitHub Releases
 
 # Option D: 1-Click Auto-Configure installed IDEs
 tzero install-ide

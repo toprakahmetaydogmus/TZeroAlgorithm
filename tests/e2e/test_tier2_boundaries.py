@@ -24,13 +24,9 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 EVM_ADDRESS = "0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5"
-BTC_ADDRESS = "bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s"
-TRON_ADDRESS = "TE7uKxZJ414u938gWf6bYh9QvRk2141517"
 
 EIP681_URI = f"ethereum:{EVM_ADDRESS}"
 ETHERSCAN_URL = f"https://etherscan.io/address/{EVM_ADDRESS}"
-BIP21_URI = f"bitcoin:{BTC_ADDRESS}?label=T-Zero%20Sponsorship"
-TRON_URI = f"tron:{TRON_ADDRESS}"
 
 def _load_canonical_version() -> str:
     text = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
@@ -64,18 +60,6 @@ class TestTier2Boundaries(unittest.TestCase):
         hex_part = EIP681_URI.split("0x")[1]
         self.assertEqual(len(hex_part), 40, "EVM address portion must be exactly 40 hex digits")
 
-    def test_f1_07_bip21_uri_percent_encoding(self):
-        """F1.7: Validate BIP-21 URI percent-encoding: no raw spaces, SegWit bc1q format."""
-        self.assertTrue(BIP21_URI.startswith("bitcoin:bc1q"), "BIP-21 URI must start with bitcoin:bc1q")
-        self.assertNotIn(" ", BIP21_URI, "BIP-21 URI must not contain raw unencoded spaces")
-        self.assertIn("?label=T-Zero%20Sponsorship", BIP21_URI, "Label must use %20 encoding")
-
-    def test_f1_08_tron_base58_checksum_format(self):
-        """F1.8: Validate Tron URI format: total length 39, base58 characters starting with T."""
-        tron_pattern = re.compile(r"^tron:T[1-9A-HJ-NP-Za-km-z]{33}$")
-        self.assertRegex(TRON_URI, tron_pattern, "Tron URI must match base58 format starting with T")
-        self.assertEqual(len(TRON_URI), 39, "Total Tron URI length must be exactly 39 characters")
-
     def test_f1_09_etherscan_url_security_and_scheme(self):
         """F1.9: Validate Etherscan address link scheme, trusted host, and target path."""
         parsed = urllib.parse.urlparse(ETHERSCAN_URL)
@@ -88,7 +72,7 @@ class TestTier2Boundaries(unittest.TestCase):
         readme_lines = (REPO_ROOT / "README.md").read_text(encoding="utf-8").splitlines()
         hex_64_pattern = re.compile(r"\b[0-9a-fA-F]{64}\b")
         for i, line in enumerate(readme_lines):
-            if any(addr in line for addr in (EVM_ADDRESS, BTC_ADDRESS, TRON_ADDRESS)):
+            if any(addr in line for addr in (EVM_ADDRESS,)):
                 context_window = "\n".join(readme_lines[max(0, i - 10) : min(len(readme_lines), i + 10)])
                 self.assertIsNone(
                     hex_64_pattern.search(context_window),
@@ -278,8 +262,6 @@ class TestTier2Boundaries(unittest.TestCase):
         # Strip ANSI escape codes
         clean_text = re.sub(r"\x1b\[[0-9;]*m", "", res.stdout)
         self.assertIn(EVM_ADDRESS, clean_text, "EVM address corrupted in piped output")
-        self.assertIn(BTC_ADDRESS, clean_text, "BTC address corrupted in piped output")
-        self.assertIn(TRON_ADDRESS, clean_text, "Tron address corrupted in piped output")
 
     def test_f4_10_tzero_traffic_crypto_support_card_parity(self):
         """F4.10: Verify tzero_traffic print_crypto_support_card contains matching addresses."""
@@ -288,8 +270,6 @@ class TestTier2Boundaries(unittest.TestCase):
         with patch("sys.stdout") as mock_stdout:
             card = print_crypto_support_card()
             self.assertIsInstance(card, dict)
-            self.assertEqual(card.get("btc"), BTC_ADDRESS)
-            self.assertEqual(card.get("usdt_trc20"), TRON_ADDRESS)
 
     # -------------------------------------------------------------------------
     # Feature 5: Rust Core Parity and Clippy Zero Warnings (Boundaries)

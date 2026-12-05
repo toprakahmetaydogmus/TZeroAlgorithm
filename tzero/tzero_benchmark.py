@@ -2,7 +2,7 @@
 """
 Siber Akademi — T-Zero Autonomous Benchmark & Performance Optimization Engine.
 Developer: Toprak Ahmet Aydoğmuş (Siber Akademi)
-Version: 12.4.3
+Version: 12.4.4
 License: MIT
 
 Performs quantitative multi-model benchmarks comparing raw codebase context

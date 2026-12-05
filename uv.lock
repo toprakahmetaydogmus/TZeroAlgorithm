@@ -2520,7 +2520,7 @@ wheels = [
 
 [[package]]
 name = "tzero-mcp"
-version = "12.4.3"
+version = "12.4.4"
 source = { editable = "." }
 dependencies = [
     { name = "certifi" },

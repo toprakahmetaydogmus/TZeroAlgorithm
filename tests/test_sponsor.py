@@ -15,35 +15,29 @@ import xml.etree.ElementTree as ET
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 EVM_ADDR = "0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5"
-BTC_ADDR = "bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s"
-TRON_ADDR = "TE7uKxZJ414u938gWf6bYh9QvRk2141517"
 
 
 class TestSponsorCLI(unittest.TestCase):
     """Test CLI commands and handlers for sponsorship and donation hub."""
 
     def test_cli_sponsor_subcommand_via_subprocess(self):
-        """Verify 'python tzero_v3.py sponsor' prints EVM, BTC, and Tron addresses."""
+        """Verify 'python tzero_v3.py sponsor' prints the Ethereum address."""
         cmd = [sys.executable, str(REPO_ROOT / "tzero_v3.py"), "sponsor"]
         proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=str(REPO_ROOT))
         self.assertEqual(proc.returncode, 0, f"Command failed: {proc.stderr}")
         out = proc.stdout
         self.assertIn(EVM_ADDR, out)
-        self.assertIn(BTC_ADDR, out)
-        self.assertIn(TRON_ADDR, out)
         self.assertIn(f"ethereum:{EVM_ADDR}", out)
-        self.assertIn(f"bitcoin:{BTC_ADDR}", out)
-        self.assertIn(f"tron:{TRON_ADDR}", out)
+        self.assertNotIn("bitcoin:", out)
+        self.assertNotIn("tron:", out)
 
     def test_cli_sponsor_flag_via_subprocess(self):
-        """Verify 'python tzero_v3.py --sponsor' prints EVM, BTC, and Tron addresses."""
+        """Verify 'python tzero_v3.py --sponsor' prints the Ethereum address."""
         cmd = [sys.executable, str(REPO_ROOT / "tzero_v3.py"), "--sponsor"]
         proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=str(REPO_ROOT))
         self.assertEqual(proc.returncode, 0, f"Command failed: {proc.stderr}")
         out = proc.stdout
         self.assertIn(EVM_ADDR, out)
-        self.assertIn(BTC_ADDR, out)
-        self.assertIn(TRON_ADDR, out)
 
     def test_print_sponsor_hub_direct_call(self):
         """Verify calling print_sponsor_hub directly prints all required data."""
@@ -55,8 +49,6 @@ class TestSponsorCLI(unittest.TestCase):
         output = buf.getvalue()
 
         self.assertIn(EVM_ADDR, output)
-        self.assertIn(BTC_ADDR, output)
-        self.assertIn(TRON_ADDR, output)
         self.assertIn("https://tzero-indol.vercel.app/#support", output)
 
     def test_browser_opening_safety(self):
@@ -78,8 +70,8 @@ class TestSponsorCLI(unittest.TestCase):
 class TestCryptoTrafficCard(unittest.TestCase):
     """Test tzero_traffic.print_crypto_support_card()."""
 
-    def test_traffic_support_card_returns_all_addresses(self):
-        """Verify print_crypto_support_card includes EVM, BTC, and USDT in return dict."""
+    def test_traffic_support_card_returns_ethereum_address(self):
+        """Verify print_crypto_support_card returns the Ethereum address."""
         from tzero.tzero_traffic import print_crypto_support_card
 
         buf = io.StringIO()
@@ -89,20 +81,18 @@ class TestCryptoTrafficCard(unittest.TestCase):
 
         self.assertIn(EVM_ADDR, data.get("eth", ""))
         self.assertIn(EVM_ADDR, data.get("ethereum", ""))
-        self.assertIn(BTC_ADDR, data.get("btc", ""))
-        self.assertIn(TRON_ADDR, data.get("usdt_trc20", ""))
+        self.assertNotIn("btc", data)
+        self.assertNotIn("usdt_trc20", data)
 
         self.assertIn(EVM_ADDR, output)
-        self.assertIn(BTC_ADDR, output)
-        self.assertIn(TRON_ADDR, output)
 
 
 class TestQRSVGAssets(unittest.TestCase):
     """Test generated offline vector SVG QR code files."""
 
     def test_svg_files_exist_in_assets_and_benchmark(self):
-        """Verify that all 3 SVG files exist in both assets/ and benchmark-site/assets/."""
-        files = ["qr_ethereum.svg", "qr_bitcoin.svg", "qr_tron.svg"]
+        """Verify that the Ethereum SVG exists in both assets/ and benchmark-site/assets/."""
+        files = ["qr_ethereum.svg"]
         for f in files:
             asset_path = REPO_ROOT / "assets" / f
             mirror_path = REPO_ROOT / "benchmark-site" / "assets" / f
@@ -113,7 +103,7 @@ class TestQRSVGAssets(unittest.TestCase):
 
     def test_svg_files_are_valid_xml(self):
         """Verify each SVG parses as valid XML and has svg root with viewBox."""
-        files = ["qr_ethereum.svg", "qr_bitcoin.svg", "qr_tron.svg"]
+        files = ["qr_ethereum.svg"]
         for f in files:
             path = REPO_ROOT / "assets" / f
             tree = ET.parse(str(path))
@@ -126,7 +116,7 @@ class TestQRSVGAssets(unittest.TestCase):
         from scripts.generate_donation_qrs import generate_qr_svgs
 
         generated = generate_qr_svgs(REPO_ROOT)
-        self.assertEqual(len(generated), 3)
+        self.assertEqual(len(generated), 1)
 
 
 class TestWebAndDocumentationIntegrations(unittest.TestCase):
@@ -137,11 +127,9 @@ class TestWebAndDocumentationIntegrations(unittest.TestCase):
         content = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("<details>", content)
         self.assertIn("qr_ethereum.svg", content)
-        self.assertIn("qr_bitcoin.svg", content)
-        self.assertIn("qr_tron.svg", content)
+        self.assertNotIn("qr_bitcoin.svg", content)
+        self.assertNotIn("qr_tron.svg", content)
         self.assertIn(f"ethereum:{EVM_ADDR}", content)
-        self.assertIn(f"bitcoin:{BTC_ADDR}", content)
-        self.assertIn(f"tron:{TRON_ADDR}", content)
 
     def test_multi_lang_readmes_contain_sponsorship(self):
         """Verify docs/README.tr.md, ja.md, zh.md contain sponsorship and QR codes."""
@@ -149,8 +137,6 @@ class TestWebAndDocumentationIntegrations(unittest.TestCase):
             content = (REPO_ROOT / lang_file).read_text(encoding="utf-8")
             self.assertIn("qr_ethereum.svg", content, f"Missing in {lang_file}")
             self.assertIn(EVM_ADDR, content, f"Missing EVM in {lang_file}")
-            self.assertIn(BTC_ADDR, content, f"Missing BTC in {lang_file}")
-            self.assertIn(TRON_ADDR, content, f"Missing Tron in {lang_file}")
 
     def test_benchmark_site_contains_evm_and_qr_toggles(self):
         """Verify benchmark-site/index.html includes EVM in grid and QR toggles."""
@@ -158,11 +144,11 @@ class TestWebAndDocumentationIntegrations(unittest.TestCase):
         self.assertIn("addr-eth", html)
         self.assertIn(EVM_ADDR, html)
         self.assertIn("qr-eth-grid", html)
-        self.assertIn("qr-btc-grid", html)
-        self.assertIn("qr-usdt-grid", html)
+        self.assertNotIn("qr-btc-grid", html)
+        self.assertNotIn("qr-usdt-grid", html)
         self.assertIn("qr-eth-modal", html)
-        self.assertIn("qr-btc-modal", html)
-        self.assertIn("qr-usdt-modal", html)
+        self.assertNotIn("qr-btc-modal", html)
+        self.assertNotIn("qr-usdt-modal", html)
         self.assertIn("btn-qr-toggle", html)
 
     def test_funding_yml_contains_explorer_links(self):
