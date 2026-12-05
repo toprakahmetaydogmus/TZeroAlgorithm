@@ -494,7 +494,7 @@ def calculate_token_cost(token_count: int, provider_name: str) -> float:
 # i18n Translations
 TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "en": {
-        "title": "T-Zero Developer Console & Context Architect v12.4.2",
+        "title": "T-Zero Developer Console & Context Architect v12.4.3",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -531,7 +531,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "audit_btn": "🛡️ SECURITY AUDIT"
     },
     "tr": {
-        "title": "T-Zero Developer Console & Context Architect v12.4.2",
+        "title": "T-Zero Developer Console & Context Architect v12.4.3",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -1498,7 +1498,10 @@ class TokenReducer:
             return PolyglotSignatureExtractor.reduce_go(code, mode)
         elif ext == ".rs":
             return PolyglotSignatureExtractor.reduce_rust(code, mode)
-        elif ext in (".java", ".cs"):
+        elif ext == ".cs":
+            from tzero.tzero_polyglot import PolyglotTokenReducer
+            return PolyglotTokenReducer.reduce_code(code, filename=file_path, mode=mode)
+        elif ext == ".java":
             return PolyglotSignatureExtractor.reduce_java_csharp(code, mode)
         elif ext in (".cpp", ".c", ".h", ".hpp", ".cc", ".cxx"):
             return PolyglotSignatureExtractor.reduce_c_cpp(code, mode)
@@ -9655,7 +9658,11 @@ def run_dry_run_cli(target_dir: str, output_path: str, force: bool = False):
     scanner = CodebaseScanner()
     files, sizes, snippets = scanner.scan_directory(target_dir)
     print(f"[OK] Scanned {len(files)} files.")
-    selected = [f for f in files if os.path.splitext(f.lower())[1] in {".py", ".js", ".ts", ".go", ".rs", ".cpp", ".c", ".h", ".html", ".css", ".json", ".sh", ".bat"}]
+    context_extensions = {
+        ".py", ".js", ".ts", ".go", ".rs", ".cpp", ".c", ".h", ".cs",
+        ".html", ".css", ".json", ".sh", ".bat",
+    }
+    selected = [f for f in files if os.path.splitext(f.lower())[1] in context_extensions]
     budget = get_budgeted_snippets(selected, snippets)
     print(f"[OK] Selected {len(selected)} modules for context tree.")
     readme_content = generate_offline_context(target_dir, selected, budget)
@@ -10205,7 +10212,7 @@ SUBCOMMANDS (Fast-Path):
                         default="o200k_base", help="BPE encoding for --symbol-context")
     parser.add_argument("--cache-aligned", action="store_true", help="Order context for KV-cache prefix stability (immutable static prefix before dynamic query suffix)")
     parser.add_argument("--commit-msg", action="store_true", help="Generate Conventional Commit message from local AST git diff ($0 local engine)")
-    parser.add_argument("--changelog", nargs="?", const="v12.4.2", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
+    parser.add_argument("--changelog", nargs="?", const="v12.4.3", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
     parser.add_argument("--ci", choices=["github", "gitlab", "pre-commit", "local", "all"], default=None, help="Install CI/CD workflow or run local verification suite")
     parser.add_argument("--local-ci", action="store_true", help="Run comprehensive Local CI & Pre-Push verification battery ($0 quota burn)")
     parser.add_argument("--quick-ci", action="store_true", help="Run fast Local CI smoke checks in seconds")
@@ -10274,7 +10281,7 @@ SUBCOMMANDS (Fast-Path):
     parser.add_argument("--agency-templates", action="store_true", help="List all 20 T-Zero Agency subagent templates")
     parser.add_argument("--agency-export", action="store_true", help="Export Agency skills and subagent templates to .tzero/agency/")
     parser.add_argument("--agency-run", nargs="?", const="", default=None, metavar="GOAL", help="Run task-and-structure-aware T-Zero Agency multi-agent squad")
-    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.4.2 Master Edition (engine v4.1.0)")
+    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.4.3 Master Edition (engine v4.1.0)")
 
 
     def print_master_tutorial():
@@ -10383,7 +10390,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
     def print_quickstart_guide():
         print("""
 ================================================================================
-⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.4.2 MASTER (engine v4.1.0)
+⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.4.3 MASTER (engine v4.1.0)
 ================================================================================
 🎯 %95'e Varan Token Tasarrufu & Otonom Yapay Zeka Mimari Bağlam Motoru
 
@@ -11346,7 +11353,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
         if not os.path.exists(app_path):
             app_path = os.path.join(os.getcwd(), "huggingface-space", "app.py")
         print("\033[36m" + "=" * 80)
-        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.4.2)")
+        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.4.3)")
         print("=" * 80 + "\033[0m")
         print("🌐 Official Live Space : https://huggingface.co/spaces/toprakke4/tzero-token-reducer")
         print(f"📁 Local Application   : {app_path}")

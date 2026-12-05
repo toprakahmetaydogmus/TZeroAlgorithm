@@ -20,7 +20,7 @@ cat << "EOF"
    | |   / / |  _| | |_) | | | |
    | |  / /_ | |___|  _ <| |_| |
    |_| /____|_____|_| \_\\___/ 
-      SOVEREIGN MASTER v12.4.2 EDITION
+      SOVEREIGN MASTER v12.4.3 EDITION
 EOF
 echo -e "${NC}"
 
@@ -45,7 +45,7 @@ $PY_CMD -m tzero_mcp --install || true
 
 echo -e "${GREEN}"
 echo "================================================================================"
-echo "⚡ T-ZERO v12.4.2 INSTALLED SUCCESSFULLY!"
+echo "⚡ T-ZERO v12.4.3 INSTALLED SUCCESSFULLY!"
 echo "================================================================================"
 echo -e "${NC}"
 echo "Key Capabilities:"

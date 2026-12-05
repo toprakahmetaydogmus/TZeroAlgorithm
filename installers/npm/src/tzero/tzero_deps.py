@@ -42,6 +42,8 @@ REQUIRED: List[Dependency] = [
     Dependency("darkdetect", "darkdetect", "0.8.0", "OS theme detection"),
     Dependency("pygments", "pygments", "2.14.0", "syntax highlighting"),
     Dependency("PIL", "Pillow", "9.0.0", "icon and image generation"),
+    Dependency("tree_sitter", "tree-sitter", "0.25", "C# syntax-tree parsing"),
+    Dependency("tree_sitter_c_sharp", "tree-sitter-c-sharp", "0.23", "C# grammar"),
 ]
 MCP_DEPENDENCY = Dependency("mcp", "mcp", "1.0.0", "Model Context Protocol server")
 

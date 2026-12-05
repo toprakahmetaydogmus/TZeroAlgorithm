@@ -384,6 +384,28 @@ class Worker:
         self.assertIn("reduction", out)
         self.assertNotIn("x_50", out)
 
+    def test_tool_prune_csharp_preserves_members(self):
+        sample_code = """namespace Example;
+public class PanelViewModel
+{
+    public string Title { get; set; }
+    public void Open(
+        string path,
+        bool readOnly)
+    {
+        LoadInternal(path, readOnly);
+    }
+}
+"""
+        result = self.run_async(self.server.call_tool(
+            "prune_code_snippet",
+            {"code": sample_code, "file_path_or_ext": "PanelViewModel.cs", "reduction_mode": "ultra"}
+        ))
+        output = tool_result_text(result)
+        self.assertIn("public string Title { get; set; }", output)
+        self.assertIn("public void Open(\n        string path,\n        bool readOnly)", output)
+        self.assertNotIn("LoadInternal", output)
+
     def test_tool_verify_zero_leak_security(self):
         # 1. Clean snippet
         res_clean = self.run_async(self.server.call_tool(

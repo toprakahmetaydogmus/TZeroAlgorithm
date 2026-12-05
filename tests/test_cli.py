@@ -260,6 +260,46 @@ class TestCLI(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(tmp, "-")))
 
 
+    def test_offline_context_includes_csharp_properties_and_multiline_methods(self):
+        import site
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workspace = root / "workspace"
+            workspace.mkdir()
+            (workspace / "PanelViewModel.cs").write_text("""namespace Example;
+public class PanelViewModel
+{
+    public string Title { get; set; }
+    public void Open(
+        string path,
+        bool readOnly)
+    {
+        LoadInternal(path, readOnly);
+    }
+}
+""", encoding="utf-8")
+            output = root / "context.md"
+            inherited = ("PATH", "SYSTEMROOT", "COMSPEC", "PYTHONPATH", "PYTHONHOME")
+            env = {name: os.environ[name] for name in inherited if name in os.environ}
+            env.update(HOME=str(root), USERPROFILE=str(root), TEMP=str(root), TMP=str(root),
+                       TZERO_NO_AUTO_INSTALL="1")
+            if site.ENABLE_USER_SITE:
+                paths = [env.get("PYTHONPATH"), site.getusersitepackages()]
+                env["PYTHONPATH"] = os.pathsep.join(path for path in paths if path)
+            executable = Path(__file__).resolve().parents[1] / "tzero" / "tzero_v3.py"
+            result = subprocess.run(
+                [sys.executable, str(executable), "--context", str(workspace), "--output", str(output)],
+                capture_output=True, text=True, timeout=30, env=env,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            context = output.read_text(encoding="utf-8")
+            self.assertIn("public string Title { get; set; }", context)
+            self.assertIn("bool readOnly)", context)
+            self.assertNotIn("LoadInternal", context)
+
     def test_scan_json_format(self):
         import json
         import tempfile
