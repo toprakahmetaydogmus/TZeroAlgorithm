@@ -298,6 +298,30 @@ class LocalCIRunner:
             and os.path.isfile(os.path.join(self.repo_dir, "scripts", "sync_release_metadata.py"))
         )
 
+    @staticmethod
+    def _build_subprocess_env(extra_pythonpath: Optional[str] = None) -> Dict[str, str]:
+        """Builds a subprocess environment with localhost entries merged into NO_PROXY/no_proxy."""
+        env = os.environ.copy()
+        if extra_pythonpath:
+            existing_pp = env.get("PYTHONPATH", "")
+            env["PYTHONPATH"] = (
+                f"{extra_pythonpath}{os.pathsep}{existing_pp}" if existing_pp else extra_pythonpath
+            )
+        merged_entries: List[str] = []
+        for key, raw in list(env.items()):
+            if key.lower() == "no_proxy":
+                for item in str(raw).split(","):
+                    tok = item.strip()
+                    if tok and tok not in merged_entries:
+                        merged_entries.append(tok)
+        for host in ("127.0.0.1", "localhost"):
+            if host not in merged_entries:
+                merged_entries.append(host)
+        no_proxy_val = ",".join(merged_entries)
+        env["NO_PROXY"] = no_proxy_val
+        env["no_proxy"] = no_proxy_val
+        return env
+
     def _scan_zero_leak_violations(self) -> List[Dict[str, Any]]:
         """Delegate workspace secret scanning to ZeroLeakEngine, filtering self-repo benchmark fixtures."""
         from tzero.tzero_security import ZeroLeakEngine
@@ -331,7 +355,8 @@ class LocalCIRunner:
 
         py_bin = get_python_executable()
         cmd = [py_bin, sync_script, "--check"]
-        proc = subprocess.run(cmd, cwd=self.repo_dir, capture_output=True, text=True)
+        env = self._build_subprocess_env()
+        proc = subprocess.run(cmd, cwd=self.repo_dir, env=env, capture_output=True, text=True)
         if proc.returncode == 0:
             return LocalCIStepResult(
                 name="Metadata & Version Sync",
@@ -343,9 +368,9 @@ class LocalCIRunner:
 
         # Check if auto-fix is requested
         if self.auto_fix:
-            fix_proc = subprocess.run([py_bin, sync_script], cwd=self.repo_dir, capture_output=True, text=True)
+            fix_proc = subprocess.run([py_bin, sync_script], cwd=self.repo_dir, env=env, capture_output=True, text=True)
             if fix_proc.returncode == 0:
-                recheck = subprocess.run(cmd, cwd=self.repo_dir, capture_output=True, text=True)
+                recheck = subprocess.run(cmd, cwd=self.repo_dir, env=env, capture_output=True, text=True)
                 if recheck.returncode == 0:
                     return LocalCIStepResult(
                         name="Metadata & Version Sync",
@@ -521,7 +546,7 @@ class LocalCIRunner:
         flake8_bin = shutil.which("flake8")
         if flake8_bin:
             cmd = [flake8_bin, ".", "--count", "--select=E9,F63,F7,F82", "--show-source", "--statistics"]
-            proc = subprocess.run(cmd, cwd=self.repo_dir, capture_output=True, text=True)
+            proc = subprocess.run(cmd, cwd=self.repo_dir, env=self._build_subprocess_env(), capture_output=True, text=True)
             if proc.returncode == 0:
                 return LocalCIStepResult(
                     name="Static Code Quality & Lint",
@@ -582,9 +607,7 @@ class LocalCIRunner:
             if os.path.isfile(os.path.join(self.repo_dir, f))
         )
 
-        env = os.environ.copy()
-        existing_pp = env.get("PYTHONPATH", "")
-        env["PYTHONPATH"] = f"{self.repo_dir}{os.pathsep}{existing_pp}" if existing_pp else self.repo_dir
+        env = self._build_subprocess_env(extra_pythonpath=self.repo_dir)
 
         if test_subdir or has_root_py_tests or self._has_pytest_config():
             pytest_available = False
@@ -640,7 +663,7 @@ class LocalCIRunner:
             if test_script and "no test specified" not in test_script:
                 npm_bin = shutil.which("npm")
                 if npm_bin:
-                    proc_npm = subprocess.run([npm_bin, "test"], cwd=self.repo_dir, capture_output=True, text=True)
+                    proc_npm = subprocess.run([npm_bin, "test"], cwd=self.repo_dir, env=env, capture_output=True, text=True)
                     if proc_npm.returncode != 0:
                         return LocalCIStepResult(
                             name="Automated Unit Test Suite",
@@ -696,7 +719,8 @@ class LocalCIRunner:
         else:
             cmd = [py_bin, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py"]
 
-        proc = subprocess.run(cmd, cwd=self.repo_dir, capture_output=True, text=True)
+        env = self._build_subprocess_env()
+        proc = subprocess.run(cmd, cwd=self.repo_dir, env=env, capture_output=True, text=True)
         dur = time.time() - t0
         if proc.returncode == 0:
             lines = proc.stderr.splitlines()
@@ -748,8 +772,9 @@ class LocalCIRunner:
             )
 
         outputs = []
+        env = self._build_subprocess_env()
         if os.path.exists(npm_test):
-            p1 = subprocess.run([node_bin, "--test", "installers/npm/test/package.test.js"], cwd=self.repo_dir, capture_output=True, text=True)
+            p1 = subprocess.run([node_bin, "--test", "installers/npm/test/package.test.js"], cwd=self.repo_dir, env=env, capture_output=True, text=True)
             if p1.returncode != 0:
                 return LocalCIStepResult(
                     name="Ecosystem & Extension Tests",
@@ -761,7 +786,7 @@ class LocalCIRunner:
             outputs.append("npm: OK")
 
         if os.path.exists(vscode_test):
-            p2 = subprocess.run([node_bin, "--test", "extensions/vscode/test/extension.test.js"], cwd=self.repo_dir, capture_output=True, text=True)
+            p2 = subprocess.run([node_bin, "--test", "extensions/vscode/test/extension.test.js"], cwd=self.repo_dir, env=env, capture_output=True, text=True)
             if p2.returncode != 0:
                 return LocalCIStepResult(
                     name="Ecosystem & Extension Tests",
