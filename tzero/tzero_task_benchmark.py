@@ -29,6 +29,10 @@ except ImportError:
     TIKTOKEN_AVAILABLE = False
 
 
+DEFAULT_NVIDIA_MODEL = "nvidia/llama-3.1-nemotron-70b-instruct"
+DEFAULT_NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
+
+
 def count_bpe_tokens(text: str, model_encoding: str = "cl100k_base") -> int:
     """Calculates exact BPE tokens using tiktoken if available, else standard char/4 fallback."""
     if TIKTOKEN_AVAILABLE and tiktoken is not None:
@@ -71,6 +75,9 @@ class TaskEvaluationResult:
     task_success: bool
     latency_ms: float
     description: str
+    ttft_ms: Optional[float] = None
+    provider: str = "offline"
+    model_name: str = ""
 
 
 @dataclass
@@ -84,6 +91,11 @@ class TaskBenchmarkReport:
     total_raw_tokens: int = 0
     total_tzero_tokens: int = 0
     results: List[TaskEvaluationResult] = field(default_factory=list)
+    provider: str = "offline"
+    model_name: str = ""
+    average_ttft_ms: Optional[float] = None
+    average_latency_ms: float = 0.0
+    error: Optional[str] = None
 
 
 class TaskCompletionBenchmark:
@@ -328,6 +340,11 @@ def analyze_symbol_impact(symbol_path: str, table: SymbolTable, dag: CallGraphDA
         return tasks
 
     @staticmethod
+    def _extract_code_block(raw: str) -> str:
+        fence = re.search(r"```(?:python)?\s*(.*?)```", raw, re.DOTALL)
+        return fence.group(1).strip() if fence else raw.strip()
+
+    @staticmethod
     def _query_ollama_implementation(
         pruned_dep: str,
         task_title: str,
@@ -357,8 +374,287 @@ def analyze_symbol_impact(symbol_path: str, table: SymbolTable, dag: CallGraphDA
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         raw = str(data.get("response") or "")
-        fence = re.search(r"```(?:python)?\s*(.*?)```", raw, re.DOTALL)
-        return fence.group(1).strip() if fence else raw.strip()
+        return TaskCompletionBenchmark._extract_code_block(raw)
+
+    @staticmethod
+    def query_nim_implementation(
+        pruned_dep: str,
+        task_title: str,
+        model: str = DEFAULT_NVIDIA_MODEL,
+        api_key: Optional[str] = None,
+        nim_url: str = DEFAULT_NVIDIA_URL,
+        timeout: float = 30.0,
+    ) -> Dict[str, Any]:
+        """Queries an OpenAI-compatible NVIDIA NIM endpoint and returns generated code + TTFT/latency."""
+        key = (api_key if api_key is not None else os.environ.get("NVIDIA_API_KEY", "")).strip()
+        if not key:
+            raise RuntimeError(
+                "Missing NVIDIA_API_KEY for live NVIDIA NIM benchmark. "
+                "Set NVIDIA_API_KEY (e.g. export NVIDIA_API_KEY=nvapi-... or PowerShell $env:NVIDIA_API_KEY='nvapi-...') "
+                "or store it in .env via EnvCloak before running --nim."
+            )
+
+        target_url = nim_url.rstrip("/")
+        if not target_url.endswith("/chat/completions"):
+            target_url = target_url + "/chat/completions"
+
+        prompt = (
+            f"You are an expert Python engineer. You are given these existing classes and method signatures:\n"
+            f"```python\n{pruned_dep}\n```\n\n"
+            f"Task: Write a Python helper function that implements '{task_title}'.\n"
+            f"Requirements:\n"
+            f"1. You MUST use and call the methods on the classes defined above.\n"
+            f"2. Do NOT redefine the classes.\n"
+            f"3. Return executable Python code only enclosed in ```python ``` code block."
+        )
+        payload = {
+            "model": model,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "You are an expert Python engineer. Return only executable Python code inside a ```python``` block.",
+                },
+                {"role": "user", "content": prompt},
+            ],
+            "temperature": 0.1,
+            "max_tokens": 512,
+            "stream": False,
+        }
+        req = urllib.request.Request(
+            target_url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {key}",
+                "X-Nvidia-Api-Key": key,
+            },
+            method="POST",
+        )
+
+        t0 = time.perf_counter()
+        ttft_ms: Optional[float] = None
+        raw_content = ""
+        usage: Dict[str, Any] = {}
+
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            body_bytes = resp.read()
+            first_recv_ms = (time.perf_counter() - t0) * 1000.0
+            body_text = body_bytes.decode("utf-8", errors="replace").strip()
+
+        if body_text.startswith("data:"):
+            chunks: List[str] = []
+            for line in body_text.splitlines():
+                line_s = line.strip()
+                if not line_s.startswith("data:"):
+                    continue
+                data_part = line_s[5:].strip()
+                if data_part == "[DONE]":
+                    break
+                try:
+                    ev = json.loads(data_part)
+                except ValueError:
+                    continue
+                if isinstance(ev.get("usage"), dict):
+                    usage = ev["usage"]
+                choices = ev.get("choices") or []
+                if choices:
+                    delta = choices[0].get("delta") or choices[0].get("message") or {}
+                    piece = delta.get("content") or ""
+                    if piece:
+                        if ttft_ms is None:
+                            ttft_ms = first_recv_ms
+                        chunks.append(piece)
+            raw_content = "".join(chunks)
+        else:
+            parsed = json.loads(body_text) if body_text else {}
+            if isinstance(parsed.get("usage"), dict):
+                usage = parsed["usage"]
+            choices = parsed.get("choices") or []
+            if choices:
+                msg = choices[0].get("message") or choices[0].get("delta") or {}
+                raw_content = str(msg.get("content") or choices[0].get("text") or "")
+            ttft_ms = first_recv_ms
+
+        total_ms = (time.perf_counter() - t0) * 1000.0
+        if ttft_ms is None:
+            ttft_ms = total_ms
+
+        return {
+            "code": TaskCompletionBenchmark._extract_code_block(raw_content),
+            "raw_response": raw_content,
+            "ttft_ms": round(ttft_ms, 2),
+            "latency_ms": round(total_ms, 2),
+            "model": model,
+            "usage": usage,
+        }
+
+    @staticmethod
+    def _build_hallucination_firewall(dep_ast: ast.AST, target_ast: Optional[ast.AST]) -> Any:
+        from tzero.tzero_hypervisor import HallucinationFirewall
+
+        declared_symbols = set()
+        for node in ast.walk(dep_ast):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                declared_symbols.add(node.name)
+        if target_ast is not None:
+            for node in ast.walk(target_ast):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    declared_symbols.add(node.name)
+                elif isinstance(node, ast.Import):
+                    for al in node.names:
+                        declared_symbols.add((al.asname or al.name).split(".")[0])
+                elif isinstance(node, ast.ImportFrom):
+                    for al in node.names:
+                        declared_symbols.add(al.asname or al.name)
+
+        fw = HallucinationFirewall(sorted(declared_symbols))
+        for node in ast.walk(dep_ast):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                total_pos = len(node.args.posonlyargs) + len(node.args.args)
+                if total_pos > 0 and node.args.args and node.args.args[0].arg in ("self", "cls"):
+                    total_pos = max(0, total_pos - 1)
+                min_a = max(0, total_pos - len(node.args.defaults))
+                max_a = 64 if node.args.vararg is not None else total_pos
+                fw.register_arity(node.name, min_a, max_a)
+        return fw
+
+    @classmethod
+    def benchmark_nim(
+        cls,
+        suite: str = "core",
+        model: str = DEFAULT_NVIDIA_MODEL,
+        api_key: Optional[str] = None,
+        nim_url: str = DEFAULT_NVIDIA_URL,
+        limit_tasks: Optional[int] = None,
+        timeout: float = 30.0,
+    ) -> TaskBenchmarkReport:
+        """Runs AST-compressed task completion benchmark against NVIDIA NIM, measuring TTFT, latency, and hallucinations."""
+        key = (api_key if api_key is not None else os.environ.get("NVIDIA_API_KEY", "")).strip()
+        report = TaskBenchmarkReport(provider="nvidia_nim", model_name=model)
+        if not key:
+            err_msg = (
+                "NVIDIA_API_KEY is not set. Set NVIDIA_API_KEY in your environment "
+                "(e.g. export NVIDIA_API_KEY=nvapi-... or PowerShell $env:NVIDIA_API_KEY='nvapi-...') "
+                "or pass api_key= to run live NVIDIA NIM benchmarks."
+            )
+            print(f"[ERROR] {err_msg}", file=sys.stderr)
+            report.error = err_msg
+            return report
+
+        task_list = cls._build_adversarial_tasks() if suite == "adversarial" else list(cls.TASKS)
+        if limit_tasks is not None:
+            task_list = task_list[:limit_tasks]
+
+        total_raw = 0
+        total_tzero = 0
+        reductions: List[float] = []
+        ttfts: List[float] = []
+        latencies: List[float] = []
+
+        for task in task_list:
+            t0 = time.perf_counter()
+            dep_code = task["dependency_code"]
+            baseline_impl = task["target_implementation"]
+            raw_context = dep_code + "\n" + baseline_impl
+            raw_tokens = count_bpe_tokens(raw_context)
+
+            pruned_dep = cls.prune_to_ast_skeleton(dep_code)
+            tzero_context = pruned_dep + "\n" + baseline_impl
+            tzero_tokens = count_bpe_tokens(tzero_context)
+
+            ttft_ms: Optional[float] = None
+            nim_latency_ms: Optional[float] = None
+            generated_impl = ""
+            try:
+                nim_res = cls.query_nim_implementation(
+                    pruned_dep=pruned_dep,
+                    task_title=task["title"],
+                    model=model,
+                    api_key=key,
+                    nim_url=nim_url,
+                    timeout=timeout,
+                )
+                generated_impl = str(nim_res.get("code") or "")
+                ttft_ms = float(nim_res["ttft_ms"]) if nim_res.get("ttft_ms") is not None else None
+                nim_latency_ms = float(nim_res["latency_ms"]) if nim_res.get("latency_ms") is not None else None
+            except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError, RuntimeError, TimeoutError) as exc:
+                print(f"[WARN] NVIDIA NIM benchmark query failed for {task['id']}: {exc}", file=sys.stderr)
+                generated_impl = ""
+
+            saved = raw_tokens - tzero_tokens
+            savings_pct = (saved / raw_tokens * 100.0) if raw_tokens else 0.0
+
+            target_ast = None
+            syntax_valid = False
+            if generated_impl.strip():
+                try:
+                    target_ast = ast.parse(generated_impl)
+                    syntax_valid = True
+                except SyntaxError:
+                    syntax_valid = False
+
+            dep_ast = ast.parse(pruned_dep)
+            declared_methods = {
+                node.name
+                for node in ast.walk(dep_ast)
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            }
+            called_methods = set()
+            if target_ast is not None:
+                for node in ast.walk(target_ast):
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                        called_methods.add(node.func.attr)
+
+            hallucinations = sum(1 for cm in called_methods if cm not in declared_methods)
+            if syntax_valid and target_ast is not None:
+                fw = cls._build_hallucination_firewall(dep_ast, target_ast)
+                fw_verdict = fw.inject_cross_model_insight(
+                    agent_id=f"nim:{model}",
+                    insight_text=generated_impl,
+                    referenced_symbols=sorted(called_methods),
+                    target_file=f"{task['id']}.py",
+                )
+                if fw_verdict.get("quarantined"):
+                    hallucinations = max(hallucinations, len(fw_verdict.get("mismatches") or []) or 1)
+
+            retention_pct = 100.0 if not hallucinations else max(0.0, 100.0 - (hallucinations * 25.0))
+            task_success = syntax_valid and (hallucinations == 0)
+
+            elapsed_ms = (time.perf_counter() - t0) * 1000.0
+            latency_ms = round(nim_latency_ms if nim_latency_ms is not None else elapsed_ms, 2)
+            if ttft_ms is not None:
+                ttfts.append(ttft_ms)
+            latencies.append(latency_ms)
+
+            report.results.append(TaskEvaluationResult(
+                task_id=task["id"],
+                task_title=task["title"],
+                raw_bpe_tokens=raw_tokens,
+                tzero_bpe_tokens=tzero_tokens,
+                token_savings_pct=round(savings_pct, 1),
+                signature_contract_retention_pct=round(retention_pct, 1),
+                syntax_valid=syntax_valid,
+                hallucination_count=hallucinations,
+                task_success=task_success,
+                latency_ms=latency_ms,
+                description=task["description"],
+                ttft_ms=round(ttft_ms, 2) if ttft_ms is not None else None,
+                provider="nvidia_nim",
+                model_name=model,
+            ))
+            total_raw += raw_tokens
+            total_tzero += tzero_tokens
+            reductions.append(savings_pct)
+
+        report.total_tasks = len(task_list)
+        report.passed_tasks = sum(1 for r in report.results if r.task_success)
+        report.success_rate_pct = round(report.passed_tasks / max(1, report.total_tasks) * 100.0, 1)
+        report.average_token_reduction_pct = round(sum(reductions) / max(1, len(reductions)), 1)
+        report.total_raw_tokens = total_raw
+        report.total_tzero_tokens = total_tzero
+        report.average_ttft_ms = round(sum(ttfts) / len(ttfts), 2) if ttfts else None
+        report.average_latency_ms = round(sum(latencies) / len(latencies), 2) if latencies else 0.0
+        return report
 
     @classmethod
     def evaluate_suite(
@@ -477,8 +773,15 @@ def analyze_symbol_impact(symbol_path: str, table: SymbolTable, dag: CallGraphDA
         lines.append(f"OVERALL TASK SUCCESS RATE: {report.success_rate_pct}% ({report.passed_tasks}/{report.total_tasks} Tasks Clean)")
         lines.append(f"AVERAGE TOKEN REDUCTION : {report.average_token_reduction_pct}% (BPE Exact Tokens)")
         lines.append(f"TOTAL TOKENS BENCHMARKED: {report.total_raw_tokens} -> {report.total_tzero_tokens} tokens")
+        if report.provider == "nvidia_nim":
+            ttft_s = f"{report.average_ttft_ms:.1f}ms" if report.average_ttft_ms is not None else "n/a"
+            lines.append(f"NVIDIA NIM MODEL        : {report.model_name} | Avg TTFT: {ttft_s} | Avg Latency: {report.average_latency_ms:.1f}ms")
         lines.append("=" * 78)
         return "\n".join(lines)
+
+
+query_nim_implementation = TaskCompletionBenchmark.query_nim_implementation
+benchmark_nim = TaskCompletionBenchmark.benchmark_nim
 
 
 if __name__ == "__main__":
@@ -487,20 +790,35 @@ if __name__ == "__main__":
     parser.add_argument("--suite", choices=["core", "adversarial"], default="core", help="Benchmark suite to evaluate")
     parser.add_argument("--ollama", action="store_true", help="Query local Ollama instance without pulling extra models")
     parser.add_argument("--model", type=str, default=None, help="Local Ollama model name (auto-detects if omitted)")
+    parser.add_argument("--nim", action="store_true", help="Run benchmark against NVIDIA NIM (requires NVIDIA_API_KEY)")
+    parser.add_argument("--nvidia-model", type=str, default=None, help="NVIDIA NIM model ID (implies --nim)")
+    parser.add_argument("--limit", type=int, default=None, help="Limit number of tasks evaluated")
+    parser.add_argument("--json", action="store_true", help="Emit JSON output")
     args = parser.parse_args()
 
-    selected_model = args.model
-    if args.ollama and not selected_model:
-        selected_model = detect_installed_ollama_model()
-        if not selected_model:
-            print("[WARN] No local Ollama model detected. Running offline AST benchmark.", file=sys.stderr)
-
-    if selected_model:
-        print(f"🤖 Running benchmark with local Ollama model: {selected_model}")
-        rep = TaskCompletionBenchmark.evaluate_suite(suite=args.suite, ollama_model=selected_model)
-    elif args.suite == "adversarial":
-        rep = TaskCompletionBenchmark.evaluate_suite(suite="adversarial")
+    if args.nim or args.nvidia_model:
+        nim_model = args.nvidia_model or DEFAULT_NVIDIA_MODEL
+        rep = TaskCompletionBenchmark.benchmark_nim(suite=args.suite, model=nim_model, limit_tasks=args.limit)
+        if rep.error:
+            if args.json:
+                print(json.dumps(asdict(rep), indent=2))
+            sys.exit(2)
     else:
-        rep = TaskCompletionBenchmark.evaluate_all()
+        selected_model = args.model
+        if args.ollama and not selected_model:
+            selected_model = detect_installed_ollama_model()
+            if not selected_model:
+                print("[WARN] No local Ollama model detected. Running offline AST benchmark.", file=sys.stderr)
 
-    print(TaskCompletionBenchmark.format_terminal_summary(rep))
+        if selected_model:
+            print(f"🤖 Running benchmark with local Ollama model: {selected_model}")
+            rep = TaskCompletionBenchmark.evaluate_suite(suite=args.suite, ollama_model=selected_model, limit_tasks=args.limit)
+        elif args.suite == "adversarial":
+            rep = TaskCompletionBenchmark.evaluate_suite(suite="adversarial", limit_tasks=args.limit)
+        else:
+            rep = TaskCompletionBenchmark.evaluate_all()
+
+    if args.json:
+        print(json.dumps(asdict(rep), indent=2))
+    else:
+        print(TaskCompletionBenchmark.format_terminal_summary(rep))

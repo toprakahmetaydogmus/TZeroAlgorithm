@@ -74,10 +74,38 @@ class TZeroBenchmarkEngine:
         {"name": "DeepSeek V3", "provider": "DeepSeek", "rate": 0.27, "raw_latency": 4500.0},
     ]
 
+    NVIDIA_MODEL_SPECS = [
+        {
+            "name": "nvidia/llama-3.1-nemotron-70b-instruct",
+            "provider": "NVIDIA NIM",
+            "rate": 0.70,
+            "raw_latency": 3900.0,
+        },
+        {
+            "name": "nvidia/llama-3.3-nemotron-super-49b-v1",
+            "provider": "NVIDIA NIM",
+            "rate": 0.45,
+            "raw_latency": 2850.0,
+        },
+        {
+            "name": "nvidia/llama-3.1-nemotron-ultra-253b-v1",
+            "provider": "NVIDIA NIM",
+            "rate": 1.20,
+            "raw_latency": 5400.0,
+        },
+    ]
+
+    ALL_MODEL_SPECS = MODEL_SPECS + NVIDIA_MODEL_SPECS
+
     QUERIES_PER_MONTH = 5500  # 10 engineers x 25 prompts/day x 22 days
 
     @classmethod
-    def run_benchmark(cls, workspace_dir: str = ".") -> BenchmarkReport:
+    def get_model_specs(cls, include_nvidia: bool = False) -> List[Dict[str, Any]]:
+        """Returns baseline model specs, optionally extending with NVIDIA NIM / Nemotron profiles."""
+        return list(cls.ALL_MODEL_SPECS if include_nvidia else cls.MODEL_SPECS)
+
+    @classmethod
+    def run_benchmark(cls, workspace_dir: str = ".", include_nvidia: bool = False) -> BenchmarkReport:
         """Executes full multi-tier benchmark on the target workspace."""
         abs_root = os.path.abspath(workspace_dir)
         start_time = time.perf_counter()
@@ -135,7 +163,7 @@ class TZeroBenchmarkEngine:
         ]
 
         models = []
-        for spec in cls.MODEL_SPECS:
+        for spec in cls.get_model_specs(include_nvidia=include_nvidia):
             rate = spec["rate"]
             raw_cost = (raw_tokens / 1_000_000) * rate
             tz_cost = (tzero_tokens / 1_000_000) * rate
@@ -443,7 +471,8 @@ class JarvisBenchmarkOptimizer:
 
 def main():
     target = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else "."
-    rep = TZeroBenchmarkEngine.run_benchmark(target)
+    include_nvidia = "--nvidia" in sys.argv
+    rep = TZeroBenchmarkEngine.run_benchmark(target, include_nvidia=include_nvidia)
 
     if "--svg" in sys.argv:
         out_svg = TZeroBenchmarkEngine.generate_animated_svg(rep)
