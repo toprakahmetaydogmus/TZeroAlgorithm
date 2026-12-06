@@ -10,7 +10,7 @@ use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList};
 
 use crate::ast_pruner::{detect_language, prune_code, prune_code_with_stats};
-use crate::bm25_search::{Bm25Index, SearchDocument};
+use crate::bm25_search::{Bm25Index, SearchDocument, SearchResult};
 use crate::complexity::{
     analyze_file_complexity, calculate_cognitive_complexity, calculate_cyclomatic_complexity,
 };
@@ -132,29 +132,7 @@ pub fn py_shingle_similarity(a: &str, b: &str, ngram: Option<usize>) -> PyResult
     Ok(jaccard_shingles_bytes(a.as_bytes(), b.as_bytes(), n))
 }
 
-/// Performs ultra-fast local BM25 hybrid search across documents without cloud APIs.
-#[pyfunction]
-#[pyo3(name = "bm25_search", signature = (documents, query, top_k = None))]
-pub fn py_bm25_search<'py>(
-    py: Python<'py>,
-    documents: Bound<'py, PyList>,
-    query: &str,
-    top_k: Option<usize>,
-) -> PyResult<Bound<'py, PyList>> {
-    let mut docs = Vec::with_capacity(documents.len());
-    for item in documents.iter() {
-        if let Ok(dict) = item.cast::<PyDict>() {
-            let id = dict.get_item("id")?.map(|v| v.extract::<String>()).transpose()?.unwrap_or_default();
-            let path = dict.get_item("path")?.map(|v| v.extract::<String>()).transpose()?.unwrap_or_default();
-            let content = dict.get_item("content")?.map(|v| v.extract::<String>()).transpose()?.unwrap_or_default();
-            docs.push(SearchDocument { id, path, content });
-        }
-    }
-
-    let mut index = Bm25Index::new();
-    index.index_documents(docs);
-    let results = index.search(query, top_k.unwrap_or(10));
-
+fn search_results_to_pylist<'py>(py: Python<'py>, results: Vec<SearchResult>) -> PyResult<Bound<'py, PyList>> {
     let py_list = PyList::empty(py);
     for r in results {
         let dict = PyDict::new(py);
@@ -165,6 +143,123 @@ pub fn py_bm25_search<'py>(
         py_list.append(dict)?;
     }
     Ok(py_list)
+}
+
+fn parse_search_documents_from_iter<'py>(
+    docs: &Bound<'py, PyAny>,
+    id_offset: usize,
+    default_id_from_index: bool,
+) -> PyResult<Vec<SearchDocument>> {
+    let mut parsed = Vec::new();
+    for (offset, item_res) in docs.try_iter()?.enumerate() {
+        let item = item_res?;
+        if let Ok(dict) = item.cast::<PyDict>() {
+            let id = dict
+                .get_item("id")?
+                .map(|v| v.extract::<String>())
+                .transpose()?
+                .unwrap_or_else(|| {
+                    if default_id_from_index {
+                        (id_offset + offset).to_string()
+                    } else {
+                        String::new()
+                    }
+                });
+            let path = dict
+                .get_item("path")?
+                .map(|v| v.extract::<String>())
+                .transpose()?
+                .unwrap_or_default();
+            let content = dict
+                .get_item("content")?
+                .map(|v| v.extract::<String>())
+                .transpose()?
+                .unwrap_or_default();
+            parsed.push(SearchDocument { id, path, content });
+        } else if default_id_from_index {
+            if let Ok((id, path, content)) = item.extract::<(String, String, String)>() {
+                parsed.push(SearchDocument { id, path, content });
+            } else if let Ok((path, content)) = item.extract::<(String, String)>() {
+                parsed.push(SearchDocument {
+                    id: (id_offset + offset).to_string(),
+                    path,
+                    content,
+                });
+            } else {
+                return Err(pyo3::exceptions::PyTypeError::new_err(
+                    "Each document must be a dict {'id', 'path', 'content'} or a (path, content)/(id, path, content) tuple",
+                ));
+            }
+        }
+    }
+    Ok(parsed)
+}
+
+/// Stateful in-memory Okapi BM25 index with identifier/snake-camel tokenization.
+#[pyclass(name = "Bm25Index")]
+pub struct PyBm25Index {
+    inner: Bm25Index,
+}
+
+#[pymethods]
+impl PyBm25Index {
+    #[new]
+    #[pyo3(signature = (k1 = None, b = None))]
+    pub fn new(k1: Option<f64>, b: Option<f64>) -> Self {
+        let mut inner = Bm25Index::new();
+        if let Some(val) = k1 {
+            inner.k1 = val;
+        }
+        if let Some(val) = b {
+            inner.b = val;
+        }
+        Self { inner }
+    }
+
+    #[pyo3(signature = (docs))]
+    pub fn add_documents(&mut self, docs: &Bound<'_, PyAny>) -> PyResult<usize> {
+        let parsed = parse_search_documents_from_iter(docs, self.inner.len(), true)?;
+        let added = parsed.len();
+        self.inner.add_documents(parsed);
+        Ok(added)
+    }
+
+    #[pyo3(signature = (query, top_k = None))]
+    pub fn search<'py>(
+        &self,
+        py: Python<'py>,
+        query: &str,
+        top_k: Option<usize>,
+    ) -> PyResult<Bound<'py, PyList>> {
+        let results = self.inner.search(query, top_k.unwrap_or(10));
+        search_results_to_pylist(py, results)
+    }
+
+    pub fn clear(&mut self) {
+        self.inner.clear();
+    }
+
+    pub fn __len__(&self) -> usize {
+        self.inner.len()
+    }
+}
+
+/// Performs ultra-fast local BM25 hybrid search across documents without cloud APIs.
+#[pyfunction]
+#[pyo3(name = "bm25_search", signature = (documents, query, top_k = None))]
+pub fn py_bm25_search<'py>(
+    py: Python<'py>,
+    documents: Bound<'py, PyList>,
+    query: &str,
+    top_k: Option<usize>,
+) -> PyResult<Bound<'py, PyList>> {
+    let docs = parse_search_documents_from_iter(documents.as_any(), 0, false)?;
+
+    let mut index = Bm25Index::new();
+    index.index_documents(docs);
+    let results = index.search(query, top_k.unwrap_or(10));
+
+    search_results_to_pylist(py, results)
 }
 
 /// Extracts symbols and dependency edges from source code in native Rust.
@@ -747,6 +842,7 @@ pub fn register_python_bindings(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(py_count_bpe_tokens, m)?)?;
     m.add_function(wrap_pyfunction!(py_fnv1a_hash, m)?)?;
     m.add_function(wrap_pyfunction!(py_shingle_similarity, m)?)?;
+    m.add_class::<PyBm25Index>()?;
     m.add_function(wrap_pyfunction!(py_bm25_search, m)?)?;
     m.add_function(wrap_pyfunction!(py_extract_symbols, m)?)?;
     m.add_function(wrap_pyfunction!(py_calculate_cyclomatic_complexity, m)?)?;

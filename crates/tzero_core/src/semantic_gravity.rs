@@ -45,11 +45,14 @@ pub struct ModelWindowProfile {
 impl ModelWindowProfile {
     pub fn from_model(model_name: &str, override_budget: Option<usize>) -> Self {
         let low = model_name.trim().to_lowercase();
+        let is_nvidia_nim = low.contains("nemotron") || low.contains("nvidia") || low.contains("nim");
         let window = if low.contains("1m") || low.contains("gemini") {
             1_000_000
+        } else if low.contains("256k") || (is_nvidia_nim && low.contains("ultra")) {
+            256_000
         } else if low.contains("200k") || low.contains("claude") || low.contains("opus") || low.contains("sonnet") {
             200_000
-        } else if low.contains("128k") || low.contains("gpt-4") || low.contains("o1") || low.contains("o3") {
+        } else if is_nvidia_nim || low.contains("128k") || low.contains("gpt-4") || low.contains("o1") || low.contains("o3") {
             128_000
         } else if low.contains("64k") || low.contains("deepseek") {
             64_000
@@ -446,5 +449,27 @@ mod tests {
             assert!(bf.might_contain(s));
         }
         assert!(!bf.might_contain("completely_nonexistent_phantom_xyz_999"));
+    }
+
+    #[test]
+    fn test_nvidia_nemotron_nim_profiles_resolve_before_llama() {
+        let nemotron_llama = ModelWindowProfile::from_model("nvidia/llama-3.1-nemotron-70b-instruct", None);
+        assert_eq!(nemotron_llama.context_window_tokens, 128_000);
+        assert_eq!(nemotron_llama.effective_input_budget, 89_600);
+        assert_eq!(nemotron_llama.preferred_tier, ElasticCompressionTier::SmartSkeleton);
+
+        let nim_llama = ModelWindowProfile::from_model("nim/meta-llama-3.1-8b-instruct", None);
+        assert_eq!(nim_llama.context_window_tokens, 128_000);
+
+        let ultra_nemotron = ModelWindowProfile::from_model("nvidia/llama-3.1-nemotron-ultra-253b-v1", None);
+        assert_eq!(ultra_nemotron.context_window_tokens, 256_000);
+        assert_eq!(ultra_nemotron.preferred_tier, ElasticCompressionTier::FullBody);
+
+        let nemotron_256k = ModelWindowProfile::from_model("nemotron-4-340b-256k", None);
+        assert_eq!(nemotron_256k.context_window_tokens, 256_000);
+
+        let plain_llama = ModelWindowProfile::from_model("meta-llama-3-8b-instruct", None);
+        assert_eq!(plain_llama.context_window_tokens, 8_192);
+        assert_eq!(plain_llama.preferred_tier, ElasticCompressionTier::SignatureOnly);
     }
 }

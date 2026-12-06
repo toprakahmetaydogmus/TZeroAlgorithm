@@ -19,9 +19,12 @@ import importlib.util
 import json
 import math
 import os
+import re
 import shutil
+import subprocess
 import sys
-from typing import Any, Dict, List, Optional, Set, Tuple
+import tempfile
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Union
 
 
 def _truthy_env(name: str) -> bool:
@@ -155,13 +158,15 @@ def _pure_scan_entropy_secrets(
         results = []
         for f in findings:
             ent = getattr(f, "entropy", 0.0)
-            if ent >= threshold:
+            is_anom = bool(getattr(f, "is_entropy_anomaly", True))
+            tok = getattr(f, "secret_value", "")
+            if (not is_anom) or (ent >= threshold and len(tok) >= min_length):
                 results.append({
-                    "token": getattr(f, "secret_value", ""),
+                    "token": tok,
                     "entropy": ent,
                     "line": getattr(f, "line_no", 0),
                     "column": 0,
-                    "is_anomaly": getattr(f, "is_entropy_anomaly", True),
+                    "is_anomaly": is_anom,
                     "rule_id": getattr(f, "rule_id", "SEC-ENTROPY-001"),
                     "provider": getattr(f, "provider", "EntropyAnomaly"),
                     "description": getattr(f, "description", ""),
@@ -234,10 +239,112 @@ def _pure_count_bpe_tokens(text: str, model_name: str = "gpt-4o") -> int:
 
 
 def _pure_tokenize_code(text: str) -> List[str]:
-    import re
-    s = re.sub(r"([a-z])([A-Z])", r"\1 \2", text or "")
+    s = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", text or "")
+    s = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", s)
     tokens = re.findall(r"[a-zA-Z0-9]{2,}", s)
     return [t.lower() for t in tokens]
+
+
+class PureBm25Index:
+    """Pure-Python stateful Okapi BM25 index mirroring Rust `tzero_core.Bm25Index`."""
+
+    def __init__(self, k1: float = 1.2, b: float = 0.75) -> None:
+        self.k1 = float(k1)
+        self.b = float(b)
+        self.documents: List[Dict[str, str]] = []
+        self.doc_lengths: List[int] = []
+        self.avg_doc_length: float = 0.0
+        self.inverted_index: Dict[str, List[Tuple[int, int]]] = collections.defaultdict(list)
+        self.doc_freq: Dict[str, int] = collections.defaultdict(int)
+
+    def clear(self) -> None:
+        self.documents.clear()
+        self.doc_lengths.clear()
+        self.avg_doc_length = 0.0
+        self.inverted_index.clear()
+        self.doc_freq.clear()
+
+    def __len__(self) -> int:
+        return len(self.documents)
+
+    def add_documents(self, docs: Sequence[Any]) -> int:
+        start_idx = len(self.documents)
+        added = 0
+        total_len = sum(self.doc_lengths)
+        for offset, item in enumerate(docs):
+            if isinstance(item, dict):
+                doc = {
+                    "id": str(item.get("id", start_idx + offset)),
+                    "path": str(item.get("path", "")),
+                    "content": str(item.get("content", "")),
+                }
+            elif isinstance(item, (tuple, list)) and len(item) == 3:
+                doc = {"id": str(item[0]), "path": str(item[1]), "content": str(item[2])}
+            elif isinstance(item, (tuple, list)) and len(item) == 2:
+                doc = {"id": str(start_idx + offset), "path": str(item[0]), "content": str(item[1])}
+            else:
+                raise TypeError("Each document must be a dict or (path, content)/(id, path, content) tuple")
+            idx = len(self.documents)
+            self.documents.append(doc)
+            tokens = _pure_tokenize_code(doc["content"])
+            dlen = len(tokens)
+            self.doc_lengths.append(dlen)
+            total_len += dlen
+            tf_map = collections.Counter(tokens)
+            for term, tf in tf_map.items():
+                self.inverted_index[term].append((idx, tf))
+                self.doc_freq[term] += 1
+            added += 1
+        if self.documents:
+            self.avg_doc_length = total_len / len(self.documents)
+        return added
+
+    def search(self, query: str, top_k: int = 10) -> List[Dict[str, Any]]:
+        query_terms = _pure_tokenize_code(query)
+        if not query_terms or not self.documents or top_k <= 0:
+            return []
+        n = float(len(self.documents))
+        avg_len = self.avg_doc_length if self.avg_doc_length > 0.0 else 1.0
+        scores: Dict[int, float] = collections.defaultdict(float)
+        for term in set(query_terms):
+            postings = self.inverted_index.get(term)
+            if not postings:
+                continue
+            df = float(self.doc_freq.get(term, 0))
+            if df <= 0.0:
+                continue
+            idf = max(0.0, math.log(((n - df + 0.5) / (df + 0.5)) + 1.0))
+            for doc_idx, tf in postings:
+                doc_len = float(self.doc_lengths[doc_idx])
+                num = float(tf) * (self.k1 + 1.0)
+                den = float(tf) + self.k1 * (1.0 - self.b + self.b * (doc_len / avg_len))
+                scores[doc_idx] += idf * (num / (den or 1.0))
+        ranked = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)[:top_k]
+        results = []
+        for doc_idx, score in ranked:
+            doc = self.documents[doc_idx]
+            content = doc.get("content", "")
+            low = content.lower()
+            first_pos = 0
+            for q in query_terms:
+                pos = low.find(q)
+                if pos >= 0:
+                    first_pos = pos
+                    break
+            slice_start = max(0, first_pos - 60)
+            slice_end = min(len(content), slice_start + 240)
+            snippet = content[slice_start:slice_end].replace("\n", " ")
+            if slice_start > 0:
+                snippet = "..." + snippet
+            if slice_end < len(content):
+                snippet = snippet + "..."
+            results.append({
+                "id": doc.get("id", str(doc_idx)),
+                "path": doc.get("path", ""),
+                "score": score,
+                "snippet": snippet,
+            })
+        return results
 
 
 def _pure_bm25_search(
@@ -820,15 +927,19 @@ class RustCoreBridge:
         self._cdylib: Optional[Any] = None
         self._pyo3_mod: Optional[Any] = None
         self._bin_path: Optional[str] = None
+        self._bin_verified: bool = False
         if prefer_native:
             # Primary: PyO3 native extension module
             self._pyo3_mod = self._try_load_pyo3()
             # Secondary: ctypes shared library (cdylib)
             if self._pyo3_mod is None:
                 self._cdylib = self._try_load_cdylib()
-            # Tertiary: compiled standalone CLI binary
+            # Tertiary: compiled standalone CLI binary (must probe cleanly before reporting available)
             if self._cdylib is None and self._pyo3_mod is None:
-                self._bin_path = self._find_native_binary()
+                cand = self._find_native_binary()
+                if cand is not None and self._probe_native_binary(cand):
+                    self._bin_path = cand
+                    self._bin_verified = True
 
     @classmethod
     def _configure_cdylib_signatures(cls, lib: Any) -> Any:
@@ -845,6 +956,18 @@ class RustCoreBridge:
         if hasattr(lib, "tzero_shannon_entropy"):
             lib.tzero_shannon_entropy.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
             lib.tzero_shannon_entropy.restype = ctypes.c_double
+        if hasattr(lib, "tzero_damerau_levenshtein"):
+            lib.tzero_damerau_levenshtein.argtypes = [
+                ctypes.c_char_p, ctypes.c_size_t,
+                ctypes.c_char_p, ctypes.c_size_t,
+            ]
+            lib.tzero_damerau_levenshtein.restype = ctypes.c_size_t
+        if hasattr(lib, "tzero_fuzzy_similarity_f64"):
+            lib.tzero_fuzzy_similarity_f64.argtypes = [
+                ctypes.c_char_p, ctypes.c_size_t,
+                ctypes.c_char_p, ctypes.c_size_t,
+            ]
+            lib.tzero_fuzzy_similarity_f64.restype = ctypes.c_double
         return lib
 
     @classmethod
@@ -942,10 +1065,27 @@ class RustCoreBridge:
         return None
 
     @classmethod
+    def _probe_native_binary(cls, path: str) -> bool:
+        if not path or not os.path.isfile(path):
+            return False
+        try:
+            proc = subprocess.run(
+                [path, "version"],
+                capture_output=True,
+                text=True,
+                timeout=2.0,
+                encoding="utf-8",
+                errors="replace",
+            )
+            return proc.returncode == 0 and "tzero" in (proc.stdout or "").lower()
+        except Exception:
+            return False
+
+    @classmethod
     def _find_native_binary(cls) -> Optional[str]:
         explicit = _resolve_explicit_core_path()
         if explicit and not explicit.lower().endswith((".pyd", ".dll", ".so", ".dylib")):
-            return explicit
+            return explicit if cls._probe_native_binary(explicit) else None
 
         if not _truthy_env("TZERO_ALLOW_REPO_TARGET"):
             return None
@@ -954,8 +1094,26 @@ class RustCoreBridge:
             for exe in ("tzero-core.exe", "tzero-core", "tzero-jarvis.exe", "tzero-jarvis"):
                 for build in ("release", "debug"):
                     cand = os.path.join(crate, "target", build, exe)
-                    if os.path.isfile(cand):
+                    if os.path.isfile(cand) and cls._probe_native_binary(cand):
                         return cand
+        return None
+
+    def _run_bin_json(self, args: List[str]) -> Optional[Any]:
+        if self.backend() != "subprocess" or not self._bin_path:
+            return None
+        try:
+            proc = subprocess.run(
+                [self._bin_path, *args],
+                capture_output=True,
+                text=True,
+                timeout=5.0,
+                encoding="utf-8",
+                errors="replace",
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                return json.loads(proc.stdout)
+        except Exception:
+            return None
         return None
 
     def backend(self) -> str:
@@ -963,7 +1121,7 @@ class RustCoreBridge:
             return "pyo3"
         if self._cdylib is not None:
             return "ctypes"
-        if self._bin_path is not None:
+        if self._bin_path is not None and self._bin_verified and os.path.isfile(self._bin_path):
             return "subprocess"
         return "python-fallback"
 
@@ -972,29 +1130,50 @@ class RustCoreBridge:
 
     def fnv1a_hash(self, text: str) -> int:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "fnv1a_hash"):
-            return int(self._pyo3_mod.fnv1a_hash(text))
+            try:
+                return int(self._pyo3_mod.fnv1a_hash(text))
+            except Exception:
+                pass
         if self._cdylib is not None and hasattr(self._cdylib, "tzero_fnv1a_hash64"):
-            raw = (text or "").encode("utf-8", errors="replace")
-            return int(self._cdylib.tzero_fnv1a_hash64(raw, len(raw)))
+            try:
+                raw = (text or "").encode("utf-8", errors="replace")
+                return int(self._cdylib.tzero_fnv1a_hash64(raw, len(raw)))
+            except Exception:
+                pass
         return _pure_fnv1a_64(text)
 
     def shingle_similarity(self, a: str, b: str, ngram: int = 3) -> float:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "shingle_similarity"):
-            return float(self._pyo3_mod.shingle_similarity(a, b, int(ngram)))
+            try:
+                return float(self._pyo3_mod.shingle_similarity(a, b, int(ngram)))
+            except Exception:
+                pass
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "jaccard_shingles"):
-            return float(self._pyo3_mod.jaccard_shingles(a, b, int(ngram)))
+            try:
+                return float(self._pyo3_mod.jaccard_shingles(a, b, int(ngram)))
+            except Exception:
+                pass
         if self._cdylib is not None and hasattr(self._cdylib, "tzero_jaccard_shingles_f64"):
-            ba = (a or "").encode("utf-8", errors="replace")
-            bb = (b or "").encode("utf-8", errors="replace")
-            return float(self._cdylib.tzero_jaccard_shingles_f64(ba, len(ba), bb, len(bb), max(1, int(ngram))))
+            try:
+                ba = (a or "").encode("utf-8", errors="replace")
+                bb = (b or "").encode("utf-8", errors="replace")
+                return float(self._cdylib.tzero_jaccard_shingles_f64(ba, len(ba), bb, len(bb), max(1, int(ngram))))
+            except Exception:
+                pass
         return _pure_jaccard_shingles(a, b, ngram=ngram)
 
     def calculate_entropy(self, text: str) -> float:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "calculate_shannon_entropy"):
-            return float(self._pyo3_mod.calculate_shannon_entropy(text))
+            try:
+                return float(self._pyo3_mod.calculate_shannon_entropy(text))
+            except Exception:
+                pass
         if self._cdylib is not None and hasattr(self._cdylib, "tzero_shannon_entropy"):
-            raw = (text or "").encode("utf-8", errors="replace")
-            return float(self._cdylib.tzero_shannon_entropy(raw, len(raw)))
+            try:
+                raw = (text or "").encode("utf-8", errors="replace")
+                return float(self._cdylib.tzero_shannon_entropy(raw, len(raw)))
+            except Exception:
+                pass
         return _pure_shannon_entropy(text)
 
     def scan_entropy_secrets(
@@ -1004,31 +1183,98 @@ class RustCoreBridge:
         min_length: int = 28,
     ) -> List[Dict[str, Any]]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "scan_entropy_secrets"):
-            return list(self._pyo3_mod.scan_entropy_secrets(text, threshold, min_length))
+            try:
+                return list(self._pyo3_mod.scan_entropy_secrets(text, threshold, min_length))
+            except Exception:
+                pass
+        if self.backend() == "subprocess":
+            try:
+                with tempfile.TemporaryDirectory() as tmp:
+                    fpath = os.path.join(tmp, "scan_input.txt")
+                    with open(fpath, "w", encoding="utf-8") as fh:
+                        fh.write(text or "")
+                    res = self._run_bin_json(["audit", fpath])
+                    if isinstance(res, list):
+                        return res
+            except Exception:
+                pass
         return _pure_scan_entropy_secrets(text, threshold=threshold, min_length=min_length)
+
+    def scan_secrets_entropy(
+        self,
+        text: str,
+        threshold: float = 4.75,
+        min_length: int = 28,
+    ) -> List[Dict[str, Any]]:
+        """Fallback-safe alias for Zero-Leak regex + Shannon entropy secret scanning."""
+        return self.scan_entropy_secrets(text, threshold=threshold, min_length=min_length)
 
     def redact_entropy_secrets(self, text: str, threshold: float = 4.4) -> Tuple[str, int]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "redact_entropy_secrets"):
-            res = self._pyo3_mod.redact_entropy_secrets(text, threshold)
-            return str(res[0]), int(res[1])
+            try:
+                res = self._pyo3_mod.redact_entropy_secrets(text, threshold)
+                return str(res[0]), int(res[1])
+            except Exception:
+                pass
         return _pure_redact_entropy_secrets(text, threshold=threshold)
 
     def prune_ast(self, code: str, language: str = "python") -> str:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "prune_ast"):
-            return str(self._pyo3_mod.prune_ast(code, language))
+            try:
+                return str(self._pyo3_mod.prune_ast(code, language))
+            except Exception:
+                pass
+        if self.backend() == "subprocess":
+            stats = self.prune_ast_stats(code, language=language)
+            if isinstance(stats, dict) and "pruned_code" in stats:
+                return str(stats["pruned_code"])
         return _pure_prune_ast(code, language=language)
 
     def prune_ast_stats(self, code: str, language: str = "python") -> Dict[str, Any]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "prune_ast_stats"):
-            res = self._pyo3_mod.prune_ast_stats(code, language)
-            if isinstance(res, dict):
-                return res
+            try:
+                res = self._pyo3_mod.prune_ast_stats(code, language)
+                if isinstance(res, dict):
+                    return res
+            except Exception:
+                pass
+        if self.backend() == "subprocess":
+            ext_map = {
+                "python": ".py", "py": ".py",
+                "typescript": ".ts", "ts": ".ts", "tsx": ".tsx",
+                "javascript": ".js", "js": ".js",
+                "rust": ".rs", "rs": ".rs",
+                "go": ".go", "golang": ".go",
+            }
+            ext = ext_map.get((language or "python").strip().lower(), ".py")
+            try:
+                with tempfile.TemporaryDirectory() as tmp:
+                    fpath = os.path.join(tmp, f"input{ext}")
+                    with open(fpath, "w", encoding="utf-8") as fh:
+                        fh.write(code or "")
+                    res = self._run_bin_json(["prune", fpath])
+                    if isinstance(res, dict) and "pruned_code" in res:
+                        return res
+            except Exception:
+                pass
         return _pure_prune_ast_stats(code, language=language)
 
     def count_bpe_tokens(self, text: str, model_name: str = "gpt-4o") -> int:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "count_bpe_tokens"):
-            return int(self._pyo3_mod.count_bpe_tokens(text, model_name))
+            try:
+                return int(self._pyo3_mod.count_bpe_tokens(text, model_name))
+            except Exception:
+                pass
         return _pure_count_bpe_tokens(text, model_name=model_name)
+
+    def create_bm25_index(self, k1: float = 1.2, b: float = 0.75) -> Any:
+        """Creates a stateful BM25 index (native PyO3 Bm25Index when available, else PureBm25Index)."""
+        if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "Bm25Index"):
+            try:
+                return self._pyo3_mod.Bm25Index(k1, b)
+            except Exception:
+                pass
+        return PureBm25Index(k1=k1, b=b)
 
     def bm25_search(
         self,
@@ -1037,31 +1283,46 @@ class RustCoreBridge:
         top_k: int = 10,
     ) -> List[Dict[str, Any]]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "bm25_search"):
-            return list(self._pyo3_mod.bm25_search(documents, query, top_k))
+            try:
+                return list(self._pyo3_mod.bm25_search(documents, query, top_k))
+            except Exception:
+                pass
         return _pure_bm25_search(documents, query, top_k=top_k)
 
     def extract_symbols(self, path: str, content: str) -> Dict[str, Any]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "extract_symbols"):
-            res = self._pyo3_mod.extract_symbols(path, content)
-            if isinstance(res, dict):
-                return res
+            try:
+                res = self._pyo3_mod.extract_symbols(path, content)
+                if isinstance(res, dict):
+                    return res
+            except Exception:
+                pass
         return _pure_extract_symbols(path, content)
 
     def calculate_cyclomatic_complexity(self, code: str, language: str = "python") -> int:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "calculate_cyclomatic_complexity"):
-            return int(self._pyo3_mod.calculate_cyclomatic_complexity(code, language))
+            try:
+                return int(self._pyo3_mod.calculate_cyclomatic_complexity(code, language))
+            except Exception:
+                pass
         return _pure_calculate_cyclomatic_complexity(code, language=language)
 
     def calculate_cognitive_complexity(self, code: str) -> int:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "calculate_cognitive_complexity"):
-            return int(self._pyo3_mod.calculate_cognitive_complexity(code))
+            try:
+                return int(self._pyo3_mod.calculate_cognitive_complexity(code))
+            except Exception:
+                pass
         return _pure_calculate_cognitive_complexity(code)
 
     def analyze_file_complexity(self, path: str, code: str, language: str = "python") -> Dict[str, Any]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "analyze_file_complexity"):
-            res = self._pyo3_mod.analyze_file_complexity(path, code, language)
-            if isinstance(res, dict):
-                return res
+            try:
+                res = self._pyo3_mod.analyze_file_complexity(path, code, language)
+                if isinstance(res, dict):
+                    return res
+            except Exception:
+                pass
         return _pure_analyze_file_complexity(path, code, language=language)
 
     def compute_pagerank(
@@ -1071,8 +1332,39 @@ class RustCoreBridge:
         max_iter: int = 100,
     ) -> List[Dict[str, Any]]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "compute_pagerank"):
-            return list(self._pyo3_mod.compute_pagerank(edges, damping, max_iter))
+            try:
+                return list(self._pyo3_mod.compute_pagerank(edges, damping, max_iter))
+            except Exception:
+                pass
+        if self.backend() == "subprocess":
+            try:
+                with tempfile.TemporaryDirectory() as tmp:
+                    epath = os.path.join(tmp, "edges.json")
+                    norm_edges = [
+                        {
+                            "source": str(e.get("source", "")),
+                            "target": str(e.get("target", "")),
+                            "kind": str(e.get("kind", "import")),
+                        }
+                        for e in edges
+                    ]
+                    with open(epath, "w", encoding="utf-8") as fh:
+                        json.dump(norm_edges, fh)
+                    res = self._run_bin_json(["pagerank", epath])
+                    if isinstance(res, list):
+                        return res
+            except Exception:
+                pass
         return _pure_compute_pagerank(edges, damping=damping, max_iter=max_iter)
+
+    def pagerank(
+        self,
+        edges: List[Dict[str, Any]],
+        damping: float = 0.85,
+        max_iter: int = 100,
+    ) -> List[Dict[str, Any]]:
+        """Fallback-safe alias for PageRank dependency graph centrality."""
+        return self.compute_pagerank(edges, damping=damping, max_iter=max_iter)
 
     def analyze_reachability(
         self,
@@ -1081,33 +1373,71 @@ class RustCoreBridge:
         entrypoints: List[str],
     ) -> Dict[str, Any]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "analyze_reachability"):
-            res = self._pyo3_mod.analyze_reachability(symbols, invocations, entrypoints)
-            if isinstance(res, dict):
-                return res
+            try:
+                res = self._pyo3_mod.analyze_reachability(symbols, invocations, entrypoints)
+                if isinstance(res, dict):
+                    return res
+            except Exception:
+                pass
         return _pure_analyze_reachability(symbols, invocations, entrypoints)
 
     def compare_api_contracts(self, old_code: str, new_code: str) -> Dict[str, Any]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "compare_api_contracts"):
-            res = self._pyo3_mod.compare_api_contracts(old_code, new_code)
-            if isinstance(res, dict):
-                return res
+            try:
+                res = self._pyo3_mod.compare_api_contracts(old_code, new_code)
+                if isinstance(res, dict):
+                    return res
+            except Exception:
+                pass
         return _pure_compare_api_contracts(old_code, new_code)
 
     def find_code_duplicity(self, files: List[Tuple[str, str]], min_lines: int = 6) -> Dict[str, Any]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "find_code_duplicity"):
-            res = self._pyo3_mod.find_code_duplicity(files, min_lines)
-            if isinstance(res, dict):
-                return res
+            try:
+                res = self._pyo3_mod.find_code_duplicity(files, min_lines)
+                if isinstance(res, dict):
+                    return res
+            except Exception:
+                pass
         return _pure_find_code_duplicity(files, min_lines=min_lines)
+
+    def find_duplicates(
+        self,
+        files: Union[Dict[str, str], List[Tuple[str, str]]],
+        min_lines: int = 6,
+    ) -> Dict[str, Any]:
+        """Fallback-safe duplicate block scanner accepting either a {path: code} dict or (path, code) list."""
+        file_list = list(files.items()) if isinstance(files, dict) else list(files)
+        return self.find_code_duplicity(file_list, min_lines=min_lines)
 
     def damerau_levenshtein(self, s1: str, s2: str) -> int:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "damerau_levenshtein"):
-            return int(self._pyo3_mod.damerau_levenshtein(s1, s2))
+            try:
+                return int(self._pyo3_mod.damerau_levenshtein(s1, s2))
+            except Exception:
+                pass
+        if self._cdylib is not None and hasattr(self._cdylib, "tzero_damerau_levenshtein"):
+            try:
+                ba = (s1 or "").encode("utf-8", errors="replace")
+                bb = (s2 or "").encode("utf-8", errors="replace")
+                return int(self._cdylib.tzero_damerau_levenshtein(ba, len(ba), bb, len(bb)))
+            except Exception:
+                pass
         return _pure_damerau_levenshtein(s1, s2)
 
     def fuzzy_similarity(self, s1: str, s2: str) -> float:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "fuzzy_similarity"):
-            return float(self._pyo3_mod.fuzzy_similarity(s1, s2))
+            try:
+                return float(self._pyo3_mod.fuzzy_similarity(s1, s2))
+            except Exception:
+                pass
+        if self._cdylib is not None and hasattr(self._cdylib, "tzero_fuzzy_similarity_f64"):
+            try:
+                ba = (s1 or "").encode("utf-8", errors="replace")
+                bb = (s2 or "").encode("utf-8", errors="replace")
+                return float(self._cdylib.tzero_fuzzy_similarity_f64(ba, len(ba), bb, len(bb)))
+            except Exception:
+                pass
         return _pure_fuzzy_similarity(s1, s2)
 
     def fuzzy_symbol_search(
@@ -1118,28 +1448,40 @@ class RustCoreBridge:
         top_k: int = 5,
     ) -> List[Dict[str, Any]]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "fuzzy_symbol_search"):
-            return list(self._pyo3_mod.fuzzy_symbol_search(query, candidates, min_similarity, top_k))
+            try:
+                return list(self._pyo3_mod.fuzzy_symbol_search(query, candidates, min_similarity, top_k))
+            except Exception:
+                pass
         return _pure_fuzzy_symbol_search(query, candidates, min_similarity=min_similarity, top_k=top_k)
 
     def build_context_tree(self, root_dir: str, tier: int = 3) -> Dict[str, Any]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "build_context_tree"):
-            res = self._pyo3_mod.build_context_tree(root_dir, tier)
-            if isinstance(res, dict):
-                return res
+            try:
+                res = self._pyo3_mod.build_context_tree(root_dir, tier)
+                if isinstance(res, dict):
+                    return res
+            except Exception:
+                pass
         return _pure_build_context_tree(root_dir, tier=tier)
 
     def enforce_boundaries(self, edges: List[Tuple[str, str]], banned: Optional[List[str]] = None) -> Dict[str, Any]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "enforce_boundaries"):
-            res = self._pyo3_mod.enforce_boundaries(edges, banned)
-            if isinstance(res, dict):
-                return res
+            try:
+                res = self._pyo3_mod.enforce_boundaries(edges, banned)
+                if isinstance(res, dict):
+                    return res
+            except Exception:
+                pass
         return _pure_enforce_boundaries(edges, banned=banned)
 
     def verify_hallucinations(self, code: str, valid_symbols: List[str]) -> Dict[str, Any]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "verify_hallucinations"):
-            res = self._pyo3_mod.verify_hallucinations(code, valid_symbols)
-            if isinstance(res, dict):
-                return res
+            try:
+                res = self._pyo3_mod.verify_hallucinations(code, valid_symbols)
+                if isinstance(res, dict):
+                    return res
+            except Exception:
+                pass
         return _pure_verify_hallucinations(code, valid_symbols)
 
     def estimate_costs(
@@ -1150,9 +1492,12 @@ class RustCoreBridge:
         model: str = "gpt-4o",
     ) -> Dict[str, Any]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "estimate_costs"):
-            res = self._pyo3_mod.estimate_costs(raw_tokens, pruned_tokens, output_tokens, model)
-            if isinstance(res, dict):
-                return res
+            try:
+                res = self._pyo3_mod.estimate_costs(raw_tokens, pruned_tokens, output_tokens, model)
+                if isinstance(res, dict):
+                    return res
+            except Exception:
+                pass
         return _pure_estimate_costs(raw_tokens, pruned_tokens, output_tokens=output_tokens, model=model)
 
     def auction_token_budget(
@@ -1162,8 +1507,11 @@ class RustCoreBridge:
         token_budget: Optional[int] = None,
     ) -> Optional[Dict[str, Any]]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "auction_token_budget"):
-            raw = self._pyo3_mod.auction_token_budget(model_name, nodes_json, token_budget)
-            return json.loads(raw)
+            try:
+                raw = self._pyo3_mod.auction_token_budget(model_name, nodes_json, token_budget)
+                return json.loads(raw)
+            except Exception:
+                return None
         return None
 
     def inject_cross_model_insight(
@@ -1175,10 +1523,13 @@ class RustCoreBridge:
         target_file: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "inject_cross_model_insight"):
-            raw = self._pyo3_mod.inject_cross_model_insight(
-                agent_id, insight_text, list(explicit_symbols), list(valid_symbols), target_file
-            )
-            return json.loads(raw)
+            try:
+                raw = self._pyo3_mod.inject_cross_model_insight(
+                    agent_id, insight_text, list(explicit_symbols), list(valid_symbols), target_file
+                )
+                return json.loads(raw)
+            except Exception:
+                return None
         return None
 
     def simulate_cow_branch(
@@ -1191,10 +1542,13 @@ class RustCoreBridge:
         commit: bool = False,
     ) -> Optional[Dict[str, Any]]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "simulate_cow_branch"):
-            raw = self._pyo3_mod.simulate_cow_branch(
-                base_modules_json, branch_id, agent_id, module_path, proposed_source, commit
-            )
-            return json.loads(raw)
+            try:
+                raw = self._pyo3_mod.simulate_cow_branch(
+                    base_modules_json, branch_id, agent_id, module_path, proposed_source, commit
+                )
+                return json.loads(raw)
+            except Exception:
+                return None
         return None
 
     def evaluate_hardware_dispatch(
@@ -1208,21 +1562,27 @@ class RustCoreBridge:
         requested_tokens: int,
     ) -> Optional[Dict[str, Any]]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "evaluate_hardware_dispatch"):
-            raw = self._pyo3_mod.evaluate_hardware_dispatch(
-                float(vram_used_pct),
-                int(vram_total_mb),
-                int(nvme_queue_depth),
-                float(ram_used_pct),
-                int(active_local_jobs),
-                task_weight,
-                int(requested_tokens),
-            )
-            return json.loads(raw)
+            try:
+                raw = self._pyo3_mod.evaluate_hardware_dispatch(
+                    float(vram_used_pct),
+                    int(vram_total_mb),
+                    int(nvme_queue_depth),
+                    float(ram_used_pct),
+                    int(active_local_jobs),
+                    task_weight,
+                    int(requested_tokens),
+                )
+                return json.loads(raw)
+            except Exception:
+                return None
         return None
 
     def check_bloom_symbol(self, symbols: List[str], query: str) -> Optional[bool]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "check_bloom_symbol"):
-            return bool(self._pyo3_mod.check_bloom_symbol(list(symbols), query))
+            try:
+                return bool(self._pyo3_mod.check_bloom_symbol(list(symbols), query))
+            except Exception:
+                return None
         return None
 
     def three_way_merge_cow(
@@ -1232,10 +1592,13 @@ class RustCoreBridge:
         branch_b_source_json: str,
     ) -> Optional[Dict[str, Any]]:
         if self._pyo3_mod is not None and hasattr(self._pyo3_mod, "three_way_merge_cow"):
-            raw = self._pyo3_mod.three_way_merge_cow(
-                base_modules_json, branch_a_source_json, branch_b_source_json
-            )
-            return json.loads(raw)
+            try:
+                raw = self._pyo3_mod.three_way_merge_cow(
+                    base_modules_json, branch_a_source_json, branch_b_source_json
+                )
+                return json.loads(raw)
+            except Exception:
+                return None
         return None
 
 
@@ -1259,6 +1622,26 @@ def scan_entropy_secrets(
     min_length: int = 28,
 ) -> List[Dict[str, Any]]:
     return get_bridge().scan_entropy_secrets(text, threshold=threshold, min_length=min_length)
+
+
+def scan_secrets_entropy(
+    text: str,
+    threshold: float = 4.75,
+    min_length: int = 28,
+) -> List[Dict[str, Any]]:
+    return get_bridge().scan_secrets_entropy(text, threshold=threshold, min_length=min_length)
+
+
+def create_bm25_index(k1: float = 1.2, b: float = 0.75) -> Any:
+    return get_bridge().create_bm25_index(k1=k1, b=b)
+
+
+def bm25_search(
+    documents: List[Dict[str, str]],
+    query: str,
+    top_k: int = 10,
+) -> List[Dict[str, Any]]:
+    return get_bridge().bm25_search(documents, query, top_k=top_k)
 
 
 def redact_entropy_secrets(text: str, threshold: float = 4.4) -> Tuple[str, int]:
@@ -1309,6 +1692,10 @@ def compute_pagerank(edges: List[Dict[str, Any]], damping: float = 0.85, max_ite
     return get_bridge().compute_pagerank(edges, damping=damping, max_iter=max_iter)
 
 
+def pagerank(edges: List[Dict[str, Any]], damping: float = 0.85, max_iter: int = 100) -> List[Dict[str, Any]]:
+    return get_bridge().pagerank(edges, damping=damping, max_iter=max_iter)
+
+
 def analyze_reachability(
     symbols: List[Dict[str, Any]],
     invocations: List[Tuple[str, str]],
@@ -1323,6 +1710,10 @@ def compare_api_contracts(old_code: str, new_code: str) -> Dict[str, Any]:
 
 def find_code_duplicity(files: List[Tuple[str, str]], min_lines: int = 6) -> Dict[str, Any]:
     return get_bridge().find_code_duplicity(files, min_lines=min_lines)
+
+
+def find_duplicates(files: Union[Dict[str, str], List[Tuple[str, str]]], min_lines: int = 6) -> Dict[str, Any]:
+    return get_bridge().find_duplicates(files, min_lines=min_lines)
 
 
 def damerau_levenshtein(s1: str, s2: str) -> int:

@@ -56,7 +56,8 @@ pub use hallucination_firewall::{
     FirewallMismatch, FirewallVerdict, InsightFirewallEngine, VerifiedInsight,
 };
 pub use hardware_scheduler::{
-    evaluate_hardware_dispatch, ComputeRoute, DispatchPlan, HardwareTelemetry, TaskWeight,
+    evaluate_hardware_dispatch, parse_nvidia_smi_csv, parse_nvidia_smi_summary, ComputeRoute,
+    DispatchPlan, GpuDeviceTelemetry, HardwareTelemetry, NvidiaSmiSummary, TaskWeight,
 };
 pub use semantic_gravity::{
     extract_signature_only, run_token_budget_auction, AuctionAllocation, AuctionNodeInput,

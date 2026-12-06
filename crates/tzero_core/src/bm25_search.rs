@@ -87,22 +87,39 @@ impl Bm25Index {
         }
     }
 
-    /// Indexes a collection of documents in one pass.
-    pub fn index_documents(&mut self, docs: Vec<SearchDocument>) {
-        self.documents = docs;
+    /// Clears all indexed documents and postings while preserving `k1` and `b`.
+    pub fn clear(&mut self) {
+        self.documents.clear();
         self.doc_lengths.clear();
+        self.avg_doc_length = 0.0;
         self.inverted_index.clear();
         self.doc_freq.clear();
+    }
 
-        let total_docs = self.documents.len();
-        if total_docs == 0 {
-            self.avg_doc_length = 0.0;
+    /// Returns the number of indexed documents.
+    pub fn len(&self) -> usize {
+        self.documents.len()
+    }
+
+    /// Returns true when the index contains no documents.
+    pub fn is_empty(&self) -> bool {
+        self.documents.is_empty()
+    }
+
+    /// Incrementally appends and indexes a batch of documents.
+    pub fn add_documents(&mut self, docs: Vec<SearchDocument>) {
+        if docs.is_empty() {
             return;
         }
 
-        let mut total_length: usize = 0;
+        let start_idx = self.documents.len();
+        let mut total_length: usize = self.doc_lengths.iter().sum();
 
-        for (idx, doc) in self.documents.iter().enumerate() {
+        self.documents.reserve(docs.len());
+        self.doc_lengths.reserve(docs.len());
+
+        for (offset, doc) in docs.into_iter().enumerate() {
+            let idx = start_idx + offset;
             let tokens = tokenize_code(&doc.content);
             let len = tokens.len();
             self.doc_lengths.push(len);
@@ -117,9 +134,22 @@ impl Bm25Index {
                 self.inverted_index.entry(term.clone()).or_default().push((idx, freq));
                 *self.doc_freq.entry(term).or_insert(0) += 1;
             }
+
+            self.documents.push(doc);
         }
 
-        self.avg_doc_length = total_length as f64 / total_docs as f64;
+        let total_docs = self.documents.len();
+        self.avg_doc_length = if total_docs > 0 {
+            total_length as f64 / total_docs as f64
+        } else {
+            0.0
+        };
+    }
+
+    /// Replaces the index contents with a new collection of documents in one pass.
+    pub fn index_documents(&mut self, docs: Vec<SearchDocument>) {
+        self.clear();
+        self.add_documents(docs);
     }
 
     /// Computes Inverse Document Frequency (IDF) with Robertson-Sparck-Jones smoothing.
@@ -135,12 +165,17 @@ impl Bm25Index {
     /// Searches the index with a query and returns top-K ranked results.
     pub fn search(&self, query: &str, top_k: usize) -> Vec<SearchResult> {
         let query_terms = tokenize_code(query);
-        if query_terms.is_empty() || self.documents.is_empty() {
+        if query_terms.is_empty() || self.documents.is_empty() || top_k == 0 {
             return Vec::new();
         }
 
         let mut scores: HashMap<usize, f64> = HashMap::new();
         let query_set: HashSet<&String> = query_terms.iter().collect();
+        let avg_len = if self.avg_doc_length > 0.0 {
+            self.avg_doc_length
+        } else {
+            1.0
+        };
 
         for term in query_set {
             if let Some(postings) = self.inverted_index.get(term) {
@@ -148,7 +183,7 @@ impl Bm25Index {
                 for &(doc_idx, tf) in postings {
                     let doc_len = self.doc_lengths[doc_idx] as f64;
                     let numerator = (tf as f64) * (self.k1 + 1.0);
-                    let denominator = (tf as f64) + self.k1 * (1.0 - self.b + self.b * (doc_len / self.avg_doc_length));
+                    let denominator = (tf as f64) + self.k1 * (1.0 - self.b + self.b * (doc_len / avg_len));
                     let term_score = idf * (numerator / denominator);
                     *scores.entry(doc_idx).or_insert(0.0) += term_score;
                 }
@@ -182,6 +217,22 @@ impl Default for Bm25Index {
     }
 }
 
+fn floor_char_boundary(s: &str, idx: usize) -> usize {
+    let mut pos = idx.min(s.len());
+    while pos > 0 && !s.is_char_boundary(pos) {
+        pos -= 1;
+    }
+    pos
+}
+
+fn ceil_char_boundary(s: &str, idx: usize) -> usize {
+    let mut pos = idx.min(s.len());
+    while pos < s.len() && !s.is_char_boundary(pos) {
+        pos += 1;
+    }
+    pos
+}
+
 /// Extracts a representative contextual snippet around matching query terms.
 fn extract_snippet(content: &str, terms: &[String], max_chars: usize) -> String {
     let lower = content.to_lowercase();
@@ -194,9 +245,9 @@ fn extract_snippet(content: &str, terms: &[String], max_chars: usize) -> String 
         }
     }
 
-    let start = first_match.unwrap_or(0);
-    let slice_start = start.saturating_sub(60);
-    let slice_end = (slice_start + max_chars).min(content.len());
+    let start = first_match.unwrap_or(0).min(content.len());
+    let slice_start = floor_char_boundary(content, start.saturating_sub(60));
+    let slice_end = ceil_char_boundary(content, (slice_start + max_chars).min(content.len())).max(slice_start);
 
     let mut snippet = content[slice_start..slice_end].replace('\n', " ");
     if slice_start > 0 {
@@ -237,5 +288,41 @@ mod tests {
         assert!(!results.is_empty());
         assert_eq!(results[0].path, "tzero/entropy.py");
         assert!(results[0].score > 0.0);
+    }
+
+    #[test]
+    fn test_stateful_incremental_add_and_tokenization() {
+        assert_eq!(
+            tokenize_code("getUserHTTPResponse_v2"),
+            vec!["get", "user", "http", "response", "v2"]
+        );
+
+        let mut index = Bm25Index::new();
+        assert!(index.is_empty());
+        index.add_documents(vec![SearchDocument {
+            id: "a".into(),
+            path: "a.py".into(),
+            content: "def handleCamelCaseToken(): return 'Türkçe şğüöç'".into(),
+        }]);
+        assert_eq!(index.len(), 1);
+
+        index.add_documents(vec![SearchDocument {
+            id: "b".into(),
+            path: "b.py".into(),
+            content: "def verify_snake_case_token(): return True".into(),
+        }]);
+        assert_eq!(index.len(), 2);
+
+        let camel_hits = index.search("camel case", 5);
+        assert_eq!(camel_hits.len(), 1);
+        assert_eq!(camel_hits[0].id, "a");
+
+        let snake_hits = index.search("snake case", 5);
+        assert_eq!(snake_hits.len(), 1);
+        assert_eq!(snake_hits[0].id, "b");
+
+        index.clear();
+        assert!(index.is_empty());
+        assert!(index.search("camel", 5).is_empty());
     }
 }
