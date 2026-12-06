@@ -164,6 +164,10 @@ class TestGUIInstantiation(unittest.TestCase):
                 root.destroy()
             except Exception:
                 pass
+            app = None
+            root = None
+            import gc
+            gc.collect()
 
 
 class TestStartupPopupCadence(unittest.TestCase):
