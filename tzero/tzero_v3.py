@@ -152,13 +152,108 @@ try:
 except ImportError:
     siber_akademi_icon = None
 
+def _is_photo_valid_for_root(photo, widget) -> bool:
+    """Return True if *photo* belongs to *widget*'s live Tk interpreter."""
+    if photo is None or widget is None:
+        return False
+    try:
+        widget_tk = getattr(widget, "tk", None)
+        if widget_tk is None:
+            return False
+        photo_tk = getattr(getattr(photo, "_PhotoImage__photo", photo), "tk", None)
+        if photo_tk is not None and photo_tk is not widget_tk:
+            return False
+        img_name = str(photo)
+        if not img_name:
+            return False
+        names = widget_tk.call("image", "names")
+        return img_name in names
+    except Exception:
+        return False
+
+
+def _get_logo_photo_for_root(root, size: Tuple[int, int] = (36, 36), circle: bool = False):
+    """Return an ImageTk.PhotoImage bound to *root*'s Tk interpreter, guarding dead/other roots."""
+    if not siber_akademi_icon or root is None:
+        return None
+    cache = getattr(root, "_tzero_logo_cache", None)
+    if not isinstance(cache, dict):
+        cache = {}
+        try:
+            setattr(root, "_tzero_logo_cache", cache)
+        except Exception:
+            pass
+    cache_key = (tuple(size), bool(circle))
+    cached = cache.get(cache_key)
+    if _is_photo_valid_for_root(cached, root):
+        return cached
+
+    try:
+        import inspect
+        get_fn = siber_akademi_icon.get_logo_photo_image
+        if "master" in inspect.signature(get_fn).parameters:
+            photo = get_fn(size, circle=circle, master=root)
+        else:
+            photo = get_fn(size, circle=circle)
+        if _is_photo_valid_for_root(photo, root):
+            cache[cache_key] = photo
+            return photo
+    except Exception:
+        pass
+
+    try:
+        import base64 as _b64
+        import io as _io
+        from PIL import Image, ImageDraw, ImageTk
+
+        ico_path = siber_akademi_icon.get_icon_file_path()
+        if os.path.exists(ico_path):
+            with Image.open(ico_path) as im:
+                img = im.convert("RGBA").copy()
+        else:
+            raw = _b64.b64decode(siber_akademi_icon.SIBER_AKADEMI_ICO_BASE64)
+            with Image.open(_io.BytesIO(raw)) as im:
+                img = im.convert("RGBA").copy()
+        img = img.resize(size, Image.Resampling.LANCZOS)
+        if circle:
+            mask = Image.new("L", size, 0)
+            draw = ImageDraw.Draw(mask)
+            draw.ellipse((0, 0, max(1, size[0] - 1), max(1, size[1] - 1)), fill=255)
+            img.putalpha(mask)
+        photo = ImageTk.PhotoImage(img, master=root)
+        if _is_photo_valid_for_root(photo, root):
+            cache[cache_key] = photo
+            return photo
+    except Exception:
+        pass
+    return None
+
+
+def _apply_window_icon_safe(window) -> None:
+    """Apply Siber Akademi icon safely to *window* without cross-root TclErrors."""
+    if not siber_akademi_icon or window is None:
+        return
+    try:
+        ico_path = siber_akademi_icon.get_icon_file_path()
+        if os.path.isfile(ico_path):
+            window.iconbitmap(ico_path)
+    except Exception:
+        pass
+    try:
+        photo = _get_logo_photo_for_root(window, (32, 32), circle=False)
+        if _is_photo_valid_for_root(photo, window):
+            window.iconphoto(True, photo)
+    except Exception:
+        pass
+
+
 if TK_AVAILABLE and siber_akademi_icon:
     try:
         _orig_toplevel_init = tk.Toplevel.__init__
         def _toplevel_init_with_icon(self, *args, **kwargs):
             _orig_toplevel_init(self, *args, **kwargs)
             try:
-                siber_akademi_icon.apply_window_icon(self)
+                _apply_window_icon_safe(self)
             except Exception:
                 pass
         tk.Toplevel.__init__ = _toplevel_init_with_icon
@@ -862,21 +957,41 @@ class NvidiaProvider(BaseProvider):
         "llama-3.2-90b-vision": "meta/llama-3.2-90b-vision-instruct",
     }
 
+    EXTENDED_MODELS: List[str] = [
+        "nvidia/llama-3.3-nemotron-super-49b-v1",
+        "nvidia/llama-3.1-nemotron-ultra-253b-v1",
+        "nvidia/nvidia-nemotron-nano-9b-v2",
+        "nvidia/llama-3.1-nemotron-nano-8b-v1",
+        "nvidia/nv-embedqa-e5-v5",
+        "nvidia/nv-rerankqa-mistral-4b-v3",
+    ]
+
     def __init__(self):
         super().__init__(
             "NVIDIA NIM",
             "https://integrate.api.nvidia.com/v1",
             [
                 "deepseek-ai/deepseek-v4.1-flash",
-                "nvidia/llama-3.3-nemotron-super-49b-v1",
-                "nvidia/llama-3.1-nemotron-ultra-253b-v1",
-                "nvidia/nvidia-nemotron-nano-9b-v2",
-                "nvidia/llama-3.1-nemotron-70b-instruct",
                 "deepseek-ai/deepseek-coder-6.7b-instruct",
+                "nvidia/llama-3.1-nemotron-70b-instruct",
                 "mistralai/mistral-large-2-instruct",
                 "meta/llama-3.2-90b-vision-instruct",
             ]
         )
+
+    def get_models(self, include_extended: bool = False) -> List[str]:
+        if not include_extended:
+            return list(self.default_models)
+        seen = set(self.default_models)
+        combined = list(self.default_models)
+        for model_id in self.EXTENDED_MODELS:
+            if model_id not in seen:
+                seen.add(model_id)
+                combined.append(model_id)
+        return combined
+
+    def get_all_models(self) -> List[str]:
+        return self.get_models(include_extended=True)
 
     def resolve_model(self, model: str) -> str:
         return self.MODEL_ALIASES.get(model, model)
@@ -3558,6 +3673,8 @@ class WaveSplineChart(LuxuryCard):
         self._animate()
 
     def _animate(self):
+        if not self.winfo_exists():
+            return
         self.anim_progress += 0.06
         if self.anim_progress >= 1.0:
             self.anim_progress = 1.0
@@ -3565,6 +3682,16 @@ class WaveSplineChart(LuxuryCard):
         else:
             self._draw_spline()
             self.anim_task = self.after(20, self._animate)
+
+    def destroy(self):
+        if getattr(self, "anim_task", None):
+            try:
+                self.after_cancel(self.anim_task)
+            except Exception:
+                pass
+            self.anim_task = None
+        super().destroy()
+        self.master = None
 
     def _draw_spline(self, event=None):
         c = self.chart_canvas
@@ -3619,6 +3746,8 @@ class WideSplineChartCard(LuxuryCard):
         self._animate()
 
     def _animate(self):
+        if not self.winfo_exists():
+            return
         self.anim_progress += 0.06
         if self.anim_progress >= 1.0:
             self.anim_progress = 1.0
@@ -3626,6 +3755,16 @@ class WideSplineChartCard(LuxuryCard):
         else:
             self._draw()
             self.anim_task = self.after(20, self._animate)
+
+    def destroy(self):
+        if getattr(self, "anim_task", None):
+            try:
+                self.after_cancel(self.anim_task)
+            except Exception:
+                pass
+            self.anim_task = None
+        super().destroy()
+        self.master = None
 
 
     def _draw(self, event=None):
@@ -3675,6 +3814,8 @@ class MonthlyStackedBarCard(LuxuryCard):
         self._animate()
 
     def _animate(self):
+        if not self.winfo_exists():
+            return
         self.anim_progress += 0.08
         if self.anim_progress >= 1.0:
             self.anim_progress = 1.0
@@ -3682,6 +3823,16 @@ class MonthlyStackedBarCard(LuxuryCard):
         else:
             self._draw()
             self.anim_task = self.after(20, self._animate)
+
+    def destroy(self):
+        if getattr(self, "anim_task", None):
+            try:
+                self.after_cancel(self.anim_task)
+            except Exception:
+                pass
+            self.anim_task = None
+        super().destroy()
+        self.master = None
 
     def _draw(self, event=None):
         w = max(20, self.c.winfo_width())
@@ -3718,6 +3869,8 @@ class GroupedVerticalBarCard(LuxuryCard):
         self._animate()
 
     def _animate(self):
+        if not self.winfo_exists():
+            return
         self.anim_progress += 0.08
         if self.anim_progress >= 1.0:
             self.anim_progress = 1.0
@@ -3725,6 +3878,16 @@ class GroupedVerticalBarCard(LuxuryCard):
         else:
             self._draw()
             self.anim_task = self.after(20, self._animate)
+
+    def destroy(self):
+        if getattr(self, "anim_task", None):
+            try:
+                self.after_cancel(self.anim_task)
+            except Exception:
+                pass
+            self.anim_task = None
+        super().destroy()
+        self.master = None
 
     def _draw(self, event=None):
         w = max(20, self.c.winfo_width())
@@ -3796,6 +3959,7 @@ class StarfieldCanvas(tk.Canvas):
         self.matrix_drops: List[Dict[str, Any]] = []
         self.grid_offset = 0.0
         self.running = True
+        self._anim_id = None
         self.speed_multiplier = 1.0
         self.star_count = 65
         self.star_colors = [PALETTE["accent_cyan"], PALETTE["accent_purple"], "#ffffff"]
@@ -3804,7 +3968,16 @@ class StarfieldCanvas(tk.Canvas):
 
     def destroy(self):
         self.running = False
+        if getattr(self, "_anim_id", None):
+            try:
+                self.after_cancel(self._anim_id)
+            except Exception:
+                pass
+            self._anim_id = None
         super().destroy()
+        self.stars = []
+        self.matrix_drops = []
+        self.master = None
 
 
     def cycle_mode(self) -> str:
@@ -3918,7 +4091,8 @@ class StarfieldCanvas(tk.Canvas):
             elif self.mode == "grid":
                 self.grid_offset += 1.2 * self.speed_multiplier
             self.draw()
-        self.after(50, self.animate)
+        if self.running and self.winfo_exists():
+            self._anim_id = self.after(50, self.animate)
 
 
 class NodeGraphCanvas(tk.Canvas):
@@ -4789,9 +4963,12 @@ class AutoReadmeGUI:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.lang = "en"
+        self._destroyed = False
         self._ui_thread = threading.get_ident()
         self._ui_callbacks = SimpleQueue()
-        self.root.after(25, self._drain_ui_callbacks)
+        self._telemetry_after_id = None
+        self._drain_after_id = self.root.after(25, self._drain_ui_callbacks)
+        self.root.bind("<Destroy>", self._on_root_destroy, add="+")
         
         # State parameters
         self.scanned_files: List[str] = []
@@ -4823,11 +5000,12 @@ class AutoReadmeGUI:
         self.logo_sm = None
         if siber_akademi_icon:
             try:
-                siber_akademi_icon.apply_window_icon(self.root)
-                self.logo_img = siber_akademi_icon.get_logo_photo_image((36, 36), circle=True)
-                self.logo_sm = siber_akademi_icon.get_logo_photo_image((38, 38), circle=True)
+                _apply_window_icon_safe(self.root)
+                self.logo_img = _get_logo_photo_for_root(self.root, (36, 36), circle=True)
+                self.logo_sm = _get_logo_photo_for_root(self.root, (38, 38), circle=True)
             except Exception:
-                pass
+                self.logo_img = None
+                self.logo_sm = None
         if not self.logo_img:
             resource_dir = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
             icon_path = os.path.join(resource_dir, "tzero", "siber_akademi.ico")
@@ -4880,14 +5058,46 @@ class AutoReadmeGUI:
         widget.bind("<Leave>", clear_hint, add="+")
         widget.bind("<ButtonPress>", clear_hint, add="+")
 
+    def _on_root_destroy(self, event=None):
+        """Cancel pending Tk callbacks and release Tk Variables/images on the main thread."""
+        if event is not None and getattr(event, "widget", None) is not self.root:
+            return
+        if getattr(self, "_destroyed", False):
+            return
+        self._destroyed = True
+        for attr in ("_drain_after_id", "_telemetry_after_id", "_status_reset", "_pending_file_search"):
+            after_id = getattr(self, attr, None)
+            if after_id:
+                try:
+                    self.root.after_cancel(after_id)
+                except Exception:
+                    pass
+                setattr(self, attr, None)
+        self.logo_img = None
+        self.logo_sm = None
+        cache = getattr(self.root, "_tzero_logo_cache", None)
+        if isinstance(cache, dict):
+            cache.clear()
+        for var_attr in ("provider_var", "model_var", "branch_var", "agency_bp_var"):
+            if hasattr(self, var_attr):
+                setattr(self, var_attr, None)
+        if hasattr(self, "git_checkboxes") and isinstance(self.git_checkboxes, dict):
+            self.git_checkboxes.clear()
+        self.__dict__.clear()
+        self._destroyed = True
+
     def safe_after(self, ms: int, func, *args):
+        if getattr(self, "_destroyed", False):
+            return None
         if getattr(self, "_ui_thread", threading.get_ident()) != threading.get_ident():
             self._ui_callbacks.put((ms, func, args))
             return None
         return self.root.after(ms, func, *args)
 
     def _drain_ui_callbacks(self):
-        self.root.after(25, self._drain_ui_callbacks)
+        if getattr(self, "_destroyed", False):
+            return
+        self._drain_after_id = self.root.after(25, self._drain_ui_callbacks)
         for _ in range(32):
             try:
                 ms, callback, args = self._ui_callbacks.get_nowait()
@@ -4918,8 +5128,11 @@ class AutoReadmeGUI:
         avatar_canvas = tk.Canvas(self.sidebar, width=44, height=44, bg=sidebar_bg, highlightthickness=0)
         avatar_canvas.pack(pady=(12, 14))
         avatar_canvas.create_oval(2, 2, 42, 42, fill="#181c24", outline=PALETTE.get("accent_cyan", "#38bdf8"), width=2)
-        if self.logo_sm:
-            avatar_canvas.create_image(22, 22, image=self.logo_sm)
+        if _is_photo_valid_for_root(self.logo_sm, self.root):
+            try:
+                avatar_canvas.create_image(22, 22, image=self.logo_sm)
+            except Exception:
+                avatar_canvas.create_text(22, 22, text="SA", fill="#ffffff", font=("Segoe UI", 11, "bold"))
         else:
             avatar_canvas.create_text(22, 22, text="SA", fill="#ffffff", font=("Segoe UI", 11, "bold"))
 
@@ -6529,11 +6742,7 @@ class AutoReadmeGUI:
         saved_label = str(stats.get("saved_tokens_label", "1,120,000+"))
 
         dialog = tk.Toplevel(self.root)
-        if siber_akademi_icon:
-            try:
-                siber_akademi_icon.apply_window_icon(dialog)
-            except Exception:
-                pass
+        _apply_window_icon_safe(dialog)
         dialog.title(
             f"💖 Sponsor T-Zero v{CURRENT_VERSION} — Keep It 100% Free"
             if periodic
@@ -6701,11 +6910,7 @@ class AutoReadmeGUI:
         saved_label = str(stats.get("saved_tokens_label", "1,120,000+"))
 
         dialog = tk.Toplevel(self.root)
-        if siber_akademi_icon:
-            try:
-                siber_akademi_icon.apply_window_icon(dialog)
-            except Exception:
-                pass
+        _apply_window_icon_safe(dialog)
         dialog_title = f"⭐ T-Zero v{CURRENT_VERSION} — Please Give Us a Star!" if first_launch else f"⭐ T-Zero v{CURRENT_VERSION} — {target_stars} Stars Goal!"
         dialog.title(dialog_title)
         dialog.geometry("560x430")
@@ -8090,11 +8295,7 @@ class AutoReadmeGUI:
             target_dir = os.getcwd()
 
         dialog = tk.Toplevel(self.root)
-        if siber_akademi_icon:
-            try:
-                siber_akademi_icon.apply_window_icon(dialog)
-            except Exception:
-                pass
+        _apply_window_icon_safe(dialog)
         dialog.title(f"🤖 T-Zero Agency Studio — {len(README_BLUEPRINTS)} READMEs • {len(AGENCY_SKILLS)} Skills • {len(SUBAGENT_TEMPLATES)} Subagents")
         dialog.geometry("1040x700")
         dialog.configure(bg=PALETTE["bg_start"])
@@ -9271,10 +9472,15 @@ Custom Requirements:
 
     def start_system_telemetry(self):
         def refresh():
-            if self.perf_chart.winfo_viewable():
-                self.perf_chart.update_values(random.uniform(5.0, 30.0), random.uniform(20.0, 45.0))
-            self.root.after(2000, refresh)
-        self.root.after(2000, refresh)
+            if getattr(self, "_destroyed", False):
+                return
+            try:
+                if self.perf_chart.winfo_exists() and self.perf_chart.winfo_viewable():
+                    self.perf_chart.update_values(random.uniform(5.0, 30.0), random.uniform(20.0, 45.0))
+            except Exception:
+                return
+            self._telemetry_after_id = self.root.after(2000, refresh)
+        self._telemetry_after_id = self.root.after(2000, refresh)
 
 
 # --- 14. STARTUP ORCHESTRATION & CLI WIZARD ---
@@ -9457,26 +9663,44 @@ def _merge_sarif_runs(sarif_doc: Dict[str, Any], target_dir: str, rule_defs: Dic
 
 
 def run_audit_cli(target_dir: str, output_format: str = "text"):
-    target_dir = os.path.abspath(target_dir)
+    target_path = os.path.abspath(target_dir)
+    is_single_file = os.path.isfile(target_path)
+    scan_root = os.path.dirname(target_path) or "." if is_single_file else target_path
     all_issues = []
     py_files = 0
-    from tzero.tzero_features import should_skip_dir
-    for root, dirs, filenames in os.walk(target_dir):
-        dirs[:] = [d for d in dirs if not should_skip_dir(os.path.join(root, d), target_dir)]
-        for f in filenames:
-            if f.endswith(".py"):
-                py_files += 1
-                full_path = os.path.join(root, f)
-                rel_path = os.path.relpath(full_path, target_dir).replace("\\", "/")
-                try:
-                    with open(full_path, "r", encoding="utf-8", errors="ignore") as io:
-                        code = io.read()
-                    analyzer = StaticCodeAnalyzer(rel_path)
-                    analyzer.analyze_source(code)
-                    for issue in analyzer.issues:
-                        all_issues.append((rel_path, issue))
-                except Exception as e:
-                    all_issues.append((rel_path, {"severity": "ERROR", "line": 0, "msg": str(e), "ref": "ReadError"}))
+    single_file_rel = None
+    single_file_code = None
+
+    def _audit_single_py(full_path: str, rel_path: str) -> Optional[str]:
+        nonlocal py_files
+        code = None
+        if full_path.endswith(".py"):
+            py_files += 1
+        try:
+            with open(full_path, "r", encoding="utf-8", errors="ignore") as f_handle:
+                code = f_handle.read()
+            if full_path.endswith(".py"):
+                analyzer = StaticCodeAnalyzer(rel_path)
+                analyzer.analyze_source(code)
+                for issue in analyzer.issues:
+                    all_issues.append((rel_path, issue))
+        except Exception as e:
+            if full_path.endswith(".py"):
+                all_issues.append((rel_path, {"severity": "ERROR", "line": 0, "msg": str(e), "ref": "ReadError"}))
+        return code
+
+    if is_single_file:
+        single_file_rel = os.path.basename(target_path)
+        single_file_code = _audit_single_py(target_path, single_file_rel)
+    else:
+        from tzero.tzero_features import should_skip_dir
+        for root, dirs, filenames in os.walk(scan_root):
+            dirs[:] = [d for d in dirs if not should_skip_dir(os.path.join(root, d), scan_root)]
+            for f in filenames:
+                if f.endswith(".py"):
+                    full_path = os.path.join(root, f)
+                    rel_path = os.path.relpath(full_path, scan_root).replace("\\", "/")
+                    _audit_single_py(full_path, rel_path)
 
     if output_format == "json":
         report = {
@@ -9530,58 +9754,70 @@ def run_audit_cli(target_dir: str, output_format: str = "text"):
             from tzero.tzero_security import ZeroLeakEngine
             scan_to_sarif_fn = getattr(ZeroLeakEngine, "scan_to_sarif", None)
             to_sarif_fn = getattr(ZeroLeakEngine, "to_sarif", None)
-            if callable(scan_to_sarif_fn):
-                _merge_sarif_runs(scan_to_sarif_fn(target_dir), target_dir, rule_defs, sarif_results)
-            else:
-                zl_scan = ZeroLeakEngine.scan_workspace(target_dir, exclude_tests=True)
+            if is_single_file:
+                zl_scan = ZeroLeakEngine.scan_files_map({single_file_rel or os.path.basename(target_path): single_file_code or ""})
                 violations = zl_scan.get("violations", []) if isinstance(zl_scan, dict) else []
                 merged_via_to_sarif = False
                 if callable(to_sarif_fn):
                     try:
-                        _merge_sarif_runs(to_sarif_fn(violations, base_dir=target_dir), target_dir, rule_defs, sarif_results)
+                        _merge_sarif_runs(to_sarif_fn(violations, base_dir=scan_root), scan_root, rule_defs, sarif_results)
                         merged_via_to_sarif = True
                     except Exception:
                         merged_via_to_sarif = False
-                if not merged_via_to_sarif:
-                    for v in violations:
-                        raw_file = str(v.get("file", ""))
-                        rel_v = (
-                            os.path.relpath(raw_file, target_dir).replace("\\", "/")
-                            if raw_file and os.path.isabs(raw_file)
-                            else raw_file.replace("\\", "/")
-                        )
-                        prov = str(v.get("provider", "secret") or "secret")
-                        rule_id = f"ZERO-LEAK/{prov}"
-                        if rule_id not in rule_defs:
-                            rule_defs[rule_id] = {
-                                "id": rule_id,
-                                "name": f"ZeroLeak-{prov}",
-                                "shortDescription": {"text": f"Hardcoded credential or high-entropy secret ({prov})"},
-                            }
-                        sev = str(v.get("severity", "CRITICAL")).upper()
-                        level = "error" if sev in ("CRITICAL", "HIGH", "ERROR") else "warning"
-                        preview = v.get("preview", "[REDACTED]")
-                        ftype = v.get("type", "Hardcoded Secret")
-                        sarif_results.append({
-                            "ruleId": rule_id,
-                            "level": level,
-                            "message": {"text": f"{ftype} ({prov}) detected: {preview}"},
-                            "locations": [
-                                {
-                                    "physicalLocation": {
-                                        "artifactLocation": {"uri": rel_v or "."},
-                                        "region": {"startLine": max(1, int(v.get("line", 1) or 1))}
-                                    }
+            elif callable(scan_to_sarif_fn):
+                _merge_sarif_runs(scan_to_sarif_fn(scan_root), scan_root, rule_defs, sarif_results)
+                merged_via_to_sarif = True
+                violations = []
+            else:
+                zl_scan = ZeroLeakEngine.scan_workspace(scan_root, exclude_tests=True)
+                violations = zl_scan.get("violations", []) if isinstance(zl_scan, dict) else []
+                merged_via_to_sarif = False
+                if callable(to_sarif_fn):
+                    try:
+                        _merge_sarif_runs(to_sarif_fn(violations, base_dir=scan_root), scan_root, rule_defs, sarif_results)
+                        merged_via_to_sarif = True
+                    except Exception:
+                        merged_via_to_sarif = False
+            if not merged_via_to_sarif:
+                for v in violations:
+                    raw_file = str(v.get("file", ""))
+                    rel_v = (
+                        os.path.relpath(raw_file, scan_root).replace("\\", "/")
+                        if raw_file and os.path.isabs(raw_file)
+                        else raw_file.replace("\\", "/")
+                    )
+                    prov = str(v.get("provider", "secret") or "secret")
+                    rule_id = f"ZERO-LEAK/{prov}"
+                    if rule_id not in rule_defs:
+                        rule_defs[rule_id] = {
+                            "id": rule_id,
+                            "name": f"ZeroLeak-{prov}",
+                            "shortDescription": {"text": f"Hardcoded credential or high-entropy secret ({prov})"},
+                        }
+                    sev = str(v.get("severity", "CRITICAL")).upper()
+                    level = "error" if sev in ("CRITICAL", "HIGH", "ERROR") else "warning"
+                    preview = v.get("preview", "[REDACTED]")
+                    ftype = v.get("type", "Hardcoded Secret")
+                    sarif_results.append({
+                        "ruleId": rule_id,
+                        "level": level,
+                        "message": {"text": f"{ftype} ({prov}) detected: {preview}"},
+                        "locations": [
+                            {
+                                "physicalLocation": {
+                                    "artifactLocation": {"uri": rel_v or "."},
+                                    "region": {"startLine": max(1, int(v.get("line", 1) or 1))}
                                 }
-                            ]
-                        })
+                            }
+                        ]
+                    })
         except Exception:
             pass
 
         # 3. ArchitectureRuleEngine boundary violations
         try:
-            if ArchitectureRuleEngine is not None:
-                arch_engine = ArchitectureRuleEngine(target_dir)
+            if ArchitectureRuleEngine is not None and not is_single_file:
+                arch_engine = ArchitectureRuleEngine(scan_root)
                 arch_res = arch_engine.enforce_boundaries()
                 for v in arch_res.get("violations", []) if isinstance(arch_res, dict) else []:
                     rule_id = "ARCH-BOUNDARY"
@@ -9636,7 +9872,7 @@ def run_audit_cli(target_dir: str, output_format: str = "text"):
 
     # Text mode (default)
     print(f"\n\033[1m\033[36m=== T-ZERO AST STATIC CODE AUDITOR ===\033[0m")
-    print(f"Directory: {target_dir}\n")
+    print(f"{'File' if is_single_file else 'Directory'}: {target_path}\n")
     print(f"Audited {py_files} Python files. Found {len(all_issues)} issues:\n")
     for file_rel, issue in all_issues:
         sev = issue.get("severity", "INFO")
@@ -10652,6 +10888,7 @@ SUBCOMMANDS (Fast-Path):
     parser.add_argument("--diff", "--pr", nargs="?", const="HEAD~1", default=None, metavar="REF", help="Generate incremental git diff context payload (98%%+ token savings)")
     parser.add_argument("--web", "--dashboard", nargs="?", const=8421, type=int, default=None, metavar="PORT", dest="web", help="Launch local web dashboard on localhost:8421")
     parser.add_argument("--format", choices=["text", "json", "sarif"], default="text", help="Output format for audit/scan reports (default: text)")
+    parser.add_argument("--json", action="store_true", help="Emit JSON output (alias for --format json)")
     parser.add_argument("--pr-report", nargs="?", const="HEAD~1", default=None, metavar="REF", help="Generate GitHub PR summary report with Blast Radius and Security tables")
     parser.add_argument("--review", nargs="?", const="auto", default=None, metavar="REF", help="Run autonomous pre-commit & PR review (Zero-Leak, Reality-Lock & Blast Radius)")
     parser.add_argument("--demo", action="store_true", help="Run instant live interactive demonstration of AST compression, Reality-Lock & Zero-Leak")
@@ -11076,6 +11313,8 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
         return
 
     args = parser.parse_args()
+    if getattr(args, "json", False) and getattr(args, "format", "text") == "text":
+        args.format = "json"
     if getattr(args, "star", False):
         from tzero.tzero_traffic import open_github_star_page
         open_github_star_page(open_browser=True)

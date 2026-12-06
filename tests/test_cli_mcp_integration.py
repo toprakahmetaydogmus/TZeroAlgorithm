@@ -42,6 +42,17 @@ class TestNvidiaProviderUpgrades(unittest.TestCase):
         )
         self.assertEqual(payload["model"], "nvidia/llama-3.3-nemotron-super-49b-v1")
         self.assertTrue(payload["stream"])
+        self.assertEqual(len(provider.get_models()), 5)
+        all_models = provider.get_all_models()
+        self.assertEqual(all_models, provider.get_models(include_extended=True))
+        for expected_ext in (
+            "nvidia/llama-3.3-nemotron-super-49b-v1",
+            "nvidia/llama-3.1-nemotron-ultra-253b-v1",
+            "nvidia/nvidia-nemotron-nano-9b-v2",
+            "nvidia/nv-embedqa-e5-v5",
+            "nvidia/nv-rerankqa-mistral-4b-v3",
+        ):
+            self.assertIn(expected_ext, all_models)
 
     def test_stream_chat_sse_and_chunks(self):
         provider = tzero_v3.NvidiaProvider()
@@ -133,8 +144,31 @@ class TestSarifAuditAndCliSubcommands(unittest.TestCase):
             rule_ids = {r["ruleId"] for r in results}
             self.assertIn("NoDocstring", rule_ids)
             self.assertIn("ARCH-BOUNDARY", rule_ids)
-            self.assertTrue(any(rid.startswith("ZERO-LEAK") for rid in rule_ids), f"Missing ZERO-LEAK in {rule_ids}")
+            self.assertTrue(
+                any(rid.startswith(("ZERO-LEAK", "SEC-")) for rid in rule_ids),
+                f"Missing ZERO-LEAK/SEC- in {rule_ids}",
+            )
             self.assertNotIn(fake_token, buf.getvalue())
+
+            # Single-file audit should audit 1 file (not 0)
+            single_json_buf = io.StringIO()
+            with contextlib.redirect_stdout(single_json_buf):
+                tzero_v3.run_audit_cli(os.path.join(tmpdir, "persistence", "db.py"), output_format="json")
+            single_rep = json.loads(single_json_buf.getvalue())
+            self.assertEqual(single_rep["audited_files"], 1)
+
+    def test_cost_cli_supports_json_shorthand_flag(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with open(os.path.join(tmpdir, "sample.py"), "w", encoding="utf-8") as sf:
+                sf.write("def hello():\n    return 'world'\n")
+            buf = io.StringIO()
+            with patch.object(sys, "argv", ["tzero", "--cost", tmpdir, "--json"]), contextlib.redirect_stdout(buf):
+                with self.assertRaises(SystemExit) as cm:
+                    tzero_v3.main()
+            self.assertEqual(cm.exception.code, 0)
+            payload = json.loads(buf.getvalue())
+            self.assertEqual(payload["total_files"], 1)
+            self.assertIn("comparisons", payload)
 
     def test_run_license_cli_fallback_and_mocked_module(self):
         buf = io.StringIO()

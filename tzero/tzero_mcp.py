@@ -4921,6 +4921,16 @@ def create_mcp_server():
                             if p_name in sig.parameters:
                                 call_kw[p_name] = val
                         routed = select_fn(**call_kw)
+                        if isinstance(routed, dict):
+                            routed = dict(routed)
+                            if "vram_free_mb" in routed:
+                                routed.setdefault("free_vram_mb", routed["vram_free_mb"])
+                            elif "free_vram_mb" in routed:
+                                routed.setdefault("vram_free_mb", routed["free_vram_mb"])
+                            if "vram_total_mb" in routed:
+                                routed.setdefault("total_vram_mb", routed["vram_total_mb"])
+                            elif "total_vram_mb" in routed:
+                                routed.setdefault("vram_total_mb", routed["total_vram_mb"])
                         return json.dumps(routed, indent=2, ensure_ascii=False)
                     except Exception:
                         pass
