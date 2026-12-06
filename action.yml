@@ -30,14 +30,28 @@ inputs:
     description: 'Auto-generate AI agent rules (.cursorrules, .cursor/rules/*.mdc, Copilot)'
     required: false
     default: 'true'
+  sarif-file:
+    description: 'Optional output path for SARIF 2.1.0 report (Zero-Leak + architectural boundaries)'
+    required: false
+    default: ''
+  upload-sarif:
+    description: 'Upload generated SARIF report to GitHub Code Scanning (requires security-events: write)'
+    required: false
+    default: 'false'
 
 outputs:
   token-savings-pct:
     description: 'Percentage of tokens pruned by AST signature compression'
+    value: ${{ steps.tzero_gate.outputs.token-savings-pct }}
   secret-findings:
     description: 'Number of hardcoded secret or token leaks detected'
+    value: ${{ steps.tzero_gate.outputs.secret-findings }}
   blast-radius-score:
     description: 'Calculated architectural blast radius risk score (0-100)'
+    value: ${{ steps.tzero_gate.outputs.blast-radius-score }}
+  sarif-file:
+    description: 'Path to the generated SARIF 2.1.0 report, if generated'
+    value: ${{ steps.tzero_gate.outputs.sarif-file }}
 
 runs:
   using: 'composite'
@@ -59,6 +73,7 @@ runs:
         fi
 
     - name: Run T-Zero Autonomous Gate
+      id: tzero_gate
       shell: bash
       run: |
         MODE="${{ inputs.mode }}"
@@ -67,6 +82,12 @@ runs:
         AUDIT_LEVEL="${{ inputs.audit-level }}"
         ENFORCE_BOUNDARIES="${{ inputs.enforce-boundaries }}"
         EXPORT_RULES="${{ inputs.export-rules }}"
+        SARIF_FILE="${{ inputs.sarif-file }}"
+        UPLOAD_SARIF="${{ inputs.upload-sarif }}"
+
+        if [ -z "$SARIF_FILE" ] && [ "$UPLOAD_SARIF" = "true" ]; then
+          SARIF_FILE="tzero-results.sarif"
+        fi
 
         GATE_FAILED=0
 
@@ -123,11 +144,22 @@ runs:
         SECRET_FINDINGS=$(python -c "import json,sys; d=json.loads(sys.argv[1]); print(d['secret_findings'])" "$METRICS")
         BLAST_SCORE=$(python -c "import json,sys; d=json.loads(sys.argv[1]); print(d['blast_score'])" "$METRICS")
 
+        if [ -n "$SARIF_FILE" ]; then
+          echo "::group::📄 Export SARIF 2.1.0 Report ($SARIF_FILE)"
+          python -c '
+        import sys
+        from tzero.tzero_ci import LocalCIRunner
+        LocalCIRunner(repo_dir=sys.argv[1]).export_sarif(output_path=sys.argv[2])
+        ' "$DIR" "$SARIF_FILE" || true
+          echo "::endgroup::"
+        fi
+
         if [ -n "$GITHUB_OUTPUT" ]; then
           {
             echo "token-savings-pct=$SAVINGS_PCT"
             echo "secret-findings=$SECRET_FINDINGS"
             echo "blast-radius-score=$BLAST_SCORE"
+            echo "sarif-file=$SARIF_FILE"
           } >> "$GITHUB_OUTPUT"
         fi
 
@@ -161,3 +193,10 @@ runs:
           echo "::error::T-Zero Gate failed (audit-level=$AUDIT_LEVEL, secret-findings=$SECRET_FINDINGS)."
           exit 1
         fi
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: always() && inputs.upload-sarif == 'true' && steps.tzero_gate.outputs.sarif-file != ''
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.tzero_gate.outputs.sarif-file }}
+        category: tzero-security-audit

@@ -10,6 +10,7 @@ concurrency:
 
 permissions:
   contents: read
+  security-events: write
 
 jobs:
   tzero-guard:
@@ -26,4 +27,6 @@ jobs:
           mode: 'audit'
           audit-level: 'strict'
           enforce-boundaries: 'false'
+          sarif-file: 'tzero-results.sarif'
+          upload-sarif: 'true'
 

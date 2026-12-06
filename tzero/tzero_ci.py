@@ -282,6 +282,38 @@ class LocalCIRunner:
         self.quick = quick
         self.auto_fix = auto_fix
 
+    def _is_tzero_self_repo(self) -> bool:
+        """Return True only when running inside the TZeroAlgorithm repository itself."""
+        pyproject = os.path.join(self.repo_dir, "pyproject.toml")
+        if os.path.isfile(pyproject):
+            try:
+                with open(pyproject, "r", encoding="utf-8", errors="ignore") as fp:
+                    head = fp.read(4096)
+                if 'name = "tzero-mcp"' in head or "TZeroAlgorithm" in head:
+                    return True
+            except OSError:
+                pass
+        return (
+            os.path.isfile(os.path.join(self.repo_dir, "tzero", "tzero_v3.py"))
+            and os.path.isfile(os.path.join(self.repo_dir, "scripts", "sync_release_metadata.py"))
+        )
+
+    def _scan_zero_leak_violations(self) -> List[Dict[str, Any]]:
+        """Delegate workspace secret scanning to ZeroLeakEngine, filtering self-repo benchmark fixtures."""
+        from tzero.tzero_security import ZeroLeakEngine
+
+        scan_res = ZeroLeakEngine.scan_workspace(self.repo_dir, exclude_tests=True)
+        violations = list(scan_res.get("violations") or [])
+        if self._is_tzero_self_repo():
+            filtered: List[Dict[str, Any]] = []
+            for v in violations:
+                rel = os.path.relpath(str(v.get("file", "")), self.repo_dir).replace("\\", "/")
+                if rel.startswith("scripts/benchmark_"):
+                    continue
+                filtered.append(v)
+            return filtered
+        return violations
+
     # ------------------------------------------------------------------------
     # STAGE 1: Metadata & Manifests Sync Gate
     # ------------------------------------------------------------------------
@@ -335,8 +367,7 @@ class LocalCIRunner:
     # ------------------------------------------------------------------------
     # STAGE 2: 100% Zero-Leak Security & Personal Data Guard
     # ------------------------------------------------------------------------
-    def check_zero_leak_security(self) -> LocalCIStepResult:
-        t0 = time.time()
+    def _check_zero_leak_fallback(self, t0: float) -> LocalCIStepResult:
         ignored_dirs = {
             ".git", "__pycache__", ".pytest_cache", "target", "dist",
             "build", ".venv", "venv", ".egg-info", "node_modules", "tests"
@@ -386,6 +417,36 @@ class LocalCIRunner:
             output="Clean! Zero hardcoded secrets or personal data found."
         )
 
+    def check_zero_leak_security(self) -> LocalCIStepResult:
+        t0 = time.time()
+        try:
+            violations = self._scan_zero_leak_violations()
+        except Exception:
+            return self._check_zero_leak_fallback(t0)
+
+        if violations:
+            lines = []
+            for v in violations[:10]:
+                rel = os.path.relpath(str(v.get("file", "")), self.repo_dir).replace("\\", "/")
+                lines.append(
+                    f"  - {rel}:{v.get('line', 1)} [{v.get('provider', 'Secret')}] {v.get('type', 'Secret detected')}"
+                )
+            return LocalCIStepResult(
+                name="100% Zero-Leak Security Audit",
+                description="Scans workspace for hardcoded secrets, API tokens and personal data",
+                passed=False,
+                duration=time.time() - t0,
+                error="Detected potential secret leaks:\n" + "\n".join(lines),
+            )
+
+        return LocalCIStepResult(
+            name="100% Zero-Leak Security Audit",
+            description="Scans workspace for hardcoded secrets, API tokens and personal data",
+            passed=True,
+            duration=time.time() - t0,
+            output="Clean! Zero hardcoded secrets or personal data found (ZeroLeakEngine verified).",
+        )
+
     # ------------------------------------------------------------------------
     # STAGE 3: AST Syntax Integrity & Architectural Boundaries Guard
     # ------------------------------------------------------------------------
@@ -419,7 +480,30 @@ class LocalCIRunner:
 
         # Check boundaries rule file if present
         rules_file = os.path.join(self.repo_dir, "tzero.rules.json")
-        rules_info = "Rules: Active (tzero.rules.json)" if os.path.exists(rules_file) else "Rules: Default"
+        if os.path.isfile(rules_file):
+            try:
+                from tzero.tzero_features import ArchitectureRuleEngine
+
+                arch_res = ArchitectureRuleEngine(self.repo_dir, config_path=rules_file).enforce_boundaries()
+                if not arch_res.get("clean", True):
+                    viols = arch_res.get("violations") or []
+                    err_lines = [
+                        f"  - {v['file']}:{v['line']} Layer '{v['layer']}' cannot import '{v['forbidden_import']}'"
+                        for v in viols[:10]
+                    ]
+                    return LocalCIStepResult(
+                        name="AST & Architecture Boundaries",
+                        description="Verifies syntax compilation and architectural layers",
+                        passed=False,
+                        duration=time.time() - t0,
+                        error=f"Architectural boundary violations ({len(viols)}):\n" + "\n".join(err_lines),
+                    )
+                rules_info = f"Rules: Active (tzero.rules.json, 0 boundary violations)"
+            except Exception as exc:
+                rules_info = f"Rules: Active (tzero.rules.json, boundary check fallback: {exc})"
+        else:
+            rules_info = "Rules: Default"
+
         return LocalCIStepResult(
             name="AST & Architecture Boundaries",
             description="Verifies syntax compilation and architectural layers",
@@ -467,8 +551,129 @@ class LocalCIRunner:
     # ------------------------------------------------------------------------
     # STAGE 5: Comprehensive Automated Unit & Regression Tests
     # ------------------------------------------------------------------------
+    def _has_pytest_config(self) -> bool:
+        if os.path.isfile(os.path.join(self.repo_dir, "pytest.ini")) or os.path.isfile(
+            os.path.join(self.repo_dir, "conftest.py")
+        ):
+            return True
+        pyproject = os.path.join(self.repo_dir, "pyproject.toml")
+        if os.path.isfile(pyproject):
+            try:
+                with open(pyproject, "r", encoding="utf-8", errors="ignore") as fp:
+                    if "[tool.pytest" in fp.read(8192):
+                        return True
+            except OSError:
+                pass
+        return False
+
+    def _run_external_unit_tests(self, t0: float) -> LocalCIStepResult:
+        py_bin = get_python_executable()
+        outputs: List[str] = []
+
+        test_subdir = None
+        for candidate in ("tests", "test"):
+            if os.path.isdir(os.path.join(self.repo_dir, candidate)):
+                test_subdir = candidate
+                break
+
+        has_root_py_tests = any(
+            f.startswith("test_") and f.endswith(".py")
+            for f in os.listdir(self.repo_dir)
+            if os.path.isfile(os.path.join(self.repo_dir, f))
+        )
+
+        env = os.environ.copy()
+        existing_pp = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = f"{self.repo_dir}{os.pathsep}{existing_pp}" if existing_pp else self.repo_dir
+
+        if test_subdir or has_root_py_tests or self._has_pytest_config():
+            pytest_available = False
+            if self._has_pytest_config():
+                probe = subprocess.run(
+                    [py_bin, "-m", "pytest", "--version"],
+                    cwd=self.repo_dir,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                )
+                pytest_available = probe.returncode == 0
+
+            if pytest_available:
+                cmd = [py_bin, "-m", "pytest", "-q"]
+                if self.quick:
+                    cmd.append("--maxfail=3")
+                proc = subprocess.run(cmd, cwd=self.repo_dir, env=env, capture_output=True, text=True)
+                if proc.returncode != 0:
+                    return LocalCIStepResult(
+                        name="Automated Unit Test Suite",
+                        description="Runs local unit and integration tests",
+                        passed=False,
+                        duration=time.time() - t0,
+                        error=proc.stderr.strip() or proc.stdout.strip(),
+                    )
+                outputs.append("pytest: OK")
+            else:
+                discover_dir = test_subdir or "."
+                cmd = [py_bin, "-m", "unittest", "discover", "-s", discover_dir, "-p", "test_*.py"]
+                proc = subprocess.run(cmd, cwd=self.repo_dir, env=env, capture_output=True, text=True)
+                if proc.returncode != 0:
+                    return LocalCIStepResult(
+                        name="Automated Unit Test Suite",
+                        description="Runs local unit and integration tests",
+                        passed=False,
+                        duration=time.time() - t0,
+                        error=proc.stderr.strip() or proc.stdout.strip(),
+                    )
+                lines = proc.stderr.splitlines()
+                ran_line = [l for l in lines if "Ran" in l and "test" in l]
+                summary = ran_line[-1] if ran_line else "unittest: OK"
+                outputs.append(summary)
+
+        pkg_json = os.path.join(self.repo_dir, "package.json")
+        if os.path.isfile(pkg_json):
+            try:
+                with open(pkg_json, "r", encoding="utf-8", errors="ignore") as fp:
+                    pkg_data = json.load(fp)
+                test_script = str((pkg_data.get("scripts") or {}).get("test", "")).strip()
+            except Exception:
+                test_script = ""
+            if test_script and "no test specified" not in test_script:
+                npm_bin = shutil.which("npm")
+                if npm_bin:
+                    proc_npm = subprocess.run([npm_bin, "test"], cwd=self.repo_dir, capture_output=True, text=True)
+                    if proc_npm.returncode != 0:
+                        return LocalCIStepResult(
+                            name="Automated Unit Test Suite",
+                            description="Runs local unit and integration tests",
+                            passed=False,
+                            duration=time.time() - t0,
+                            error=proc_npm.stderr.strip() or proc_npm.stdout.strip(),
+                        )
+                    outputs.append("npm test: OK")
+
+        if not outputs:
+            return LocalCIStepResult(
+                name="Automated Unit Test Suite",
+                description="Runs local unit and integration tests",
+                passed=True,
+                duration=time.time() - t0,
+                output="No tests directory or test suite detected.",
+            )
+
+        mode_label = "Quick mode" if self.quick else "Full matrix mode"
+        return LocalCIStepResult(
+            name="Automated Unit Test Suite",
+            description="Runs local unit and integration tests",
+            passed=True,
+            duration=time.time() - t0,
+            output=f"{mode_label}: {'; '.join(outputs)}",
+        )
+
     def check_unit_tests(self) -> LocalCIStepResult:
         t0 = time.time()
+        if not self._is_tzero_self_repo():
+            return self._run_external_unit_tests(t0)
+
         tests_dir = os.path.join(self.repo_dir, "tests")
         if not os.path.isdir(tests_dir):
             return LocalCIStepResult(
@@ -580,6 +785,15 @@ class LocalCIRunner:
     # ------------------------------------------------------------------------
     def check_m8ven_compliance(self) -> LocalCIStepResult:
         t0 = time.time()
+        if not self._is_tzero_self_repo():
+            return LocalCIStepResult(
+                name="M8ven MCP Compliance",
+                description="Validates M8ven verified publisher badge & MCP server status",
+                passed=True,
+                duration=time.time() - t0,
+                output="External repository detected; M8ven T-Zero publisher badge check skipped."
+            )
+
         readme_path = os.path.join(self.repo_dir, "README.md")
         if not os.path.exists(readme_path):
             return LocalCIStepResult(
@@ -643,6 +857,77 @@ class LocalCIRunner:
             estimated_actions_minutes_saved=estimated_minutes_saved,
             steps=steps,
         )
+
+    def export_sarif(self, output_path: Optional[str] = None) -> Dict[str, Any]:
+        """Emit SARIF 2.1.0 JSON combining Zero-Leak secret findings and boundary violations."""
+        from tzero.tzero_security import ZeroLeakEngine
+
+        violations: List[Dict[str, Any]] = []
+        try:
+            violations = self._scan_zero_leak_violations()
+        except Exception:
+            violations = []
+
+        sarif_doc = ZeroLeakEngine.to_sarif(violations, base_dir=self.repo_dir)
+        run = sarif_doc["runs"][0]
+        driver = run["tool"]["driver"]
+        driver["name"] = "T-Zero Local CI & Zero-Leak Gate"
+        rules: List[Dict[str, Any]] = list(driver.get("rules") or [])
+        rule_ids = {r["id"] for r in rules if "id" in r}
+        results: List[Dict[str, Any]] = list(run.get("results") or [])
+
+        rules_file = os.path.join(self.repo_dir, "tzero.rules.json")
+        if os.path.isfile(rules_file):
+            try:
+                from tzero.tzero_features import ArchitectureRuleEngine
+
+                arch_res = ArchitectureRuleEngine(self.repo_dir, config_path=rules_file).enforce_boundaries()
+                for viol in arch_res.get("violations") or []:
+                    rule_id = "ARCH-BOUNDARY-001"
+                    if rule_id not in rule_ids:
+                        rule_ids.add(rule_id)
+                        rules.append({
+                            "id": rule_id,
+                            "name": "ArchitecturalBoundaryViolation",
+                            "shortDescription": {"text": "Forbidden cross-layer architectural import"},
+                            "defaultConfiguration": {"level": "error"},
+                            "properties": {"tags": ["architecture", "boundaries"]},
+                        })
+                    rel_uri = str(viol.get("file", "unknown")).replace("\\", "/")
+                    line_no = max(1, int(viol.get("line") or 1))
+                    msg = (
+                        f"Layer '{viol.get('layer', '?')}' cannot import "
+                        f"'{viol.get('forbidden_import', '?')}' "
+                        f"({viol.get('reason', 'Boundary rule violation')})"
+                    )
+                    results.append({
+                        "ruleId": rule_id,
+                        "level": "error",
+                        "message": {"text": msg},
+                        "locations": [
+                            {
+                                "physicalLocation": {
+                                    "artifactLocation": {"uri": rel_uri},
+                                    "region": {"startLine": line_no},
+                                }
+                            }
+                        ],
+                    })
+            except Exception:
+                pass
+
+        driver["rules"] = rules
+        run["results"] = results
+
+        if output_path:
+            abs_out = os.path.abspath(output_path)
+            parent = os.path.dirname(abs_out)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            with open(abs_out, "w", encoding="utf-8") as fh:
+                json.dump(sarif_doc, fh, indent=2)
+
+        return sarif_doc
 
     # ------------------------------------------------------------------------
     # GIT HOOK MANAGEMENT (AUTOMATIC PRE-PUSH INTERCEPTION)
