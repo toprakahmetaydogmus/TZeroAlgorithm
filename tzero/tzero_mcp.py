@@ -126,6 +126,39 @@ class SearchToolsResult(TypedDict):
     tools: List[ToolSearchMatch]
 
 
+def _record_mcp_telemetry(
+    tool_name: str,
+    raw_tokens: int,
+    compressed_tokens: int,
+    project_root: str = ".",
+    model: str = "auto",
+) -> None:
+    """Best-effort local telemetry recording for MCP context/pruning tools."""
+    if os.environ.get("TZERO_TELEMETRY", "").strip() == "0":
+        return
+    try:
+        from tzero import tzero_telemetry
+        fn = getattr(tzero_telemetry, "record_compression_event", None)
+        if callable(fn):
+            fn(
+                tool_name=tool_name,
+                raw_tokens=int(raw_tokens),
+                compressed_tokens=int(compressed_tokens),
+                model=model,
+                project_root=project_root,
+                provider="local",
+            )
+        else:
+            tzero_telemetry.record_event(
+                command=tool_name,
+                raw_tokens=int(raw_tokens),
+                pruned_tokens=int(compressed_tokens),
+                workspace_dir=project_root,
+            )
+    except Exception:
+        pass
+
+
 async def _safe_report_progress(
     ctx: Any,
     progress: float,
@@ -394,6 +427,7 @@ def create_mcp_server():
 
         raw_context = generate_offline_context(abs_root, selected_files, reduced_snippets)
         token_count = count_tokens_precise(raw_context)
+        raw_total_tokens = sum(count_tokens_precise(snippets.get(f, "")) for f in selected_files)
 
         if token_count > max_tokens:
             try:
@@ -436,6 +470,12 @@ def create_mcp_server():
             raw_context = generate_offline_context(abs_root, pruned_files, pruned_snippets)
             raw_context += f"\n\n> [NOTE] Context was capped to fit max_tokens={max_tokens} (retained top {keep_count} priority modules prioritized via PageRank + Recency)."
 
+        _record_mcp_telemetry(
+            "get_project_context_tree",
+            raw_total_tokens,
+            count_tokens_precise(raw_context),
+            project_root=abs_root,
+        )
         return raw_context
 
     # -------------------------------------------------------------------------
@@ -1322,6 +1362,7 @@ def create_mcp_server():
         reduced, savings = TokenReducer.reduce_content(file_path_or_ext, code, mode=reduction_mode)
         raw_tokens = max(1, count_tokens_precise(code))
         reduced_tokens = max(1, count_tokens_precise(reduced))
+        _record_mcp_telemetry("prune_code_snippet", raw_tokens, reduced_tokens)
         
         out = [
             f"# ✂️ T-Zero Code Pruning Result (`{file_path_or_ext}`)\n",
@@ -1529,7 +1570,23 @@ def create_mcp_server():
         abs_root = os.path.abspath(project_root)
         from tzero.tzero_features import SmartSkeletonContextBuilder
         builder = SmartSkeletonContextBuilder(abs_root)
-        return builder.build_skeleton(focus_file, focus_symbol)
+        result = builder.build_skeleton(focus_file, focus_symbol)
+        try:
+            focus_abs = focus_file if os.path.isabs(focus_file) else os.path.join(abs_root, focus_file)
+            raw_src_tok = 0
+            if os.path.isfile(focus_abs):
+                with open(focus_abs, "r", encoding="utf-8", errors="ignore") as ff:
+                    raw_src_tok = count_tokens_precise(ff.read())
+            skel_tok = count_tokens_precise(result)
+            _record_mcp_telemetry(
+                "get_smart_skeleton_context",
+                max(raw_src_tok, skel_tok),
+                skel_tok,
+                project_root=abs_root,
+            )
+        except Exception:
+            pass
+        return result
 
     # -------------------------------------------------------------------------
     # TOOL 19: rank_repository_pagerank
@@ -2951,7 +3008,7 @@ def create_mcp_server():
             res = _legacy_generate_repo_map(project_root=project_root, max_tokens=max_tokens)
         elif c_type == "skeleton":
             target = focus_file or "app.py"
-            res = _legacy_get_smart_skeleton_context(focus_file=target, project_root=project_root, max_tokens=max_tokens)
+            res = _legacy_get_smart_skeleton_context(focus_file=target, project_root=project_root)
         elif c_type == "zero_waste_prompt":
             res = _legacy_generate_zero_waste_prompt_context(target_dir=project_root)
         elif c_type == "incremental_diff":
@@ -4336,7 +4393,7 @@ def create_mcp_server():
             "Compatibility router for combined reports, distinguishing from 'build_project_context' and 'audit_code_quality' by combining analyses when action='auto'; for individual tasks use the dedicated tools directly.\n"
             "\n"
             "Parameters:\n"
-            "- `action` (optional, default='auto'): Workflow operation: 'auto' runs comprehensive all-in-one audit & context pipeline; 'context' builds AST context tree; 'audit' checks code quality & smells; 'security' runs Zero-Leak secret scan; 'blueprint' generates Mermaid architecture; 'dependencies' maps import topology; 'impact' evaluates blast radius of modified symbols; 'search' performs hybrid BM25 code search; 'prune' strips in-memory AST bodies; 'heal' runs AST self-healing; 'memory' manages episodic memory; 'swarm' coordinates multi-agent consensus.\n"
+            "- `action` (optional, default='auto'): Workflow operation: 'auto' runs comprehensive all-in-one audit & context pipeline; 'context' builds AST context tree; 'audit' checks code quality & smells; 'security' runs Zero-Leak secret scan; 'blueprint' generates Mermaid architecture; 'dependencies' maps import topology; 'impact' evaluates blast radius of modified symbols; 'search' performs hybrid BM25 code search; 'prune' strips in-memory AST bodies; 'rules'/'enforce' manage or enforce architectural boundaries; 'cost'/'roi' compute token economics; 'memory'/'memory_query' manage episodic memory; 'heal'/'swarm'/'consensus' run AST self-healing and multi-agent orchestration; 'design' runs SuperDesign UI generation; 'patch'/'pagerank'/'dead_code'/'duplicity'/'call_chain'/'helpers'/'sync'/'drift'/'ci'/'local_ci' invoke specialized codebase analyses; 'telemetry' reads offline SQLite savings ledger; 'license' verifies commercial/community tier & policy; 'agency'/'agency_run'/'agency_readme'/'agency_skills'/'agency_templates'/'agency_presets'/'agency_catalog'/'agency_fix'/'agency_brag'/'agency_pr_review' orchestrate T-Zero Agency; 'hypervisor'/'hypervisor_status'/'hypervisor_timeline'/'token_auction'/'semantic_gravity'/'elastic_compress'/'hallucination_firewall'/'ast_branch'/'mutate_plan'/'commit_mutation'/'rollback_branch'/'cow_merge'/'gravity_predict'/'hardware_schedule'/'nim_route'/'hypervisor_route' manage Swarm Hypervisor & VRAM-aware NIM routing; 'env_inspect'/'env_cloak'/'env_mask'/'env_policy'/'env_run'/'env_exec' run EnvCloak zero-leak dotenv inspection and policy checks.\n"
             "- `target` (optional, default='.'): Target repository root path, file path, git diff text buffer, or raw source code snippet to process.\n"
             "- `query` (optional, default=''): Free-text search term, focus symbol name, or goal prompt depending on selected action.\n"
             "- `options` (optional, default=''): Optional JSON string specifying extra configuration parameters (e.g. {\"reduction_mode\": \"ultra\", \"max_tokens\": 32000, \"depth\": 4}).\n"
@@ -4359,7 +4416,7 @@ def create_mcp_server():
         annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=True)
     )
     async def execute_codebase_workflow(
-        action: Annotated[str, Field(default="auto", description="Workflow operation: 'auto' (comprehensive all-in-one pipeline), 'context', 'audit', 'security', 'blueprint', 'dependencies', 'impact', 'search', 'prune', 'heal', 'memory', 'swarm', 'design'.")] = "auto",
+        action: Annotated[str, Field(default="auto", description="Workflow operation: 'auto', 'context', 'audit', 'security', 'blueprint', 'dependencies', 'impact', 'search', 'prune', 'rules', 'enforce', 'cost', 'memory', 'memory_query', 'heal', 'swarm', 'design', 'telemetry', 'license', 'agency', 'agency_run', 'agency_readme', 'agency_catalog', 'hypervisor', 'hypervisor_status', 'hypervisor_timeline', 'hypervisor_route', 'nim_route', 'token_auction', 'hallucination_firewall', 'ast_branch', 'cow_merge', 'hardware_schedule', 'env_inspect', 'env_cloak', 'env_mask', 'env_policy', 'env_run', 'env_exec', 'ci', 'local_ci'.")] = "auto",
         target: Annotated[str, Field(default=".", description="Target repository path, file path, diff string, or code snippet (default: '.').")] = ".",
         query: Annotated[str, Field(default="", description="Search query, focus symbol name, or task goal prompt.")] = "",
         options: Annotated[Union[str, Dict[str, Any]], Field(default="", description="Optional JSON string or dictionary of additional configuration parameters.")] = "",
@@ -4710,6 +4767,38 @@ def create_mcp_server():
                 return json.dumps(get_summary(workspace_dir=target_dir), indent=2)
             return render_report(workspace_dir=target_dir)
 
+        elif act in ("license", "license_status", "verify_license"):
+            target_dir = target if os.path.isdir(target) else "."
+            lic_input = opts.get("license_key") or opts.get("key")
+            if not lic_input:
+                lic_file = os.path.join(os.path.abspath(target_dir), ".tzerolic")
+                if os.path.isfile(lic_file):
+                    try:
+                        with open(lic_file, "r", encoding="utf-8", errors="ignore") as lf:
+                            lic_input = lf.read().strip()
+                    except Exception:
+                        pass
+            try:
+                from tzero.tzero_license import verify_license, format_license_report
+                status = verify_license(license_input=lic_input)
+                if opts.get("format") == "json" or query.strip().lower() == "json":
+                    return json.dumps(status, indent=2, ensure_ascii=False)
+                return format_license_report(status)
+            except ImportError:
+                status = {
+                    "valid": True,
+                    "tier": "community",
+                    "org": "Community (AGPL-3.0)",
+                    "seats": 0,
+                    "expires_at": None,
+                    "features": ["ast-pruning", "zero-leak", "mcp-server", "local-ci"],
+                    "enforce_policy": {},
+                    "reason": "Community edition active (no commercial license required).",
+                }
+                if opts.get("format") == "json" or query.strip().lower() == "json":
+                    return json.dumps(status, indent=2, ensure_ascii=False)
+                return f"### 🛡️ T-Zero License Status\n- **Tier:** `{status['tier']}`\n- **Valid:** `{status['valid']}`\n- **Org:** `{status['org']}`\n- **Note:** {status['reason']}"
+
         elif act in ("agency", "agency_run", "agency_readme", "agency_skills", "agency_templates", "agency_presets", "agency_skill", "agency_export", "agency_catalog", "agency_fix", "agency_brag", "agency_pr_review", "agency_pr"):
             from tzero.tzero_agency import TZeroAgency
             target_dir = target if os.path.isdir(target) else "."
@@ -4792,6 +4881,8 @@ def create_mcp_server():
         elif act in (
             "hypervisor",
             "hypervisor_status",
+            "hypervisor_route",
+            "nim_route",
             "token_auction",
             "semantic_gravity",
             "elastic_compress",
@@ -4806,10 +4897,65 @@ def create_mcp_server():
             "cow_merge",
             "gravity_predict",
         ):
-            from tzero.tzero_hypervisor import HardwareLoadScheduler, get_workspace_hypervisor
+            from tzero.tzero_hypervisor import HardwareLoadScheduler, ModelProfile, get_workspace_hypervisor
             target_dir = target if os.path.isdir(target) else "."
             hv = get_workspace_hypervisor(target_dir)
             hw_override = opts.get("hardware_override")
+
+            if act in ("nim_route", "hypervisor_route"):
+                req_tokens = int(opts.get("requested_tokens", 32_000))
+                model_name = str(opts.get("model") or query or "nvidia/llama-3.3-nemotron-super-49b-v1")
+                task_weight = str(opts.get("task_weight", "heavy_ast"))
+                select_fn = getattr(HardwareLoadScheduler, "select_execution_target", None)
+                if callable(select_fn):
+                    try:
+                        sig = inspect.signature(select_fn)
+                        call_kw: Dict[str, Any] = {}
+                        for p_name, val in (
+                            ("model_name", model_name),
+                            ("model", model_name),
+                            ("requested_tokens", req_tokens),
+                            ("task_weight", task_weight),
+                            ("telemetry_override", hw_override),
+                        ):
+                            if p_name in sig.parameters:
+                                call_kw[p_name] = val
+                        routed = select_fn(**call_kw)
+                        return json.dumps(routed, indent=2, ensure_ascii=False)
+                    except Exception:
+                        pass
+                dispatch = HardwareLoadScheduler.evaluate_dispatch(
+                    task_weight=task_weight,
+                    requested_tokens=req_tokens,
+                    telemetry_override=hw_override,
+                )
+                tel = dispatch.get("telemetry", {})
+                vram_total = int(tel.get("vram_total_mb", 0) or 0)
+                vram_used = int(tel.get("vram_used_mb", 0) or 0)
+                free_vram_mb = max(0, vram_total - vram_used)
+                profile = ModelProfile.resolve(model_name)
+                if free_vram_mb >= 24_000:
+                    exec_target = "local_nim"
+                elif free_vram_mb >= 6_000:
+                    exec_target = "local_ollama"
+                else:
+                    exec_target = "cloud_nim"
+                return json.dumps(
+                    {
+                        "target": exec_target,
+                        "model": model_name,
+                        "free_vram_mb": free_vram_mb,
+                        "model_profile": {
+                            "name": getattr(profile, "model_name", model_name),
+                            "context_window": getattr(profile, "context_window_tokens", 0),
+                            "effective_input_budget": getattr(profile, "effective_input_budget", 0),
+                            "preferred_tier": getattr(profile, "preferred_tier", "smart_skeleton"),
+                        },
+                        "dispatch": dispatch,
+                    },
+                    indent=2,
+                    ensure_ascii=False,
+                )
 
             if act in ("hypervisor", "hypervisor_status"):
                 return json.dumps(hv.status_report(hardware_override=hw_override), indent=2, ensure_ascii=False)
@@ -4943,8 +5089,14 @@ def create_mcp_server():
         return (
             f"❌ Unknown action '{act}'.\n"
             f"Supported actions: 'auto', 'context', 'audit', 'security', 'blueprint', 'dependencies', "
-            f"'impact', 'search', 'prune', 'rules', 'enforce', 'cost', 'memory', 'swarm', 'heal', 'design', "
-            f"'patch', 'pagerank', 'dead_code', 'duplicity', 'call_chain', 'sync', 'roi', 'drift', 'telemetry', 'ci', 'local_ci', "
+            f"'impact', 'search', 'prune', 'rules', 'enforce', 'cost', 'memory', 'memory_query', 'swarm', 'heal', 'design', "
+            f"'patch', 'pagerank', 'dead_code', 'duplicity', 'call_chain', 'helpers', 'sync', 'roi', 'drift', 'telemetry', "
+            f"'license', 'ci', 'local_ci', 'agency', 'agency_run', 'agency_readme', 'agency_skills', 'agency_templates', "
+            f"'agency_presets', 'agency_skill', 'agency_export', 'agency_catalog', 'agency_fix', 'agency_brag', 'agency_pr_review', "
+            f"'hypervisor', 'hypervisor_status', 'hypervisor_timeline', 'hypervisor_route', 'nim_route', 'token_auction', "
+            f"'semantic_gravity', 'elastic_compress', 'inject_insight', 'hallucination_firewall', 'ast_branch', 'mutate_plan', "
+            f"'commit_mutation', 'rollback_branch', 'hardware_schedule', 'cow_merge', 'gravity_predict', "
+            f"'env_inspect', 'env_cloak', 'env_mask', 'env_policy', 'env_run', 'env_exec'.\n"
             f"See the tool list for available actions."
         )
 
@@ -5070,6 +5222,15 @@ def create_mcp_server():
                 return "ast"
             return "context"
 
+        workflow_action_hints: Tuple[Tuple[str, Tuple[str, ...], str], ...] = (
+            ("license", ("license", "entitlement", "tier", "seats", "tzerolic", "verify_license"), "license (verify tier/entitlements)"),
+            ("telemetry", ("telemetry", "sqlite", "ledger", "savings_telemetry", "roi"), "telemetry (SQLite token savings ledger)"),
+            ("env_*", ("env", "env_inspect", "env_cloak", "env_mask", "env_policy", "env_run", "env_exec", "dotenv", "cloak"), "env_inspect / env_policy / env_run (EnvCloak)"),
+            ("hypervisor*", ("hypervisor", "hypervisor_status", "hypervisor_timeline", "token_auction", "semantic_gravity", "elastic_compress", "hallucination_firewall", "ast_branch", "cow_merge", "hardware_schedule"), "hypervisor / token_auction / hallucination_firewall"),
+            ("nim_route", ("nim", "nim_route", "hypervisor_route", "nvidia", "nemotron", "vram", "gpu", "route"), "nim_route / hypervisor_route (VRAM-aware NIM dispatch)"),
+            ("agency*", ("agency", "agency_run", "agency_readme", "agency_skills", "agency_templates", "agency_presets", "agency_catalog", "agency_fix", "agency_brag", "agency_pr_review"), "agency / agency_run / agency_readme / agency_catalog"),
+        )
+
         scored: List[Tuple[int, ToolSearchMatch]] = []
         for t_name, item in sorted(catalog_funcs.items()):
             raw_doc = getattr(item, "description", None) or getattr(item, "__doc__", None) or ""
@@ -5077,14 +5238,27 @@ def create_mcp_server():
             t_cat = _classify(t_name, summary_line)
             if cat_filter != "all" and t_cat != cat_filter:
                 continue
-            hay = f"{t_name.lower()} {summary_line.lower()} {t_cat}"
+            hay = f"{t_name.lower()} {raw_doc.lower()} {t_cat}"
+            matched_wf_hints: List[str] = []
+            if t_name in ("execute_codebase_workflow", "run_codebase_autopilot") and q_terms:
+                for _, kw_list, hint_label in workflow_action_hints:
+                    if any(term in kw or kw in term for term in q_terms for kw in kw_list):
+                        matched_wf_hints.append(hint_label)
             if q_terms:
-                score = sum((5 if term in t_name.lower() else 0) + (2 if term in hay else 0) for term in q_terms)
+                score = sum(
+                    (5 if term in t_name.lower() else 0) + (2 if term in hay else 0)
+                    for term in q_terms
+                )
+                if matched_wf_hints:
+                    score += 6 * len(matched_wf_hints)
                 if score == 0:
                     continue
             else:
                 score = 1
-            scored.append((score, {"name": t_name, "category": t_cat, "summary": summary_line}))
+            out_summary = summary_line
+            if matched_wf_hints:
+                out_summary = f"{summary_line[:110]} [Workflow actions: {'; '.join(matched_wf_hints)}]"
+            scored.append((score, {"name": t_name, "category": t_cat, "summary": out_summary}))
 
         scored.sort(key=lambda pair: (-pair[0], pair[1]["name"]))
         return {

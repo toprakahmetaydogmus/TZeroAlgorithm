@@ -32,6 +32,38 @@ from tzero.tzero_polyglot import PolyglotTokenReducer
 from tzero.tzero_features import should_skip_dir, get_ignore_patterns
 
 
+def _record_packer_telemetry(
+    tool_name: str,
+    raw_tokens: int,
+    compressed_tokens: int,
+    project_root: str = ".",
+) -> None:
+    """Best-effort local telemetry recording for context packing operations."""
+    if os.environ.get("TZERO_TELEMETRY", "").strip() == "0":
+        return
+    try:
+        from tzero import tzero_telemetry
+        fn = getattr(tzero_telemetry, "record_compression_event", None)
+        if callable(fn):
+            fn(
+                tool_name=tool_name,
+                raw_tokens=int(raw_tokens),
+                compressed_tokens=int(compressed_tokens),
+                model="auto",
+                project_root=project_root,
+                provider="local",
+            )
+        else:
+            tzero_telemetry.record_event(
+                command=tool_name,
+                raw_tokens=int(raw_tokens),
+                pruned_tokens=int(compressed_tokens),
+                workspace_dir=project_root,
+            )
+    except Exception:
+        pass
+
+
 @dataclass(frozen=True)
 class SymbolContext:
     text: str
@@ -108,6 +140,7 @@ def pack_python_symbols(
             f"{result.source_tokens:,} tokens ({result.reduction_pct:.2f}% reduction, "
             f"target {min_reduction}%, {encoding})"
         )
+    _record_packer_telemetry("pack_python_symbols", result.source_tokens, result.context_tokens)
     return result
 
 
@@ -469,6 +502,7 @@ class TokenBudgetPacker:
         final_total = cls.estimate_tokens(bundle_md)
         util_pct = min(100.0, (final_total / budget_tokens) * 100.0)
         savings_pct = max(0.0, ((raw_total - final_total) / max(raw_total, 1)) * 100.0)
+        _record_packer_telemetry("packer", raw_total, final_total, project_root=workspace_dir)
 
         return PackResult(
             target_budget=budget_tokens,

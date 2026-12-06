@@ -849,6 +849,15 @@ class NvidiaProvider(BaseProvider):
         "deepseek-v4.1-flash": "deepseek-ai/deepseek-v4.1-flash",
         "deepseek-coder-6.7b": "deepseek-ai/deepseek-coder-6.7b-instruct",
         "nemotron-70b": "nvidia/llama-3.1-nemotron-70b-instruct",
+        "nemotron-super": "nvidia/llama-3.3-nemotron-super-49b-v1",
+        "nemotron-super-49b": "nvidia/llama-3.3-nemotron-super-49b-v1",
+        "nemotron-ultra": "nvidia/llama-3.1-nemotron-ultra-253b-v1",
+        "nemotron-ultra-253b": "nvidia/llama-3.1-nemotron-ultra-253b-v1",
+        "nemotron-nano": "nvidia/nvidia-nemotron-nano-9b-v2",
+        "nemotron-nano-9b": "nvidia/nvidia-nemotron-nano-9b-v2",
+        "nemotron-nano-8b": "nvidia/llama-3.1-nemotron-nano-8b-v1",
+        "nv-embedqa": "nvidia/nv-embedqa-e5-v5",
+        "nv-rerankqa": "nvidia/nv-rerankqa-mistral-4b-v3",
         "mistral-large-2": "mistralai/mistral-large-2-instruct",
         "llama-3.2-90b-vision": "meta/llama-3.2-90b-vision-instruct",
     }
@@ -859,12 +868,18 @@ class NvidiaProvider(BaseProvider):
             "https://integrate.api.nvidia.com/v1",
             [
                 "deepseek-ai/deepseek-v4.1-flash",
-                "deepseek-ai/deepseek-coder-6.7b-instruct",
+                "nvidia/llama-3.3-nemotron-super-49b-v1",
+                "nvidia/llama-3.1-nemotron-ultra-253b-v1",
+                "nvidia/nvidia-nemotron-nano-9b-v2",
                 "nvidia/llama-3.1-nemotron-70b-instruct",
+                "deepseek-ai/deepseek-coder-6.7b-instruct",
                 "mistralai/mistral-large-2-instruct",
-                "meta/llama-3.2-90b-vision-instruct"
+                "meta/llama-3.2-90b-vision-instruct",
             ]
         )
+
+    def resolve_model(self, model: str) -> str:
+        return self.MODEL_ALIASES.get(model, model)
 
     def get_headers(self, api_key: str) -> Dict[str, str]:
         clean_key = (api_key or "").strip().strip('"').strip("'")
@@ -878,13 +893,119 @@ class NvidiaProvider(BaseProvider):
         return headers
 
     def format_payload(self, model: str, messages: List[Dict[str, str]], **kwargs) -> Dict[str, Any]:
-        target_model = self.MODEL_ALIASES.get(model, model)
-        return {
+        target_model = self.resolve_model(model)
+        payload: Dict[str, Any] = {
             "model": target_model,
             "messages": messages,
             "temperature": kwargs.get("temperature", 0.2),
-            "max_tokens": kwargs.get("max_tokens", 8192)
+            "max_tokens": kwargs.get("max_tokens", 8192),
         }
+        if "stream" in kwargs:
+            payload["stream"] = bool(kwargs["stream"])
+        return payload
+
+    @staticmethod
+    def _scrub_http_error(status_code: int, raw_text: str) -> IOError:
+        clean_err = re.sub(r'(Bearer\s+|key[:=]\s*|nvapi-)[A-Za-z0-9_\-\.]{8,}', r'\1[PROTECTED]', str(raw_text))
+        return IOError(f"NVIDIA NIM API Error HTTP {status_code}: {clean_err}")
+
+    def stream_chat(
+        self,
+        api_key: str,
+        model: str,
+        messages: List[Dict[str, str]],
+        api_base: Optional[str] = None,
+        on_chunk: Optional[Callable[[str], None]] = None,
+        timeout: float = 60.0,
+        **kwargs,
+    ) -> str:
+        """Stream SSE chat completion chunks from NVIDIA NIM and return the full text."""
+        url = self.get_endpoint_url(api_base or self.get_base_url())
+        headers = self.get_headers(api_key)
+        headers["Accept"] = "text/event-stream"
+        payload = self.format_payload(model, messages, stream=True, **kwargs)
+
+        resp = requests.post(url, json=payload, headers=headers, stream=True, timeout=timeout)
+        if getattr(resp, "status_code", 200) >= 400:
+            raise self._scrub_http_error(resp.status_code, getattr(resp, "text", ""))
+
+        chunks: List[str] = []
+        for raw_line in resp.iter_lines(decode_unicode=True):
+            if not raw_line:
+                continue
+            line = raw_line.decode("utf-8", errors="replace") if isinstance(raw_line, bytes) else str(raw_line)
+            line = line.strip()
+            if not line.startswith("data:"):
+                continue
+            data_str = line[5:].strip()
+            if data_str == "[DONE]":
+                break
+            try:
+                event = json.loads(data_str)
+            except Exception:
+                continue
+            choices = event.get("choices") or []
+            if not choices:
+                continue
+            delta_obj = choices[0].get("delta") or choices[0].get("message") or {}
+            piece = delta_obj.get("content") or ""
+            if piece:
+                chunks.append(piece)
+                if on_chunk is not None:
+                    on_chunk(piece)
+        return "".join(chunks)
+
+    def embed(
+        self,
+        api_key: str,
+        texts: List[str],
+        model: str = "nvidia/nv-embedqa-e5-v5",
+        input_type: str = "query",
+        api_base: Optional[str] = None,
+        timeout: float = 30.0,
+    ) -> Dict[str, Any]:
+        """Generate dense vector embeddings via NVIDIA NIM /embeddings endpoint."""
+        base = (api_base or self.get_base_url()).rstrip("/")
+        url = base if base.endswith("/embeddings") else f"{base}/embeddings"
+        payload = {
+            "model": self.resolve_model(model),
+            "input": list(texts),
+            "input_type": input_type,
+            "encoding_format": "float",
+        }
+        resp = requests.post(url, json=payload, headers=self.get_headers(api_key), timeout=timeout)
+        if getattr(resp, "status_code", 200) >= 400:
+            raise self._scrub_http_error(resp.status_code, getattr(resp, "text", ""))
+        return resp.json()
+
+    def rerank(
+        self,
+        api_key: str,
+        query: str,
+        passages: List[str],
+        model: str = "nvidia/nv-rerankqa-mistral-4b-v3",
+        api_base: Optional[str] = None,
+        top_n: Optional[int] = None,
+        timeout: float = 30.0,
+    ) -> Dict[str, Any]:
+        """Rerank candidate passages against a query via NVIDIA NIM retrieval reranker."""
+        target_model = self.resolve_model(model)
+        if api_base:
+            base = api_base.rstrip("/")
+            url = base if base.endswith(("/ranking", "/reranking")) else f"{base}/ranking"
+        else:
+            url = f"https://ai.api.nvidia.com/v1/retrieval/{target_model}/reranking"
+        payload: Dict[str, Any] = {
+            "model": target_model,
+            "query": {"text": query},
+            "passages": [{"text": p} for p in passages],
+        }
+        if top_n is not None:
+            payload["top_n"] = int(top_n)
+        resp = requests.post(url, json=payload, headers=self.get_headers(api_key), timeout=timeout)
+        if getattr(resp, "status_code", 200) >= 400:
+            raise self._scrub_http_error(resp.status_code, getattr(resp, "text", ""))
+        return resp.json()
 
 
 class OpenAIProvider(BaseProvider):
@@ -1033,6 +1154,42 @@ PROVIDERS: Dict[str, BaseProvider] = {
 
 # --- 3. AST CODE SIGNATURE SCANNER & DEPENDENCY ANALYZER ---
 
+def _record_telemetry(
+    command: str,
+    raw_tokens: int,
+    pruned_tokens: int,
+    workspace_dir: str = ".",
+    model: str = "auto",
+    provider: str = "local",
+) -> bool:
+    """Safely record a local compression telemetry event without ever failing callers."""
+    if os.environ.get("TZERO_TELEMETRY", "").strip() == "0":
+        return False
+    try:
+        from tzero import tzero_telemetry
+        fn = getattr(tzero_telemetry, "record_compression_event", None)
+        if callable(fn):
+            return bool(
+                fn(
+                    tool_name=command,
+                    raw_tokens=int(raw_tokens),
+                    compressed_tokens=int(pruned_tokens),
+                    model=model,
+                    project_root=workspace_dir,
+                    provider=provider,
+                )
+            )
+        tzero_telemetry.record_event(
+            command=command,
+            raw_tokens=int(raw_tokens),
+            pruned_tokens=int(pruned_tokens),
+            workspace_dir=workspace_dir,
+        )
+        return True
+    except Exception:
+        return False
+
+
 class PolyglotSignatureExtractor:
     """High-precision, zero-leak polyglot interface signature extractor.
     
@@ -1044,7 +1201,17 @@ class PolyglotSignatureExtractor:
     def extract(cls, file_path: str, code: str, mode: str = "ultra") -> str:
         from tzero.tzero_polyglot import PolyglotTokenReducer
         norm_mode = "light" if str(mode).lower() in ("light", "balanced") else mode
-        if PolyglotTokenReducer.detect_language(file_path):
+        lang = PolyglotTokenReducer.detect_language(file_path)
+        if lang and str(norm_mode).lower() == "ultra":
+            try:
+                from tzero import tzero_rust_bridge
+                if tzero_rust_bridge.is_native_available() and lang in ("python", "javascript", "typescript", "rust", "go"):
+                    native_out = tzero_rust_bridge.prune_ast(code, language=lang)
+                    if native_out and native_out.strip():
+                        return native_out
+            except Exception:
+                pass
+        if lang:
             return PolyglotTokenReducer.reduce_code(code, filename=file_path, mode=norm_mode)
         return code
 
@@ -1489,6 +1656,24 @@ class TokenReducer:
             return code
             
         ext = os.path.splitext(file_path.lower())[1]
+        if str(mode).lower() == "ultra":
+            rust_lang_map = {
+                ".py": "python",
+                ".js": "javascript", ".jsx": "javascript", ".mjs": "javascript", ".cjs": "javascript",
+                ".ts": "typescript", ".tsx": "typescript",
+                ".rs": "rust",
+                ".go": "go",
+            }
+            rust_lang = rust_lang_map.get(ext)
+            if rust_lang:
+                try:
+                    from tzero import tzero_rust_bridge
+                    if tzero_rust_bridge.is_native_available():
+                        native_out = tzero_rust_bridge.prune_ast(code, language=rust_lang)
+                        if native_out and native_out.strip():
+                            return native_out
+                except Exception:
+                    pass
         
         if ext == ".py":
             return TokenReducer._reduce_python(code, mode)
@@ -2064,6 +2249,28 @@ class WorkspaceDuplicityFinder:
         self.snippets = file_snippets
 
     def find_duplicates(self, min_lines: int = 6) -> List[Dict[str, Any]]:
+        try:
+            from tzero import tzero_rust_bridge
+            if tzero_rust_bridge.is_native_available():
+                res = tzero_rust_bridge.find_code_duplicity(list(self.snippets.items()), min_lines=min_lines)
+                blocks = res.get("blocks", []) if isinstance(res, dict) else []
+                native_dups = []
+                for blk in blocks:
+                    f1 = blk.get("file_a", "")
+                    f2 = blk.get("file_b", "")
+                    if f1 and f2 and f1 != f2:
+                        snip = str(blk.get("snippet", ""))
+                        native_dups.append({
+                            "file1": f1,
+                            "line1": int(blk.get("start_line_a", 1)),
+                            "file2": f2,
+                            "line2": int(blk.get("start_line_b", 1)),
+                            "snippet": snip[:80] + "...",
+                        })
+                return native_dups
+        except Exception:
+            pass
+
         duplicates = []
         hashes = {}
         
@@ -9227,6 +9434,28 @@ def run_scan_cli(target_dir: str, output_format: str = "text"):
         print("\033[1;36m► Run 'tzero star' or visit: https://github.com/toprakahmetaydogmus/TZeroAlgorithm\033[0m\n")
 
 
+def _merge_sarif_runs(sarif_doc: Dict[str, Any], target_dir: str, rule_defs: Dict[str, Dict[str, Any]], sarif_results: List[Dict[str, Any]]) -> None:
+    """Merge rules and results from an external SARIF 2.1.0 dict into the unified audit report."""
+    if not isinstance(sarif_doc, dict):
+        return
+    for run in sarif_doc.get("runs", []) or []:
+        driver = (run.get("tool") or {}).get("driver") or {}
+        for rule in driver.get("rules", []) or []:
+            rid = rule.get("id")
+            if rid and rid not in rule_defs:
+                rule_defs[rid] = rule
+        for res in run.get("results", []) or []:
+            entry = dict(res)
+            for loc in entry.get("locations", []) or []:
+                art = (loc.get("physicalLocation") or {}).get("artifactLocation")
+                if isinstance(art, dict) and art.get("uri") and os.path.isabs(art["uri"]):
+                    try:
+                        art["uri"] = os.path.relpath(art["uri"], target_dir).replace("\\", "/")
+                    except Exception:
+                        pass
+            sarif_results.append(entry)
+
+
 def run_audit_cli(target_dir: str, output_format: str = "text"):
     target_dir = os.path.abspath(target_dir)
     all_issues = []
@@ -9268,23 +9497,123 @@ def run_audit_cli(target_dir: str, output_format: str = "text"):
         return
 
     elif output_format == "sarif":
-        sarif_results = []
+        sarif_results: List[Dict[str, Any]] = []
+        rule_defs: Dict[str, Dict[str, Any]] = {}
+
+        # 1. StaticCodeAnalyzer AST code-smell findings
         for file_rel, issue in all_issues:
             sev = issue.get("severity", "INFO")
             level = "error" if sev in ("CRITICAL", "ERROR") else ("warning" if sev == "WARNING" else "note")
+            rule_id = issue.get("ref") or issue.get("rule") or "AST-Audit"
+            if rule_id not in rule_defs:
+                rule_defs[rule_id] = {
+                    "id": rule_id,
+                    "name": rule_id,
+                    "shortDescription": {"text": f"T-Zero AST static analysis rule ({rule_id})"},
+                }
             sarif_results.append({
-                "ruleId": issue.get("ref", "AST-Audit"),
+                "ruleId": rule_id,
                 "level": level,
                 "message": {"text": issue.get("msg") or issue.get("message", "")},
                 "locations": [
                     {
                         "physicalLocation": {
                             "artifactLocation": {"uri": file_rel},
-                            "region": {"startLine": max(1, issue.get("line", 1))}
+                            "region": {"startLine": max(1, int(issue.get("line", 1) or 1))}
                         }
                     }
                 ]
             })
+
+        # 2. ZeroLeakEngine secret findings (never emit raw secret values)
+        try:
+            from tzero.tzero_security import ZeroLeakEngine
+            scan_to_sarif_fn = getattr(ZeroLeakEngine, "scan_to_sarif", None)
+            to_sarif_fn = getattr(ZeroLeakEngine, "to_sarif", None)
+            if callable(scan_to_sarif_fn):
+                _merge_sarif_runs(scan_to_sarif_fn(target_dir), target_dir, rule_defs, sarif_results)
+            else:
+                zl_scan = ZeroLeakEngine.scan_workspace(target_dir, exclude_tests=True)
+                violations = zl_scan.get("violations", []) if isinstance(zl_scan, dict) else []
+                merged_via_to_sarif = False
+                if callable(to_sarif_fn):
+                    try:
+                        _merge_sarif_runs(to_sarif_fn(violations, base_dir=target_dir), target_dir, rule_defs, sarif_results)
+                        merged_via_to_sarif = True
+                    except Exception:
+                        merged_via_to_sarif = False
+                if not merged_via_to_sarif:
+                    for v in violations:
+                        raw_file = str(v.get("file", ""))
+                        rel_v = (
+                            os.path.relpath(raw_file, target_dir).replace("\\", "/")
+                            if raw_file and os.path.isabs(raw_file)
+                            else raw_file.replace("\\", "/")
+                        )
+                        prov = str(v.get("provider", "secret") or "secret")
+                        rule_id = f"ZERO-LEAK/{prov}"
+                        if rule_id not in rule_defs:
+                            rule_defs[rule_id] = {
+                                "id": rule_id,
+                                "name": f"ZeroLeak-{prov}",
+                                "shortDescription": {"text": f"Hardcoded credential or high-entropy secret ({prov})"},
+                            }
+                        sev = str(v.get("severity", "CRITICAL")).upper()
+                        level = "error" if sev in ("CRITICAL", "HIGH", "ERROR") else "warning"
+                        preview = v.get("preview", "[REDACTED]")
+                        ftype = v.get("type", "Hardcoded Secret")
+                        sarif_results.append({
+                            "ruleId": rule_id,
+                            "level": level,
+                            "message": {"text": f"{ftype} ({prov}) detected: {preview}"},
+                            "locations": [
+                                {
+                                    "physicalLocation": {
+                                        "artifactLocation": {"uri": rel_v or "."},
+                                        "region": {"startLine": max(1, int(v.get("line", 1) or 1))}
+                                    }
+                                }
+                            ]
+                        })
+        except Exception:
+            pass
+
+        # 3. ArchitectureRuleEngine boundary violations
+        try:
+            if ArchitectureRuleEngine is not None:
+                arch_engine = ArchitectureRuleEngine(target_dir)
+                arch_res = arch_engine.enforce_boundaries()
+                for v in arch_res.get("violations", []) if isinstance(arch_res, dict) else []:
+                    rule_id = "ARCH-BOUNDARY"
+                    if rule_id not in rule_defs:
+                        rule_defs[rule_id] = {
+                            "id": rule_id,
+                            "name": "ArchitectureBoundaryViolation",
+                            "shortDescription": {"text": "Cross-layer dependency violates tzero.rules.json architectural boundaries"},
+                        }
+                    rel_v = str(v.get("file", "")).replace("\\", "/")
+                    sarif_results.append({
+                        "ruleId": rule_id,
+                        "level": "error",
+                        "message": {
+                            "text": (
+                                f"Layer '{v.get('layer', 'unknown')}' cannot import "
+                                f"'{v.get('forbidden_import', '')}' ({v.get('imported_module', '')}): "
+                                f"{v.get('reason', 'Forbidden architectural dependency.')}"
+                            )
+                        },
+                        "locations": [
+                            {
+                                "physicalLocation": {
+                                    "artifactLocation": {"uri": rel_v or "."},
+                                    "region": {"startLine": max(1, int(v.get("line", 1) or 1))}
+                                }
+                            }
+                        ]
+                    })
+        except Exception:
+            pass
+
         sarif_data = {
             "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
             "version": "2.1.0",
@@ -9294,7 +9623,8 @@ def run_audit_cli(target_dir: str, output_format: str = "text"):
                         "driver": {
                             "name": "T-Zero Context Architect",
                             "version": "4.1.0",
-                            "informationUri": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm"
+                            "informationUri": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm",
+                            "rules": list(rule_defs.values()),
                         }
                     },
                     "results": sarif_results
@@ -9660,6 +9990,12 @@ def run_dry_run_cli(target_dir: str, output_path: str, force: bool = False):
     print(f"[OK] Selected {len(selected)} modules for context tree.")
     readme_content = generate_offline_context(target_dir, selected, budget)
     _write_context_output(out_file, readme_content)
+    try:
+        raw_t = sum(count_tokens_precise(snippets.get(f, "")) for f in selected)
+        pruned_t = count_tokens_precise(readme_content)
+        _record_telemetry("tzero_v3", raw_t, pruned_t, workspace_dir=target_dir)
+    except Exception:
+        pass
     print(f"\n\033[32m[SUCCESS] Offline context tree built successfully: {out_file}\033[0m\n")
 
 
@@ -9972,6 +10308,156 @@ def print_sponsor_hub(open_browser: bool = False):
             pass
 
 
+def run_license_cli(argv: Optional[List[str]] = None) -> int:
+    """CLI handler for `tzero license [status|verify]` with community fallback."""
+    import argparse
+
+    raw_args = list(argv if argv is not None else [])
+    sub = "status"
+    rest = raw_args
+    if raw_args and raw_args[0].lower() in ("status", "verify", "check"):
+        sub = raw_args[0].lower()
+        rest = raw_args[1:]
+
+    p = argparse.ArgumentParser(prog="tzero license")
+    p.add_argument("--key", default=None, help="License token string (TZERO1.<payload>.<sig>)")
+    p.add_argument("--file", default=None, help="Path to .tzerolic license file")
+    p.add_argument("--dir", default=".", help="Workspace directory to inspect for .tzerolic")
+    p.add_argument("--json", action="store_true", help="Emit JSON output")
+    p.add_argument("--format", choices=["text", "json"], default="text")
+    args = p.parse_args(rest)
+
+    lic_input = args.key
+    if not lic_input and args.file and os.path.isfile(args.file):
+        with open(args.file, "r", encoding="utf-8", errors="ignore") as f:
+            lic_input = f.read().strip()
+    elif not lic_input:
+        cand = os.path.join(os.path.abspath(args.dir or "."), ".tzerolic")
+        if os.path.isfile(cand):
+            with open(cand, "r", encoding="utf-8", errors="ignore") as f:
+                lic_input = f.read().strip()
+
+    try:
+        from tzero.tzero_license import verify_license, format_license_report
+        status = verify_license(license_input=lic_input)
+        report_text = format_license_report(status)
+    except ImportError:
+        status = {
+            "valid": True,
+            "tier": "community",
+            "org": "Community (AGPL-3.0)",
+            "seats": 0,
+            "expires_at": None,
+            "features": ["ast-pruning", "zero-leak", "mcp-server", "local-ci"],
+            "enforce_policy": {},
+            "reason": "Community edition active (tzero_license module not installed; zero features restricted).",
+        }
+        report_text = (
+            f"T-Zero License ({sub}): tier={status['tier']} | valid={status['valid']} | "
+            f"org={status['org']} — {status['reason']}"
+        )
+
+    if args.json or args.format == "json":
+        print(json.dumps(status, indent=2, ensure_ascii=False))
+    else:
+        print(report_text)
+    return 0 if status.get("valid", True) else 1
+
+
+def run_telemetry_cli(argv: Optional[List[str]] = None) -> int:
+    """CLI handler for `tzero telemetry` reading TelemetryLedger or fallback summary."""
+    import argparse
+
+    p = argparse.ArgumentParser(prog="tzero telemetry")
+    p.add_argument("target", nargs="?", default=".", help="Workspace directory")
+    p.add_argument("--dir", default=None, help="Workspace directory")
+    p.add_argument("--days", type=int, default=30, help="Trailing days window")
+    p.add_argument("--json", action="store_true", help="Emit JSON output")
+    p.add_argument("--format", choices=["text", "json"], default="text")
+    args = p.parse_args(list(argv if argv is not None else []))
+
+    ws_dir = args.dir or args.target or "."
+    as_json = bool(args.json or args.format == "json")
+
+    try:
+        from tzero import tzero_telemetry
+        ledger_cls = getattr(tzero_telemetry, "TelemetryLedger", None)
+        if ledger_cls is not None:
+            db_path = tzero_telemetry._resolve_db_path(ws_dir) if hasattr(tzero_telemetry, "_resolve_db_path") else None
+            ledger = ledger_cls(db_path=db_path)
+            if as_json:
+                print(json.dumps(ledger.get_summary(days=args.days), indent=2, ensure_ascii=False))
+            else:
+                print(ledger.render_report(days=args.days))
+        else:
+            if as_json:
+                print(json.dumps(tzero_telemetry.get_summary(workspace_dir=ws_dir, days=args.days), indent=2, ensure_ascii=False))
+            else:
+                print(tzero_telemetry.render_report(workspace_dir=ws_dir, days=args.days))
+        return 0
+    except Exception as exc:
+        print(f"[ERROR] Telemetry read failed: {exc}", file=sys.stderr)
+        return 1
+
+
+def run_proxy_cli(argv: Optional[List[str]] = None, block: bool = True) -> Any:
+    """CLI handler for `tzero proxy` forwarding blind upstream options to tzero_proxy."""
+    import argparse
+    import inspect
+
+    p = argparse.ArgumentParser(prog="tzero proxy")
+    p.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    p.add_argument("--port", type=int, default=7350, help="Listen port (default: 7350)")
+    p.add_argument("--upstream", default=None, help="Optional upstream API base URL (e.g. https://integrate.api.nvidia.com/v1)")
+    p.add_argument("--dir", "--workspace", dest="workspace_dir", default=".", help="Workspace root for EnvCloak handle resolution")
+    p.add_argument("--max-concurrent", type=int, default=16, help="Max concurrent proxy connections")
+    args = p.parse_args(list(argv if argv is not None else []))
+
+    from tzero.tzero_proxy import start_context_proxy
+
+    sig = inspect.signature(start_context_proxy)
+    has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
+    kwargs: Dict[str, Any] = {
+        "host": args.host,
+        "port": args.port,
+        "max_concurrent": args.max_concurrent,
+    }
+    if args.upstream is not None:
+        matched_up = False
+        for param_name in ("upstream", "upstream_url", "upstream_base"):
+            if param_name in sig.parameters:
+                kwargs[param_name] = args.upstream
+                matched_up = True
+                break
+        if not matched_up and has_var_kw:
+            kwargs["upstream"] = args.upstream
+    matched_ws = False
+    for ws_param in ("workspace_dir", "root_dir"):
+        if ws_param in sig.parameters:
+            kwargs[ws_param] = args.workspace_dir
+            matched_ws = True
+            break
+    if not matched_ws and has_var_kw:
+        kwargs["workspace_dir"] = args.workspace_dir
+
+    server = start_context_proxy(**kwargs)
+    if args.upstream is not None and not hasattr(server, "upstream_url"):
+        setattr(server, "upstream_url", args.upstream)
+    if not hasattr(server, "workspace_dir"):
+        setattr(server, "workspace_dir", args.workspace_dir)
+
+    print(f"[T-Zero Proxy] Listening on http://{args.host}:{args.port} (upstream={args.upstream or 'local-prune'})")
+    if not block:
+        return server
+    try:
+        while True:
+            time.sleep(1.0)
+    except KeyboardInterrupt:
+        server.shutdown()
+        server.server_close()
+    return 0
+
+
 def main():
     import argparse
     import json
@@ -10104,6 +10590,19 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1].lower() in ("env", "env-cloak", "--env-cloak"):
         from tzero.tzero_env_cloak import run_env_cli
         sys.exit(run_env_cli(sys.argv[2:]))
+
+    # Fast path for Commercial License status/verify (`tzero license [status|verify]`)
+    if len(sys.argv) > 1 and sys.argv[1].lower() in ("license", "--license", "-license"):
+        sys.exit(run_license_cli(sys.argv[2:]))
+
+    # Fast path for Offline SQLite Telemetry (`tzero telemetry [DIR] [--json]`)
+    if len(sys.argv) > 1 and sys.argv[1].lower() in ("telemetry", "--telemetry", "-telemetry"):
+        sys.exit(run_telemetry_cli(sys.argv[2:]))
+
+    # Fast path for Live Context & EnvCloak Blind Upstream Proxy (`tzero proxy [--upstream ...]`)
+    if len(sys.argv) > 1 and sys.argv[1].lower() in ("proxy", "--proxy", "-proxy"):
+        res = run_proxy_cli(sys.argv[2:], block=True)
+        sys.exit(int(res) if isinstance(res, int) else 0)
 
     parser = argparse.ArgumentParser(
         description="Siber Akademi T-Zero Context Architect - Enterprise Codebase Context Builder, Agency & Swarm Hypervisor",
@@ -10684,6 +11183,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
             PipeCompressor._copy_clipboard(reduced)
             raw_t = count_tokens_precise(content)
             pruned_t = count_tokens_precise(reduced)
+            _record_telemetry("tzero_v3", raw_t, pruned_t, workspace_dir=args.dir)
             sav = round((1.0 - pruned_t / max(1, raw_t)) * 100, 1)
             print(f"\033[32m[SUCCESS] Pruned {clip_target} ({pruned_t:,} tokens vs {raw_t:,} raw tokens, -{sav}%) copied to clipboard!\033[0m")
             sys.exit(0)
