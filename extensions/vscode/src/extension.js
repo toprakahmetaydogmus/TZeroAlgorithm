@@ -23,6 +23,10 @@ function getWorkspaceRoot() {
     return undefined;
 }
 
+function isWorkspaceTrusted() {
+    return vscode.workspace.isTrusted !== false;
+}
+
 function runTZeroCli(args, cwd, stdinText) {
     const exe = getExecutablePath();
     return new Promise((resolve, reject) => {
@@ -61,11 +65,15 @@ function runInTerminal(args) {
 
 function activate(context) {
     const outputChannel = vscode.window.createOutputChannel('T-Zero Architect');
+    const diagnosticCollection = vscode.languages.createDiagnosticCollection('tzero');
     const codeLensEmitter = new vscode.EventEmitter();
     const explainCache = new Map();
 
     const state = {
         metrics: null,
+        telemetry: null,
+        cost: null,
+        envPolicy: null,
         activeFileStats: null,
         lastCommand: 'None',
         lastOutput: 'Initializing T-Zero workspace telemetry...',
@@ -100,24 +108,131 @@ function activate(context) {
         updateUiTelemetry();
     }
 
+    async function runOptionalJson(primaryArgs, fallbackArgs, parserFn, cwd) {
+        for (const args of [primaryArgs, fallbackArgs].filter(Boolean)) {
+            try {
+                const res = await runTZeroCli(args, cwd);
+                const parsed = parserFn(res.stdout);
+                if (parsed) {
+                    return parsed;
+                }
+            } catch (_) {
+                // Graceful fallback when optional telemetry/policy CLI subcommands are unavailable
+            }
+        }
+        return null;
+    }
+
     async function refreshWorkspaceMetrics() {
         const wsRoot = getWorkspaceRoot();
-        if (!wsRoot) {
+        if (!wsRoot || !isWorkspaceTrusted()) {
             updateUiTelemetry();
             return;
         }
         try {
-            const res = await runTZeroCli(['--scan', wsRoot, '--format', 'json'], wsRoot);
-            const parsed = core.parseScanJson(res.stdout);
-            if (parsed) {
-                state.metrics = parsed;
-                state.lastCommand = 'tzero --scan --format json';
-                state.lastOutput = `Scanned ${parsed.total_files} files | ~${parsed.pruned_tokens} vs ${parsed.raw_tokens} tokens (${parsed.savings_pct}% saved)`;
+            const [scanOutcome, telData, costData, policyData] = await Promise.all([
+                runTZeroCli(['--scan', wsRoot, '--format', 'json'], wsRoot).catch((err) => ({ error: err })),
+                runOptionalJson(['--telemetry', wsRoot, '--format', 'json'], ['telemetry', '--json'], core.parseTelemetryJson, wsRoot),
+                runOptionalJson(['--cost', wsRoot, '--format', 'json'], ['--cost', wsRoot, '--json'], core.parseCostJson, wsRoot),
+                runOptionalJson(['env', 'policy', '--dir', wsRoot], null, core.parseEnvPolicyOutput, wsRoot)
+            ]);
+
+            if (telData) {
+                state.telemetry = telData;
+            }
+            if (costData) {
+                state.cost = costData;
+            }
+            if (policyData) {
+                state.envPolicy = policyData;
+            }
+
+            if (scanOutcome && !scanOutcome.error) {
+                const parsed = core.parseScanJson(scanOutcome.stdout);
+                if (parsed) {
+                    state.metrics = parsed;
+                    state.lastCommand = 'tzero --scan --format json';
+                    state.lastOutput = `Scanned ${parsed.total_files} files | ~${parsed.pruned_tokens} vs ${parsed.raw_tokens} tokens (${parsed.savings_pct}% saved)`;
+                }
+            } else if (scanOutcome && scanOutcome.error) {
+                state.lastOutput = `Scan telemetry unavailable: ${scanOutcome.error.message}`;
             }
         } catch (err) {
             state.lastOutput = `Scan telemetry unavailable: ${err.message}`;
         }
         updateUiTelemetry();
+    }
+
+    function toVsCodeSeverity(sev) {
+        if (sev === 'error') {
+            return vscode.DiagnosticSeverity.Error;
+        }
+        if (sev === 'warning') {
+            return vscode.DiagnosticSeverity.Warning;
+        }
+        return vscode.DiagnosticSeverity.Information;
+    }
+
+    async function refreshDiagnostics(targetDir, { interactive = false } = {}) {
+        if (!isWorkspaceTrusted()) {
+            diagnosticCollection.clear();
+            if (interactive) {
+                vscode.window.showWarningMessage('T-Zero: Security & AST diagnostics are disabled in untrusted workspaces.');
+            }
+            return [];
+        }
+
+        const scanDir = targetDir || getWorkspaceRoot();
+        if (!scanDir) {
+            return [];
+        }
+
+        try {
+            const res = await runTZeroCli(['--audit', scanDir, '--format', 'json'], scanDir);
+            const findings = core.parseAuditDiagnostics(res.stdout, scanDir);
+            const grouped = new Map();
+            for (const f of findings) {
+                const range = new vscode.Range(f.line, f.col, f.endLine, f.endCol);
+                const diag = new vscode.Diagnostic(range, f.message, toVsCodeSeverity(f.severity));
+                diag.source = 'tzero';
+                diag.code = f.rule;
+                if (!grouped.has(f.file)) {
+                    grouped.set(f.file, []);
+                }
+                grouped.get(f.file).push(diag);
+            }
+            diagnosticCollection.clear();
+            for (const [filePath, diags] of grouped.entries()) {
+                diagnosticCollection.set(vscode.Uri.file(filePath), diags);
+            }
+            return findings;
+        } catch (err) {
+            if (interactive) {
+                vscode.window.showErrorMessage(`T-Zero diagnostics failed: ${err.message}`);
+            }
+            return [];
+        }
+    }
+
+    let diagTimer = null;
+    function scheduleDiagnosticsRefresh(doc) {
+        if (!isWorkspaceTrusted()) {
+            return;
+        }
+        if (doc && doc.uri && doc.uri.scheme !== 'file') {
+            return;
+        }
+        const scanDir = getWorkspaceRoot() || (doc && doc.fileName ? path.dirname(doc.fileName) : undefined);
+        if (!scanDir) {
+            return;
+        }
+        if (diagTimer) {
+            clearTimeout(diagTimer);
+        }
+        diagTimer = setTimeout(() => {
+            diagTimer = null;
+            refreshDiagnostics(scanDir, { interactive: false }).catch(() => {});
+        }, 450);
     }
 
     async function executeOutputCommand(label, args, cwd, showDocLanguage) {
@@ -207,6 +322,10 @@ function activate(context) {
         const items = [
             { label: '$(star-full) ⭐ Star on GitHub (Official Repo)', command: 'tzero.star' },
             { label: '$(sync) Refresh Live AST Telemetry', command: 'tzero.refreshMetrics' },
+            { label: '$(key) EnvCloak Inspect Masked Secrets (env inspect)', command: 'tzero.envInspect' },
+            { label: '$(lock) EnvCloak Set .env Access Policy (deny / ask / cloaked)', command: 'tzero.envPolicy' },
+            { label: '$(check-all) Run Local CI Verification (local-ci)', command: 'tzero.localCi' },
+            { label: '$(warning) Refresh Problems Pane Diagnostics (--audit)', command: 'tzero.scanDiagnostics' },
             { label: '$(rocket) Initialize Workspace (tzero --init)', command: 'tzero.init' },
             { label: '$(list-tree) View Workspace Context Tree', command: 'tzero.showTree' },
             { label: '$(shield) Zero-Leak Secret Audit', command: 'tzero.audit' },
@@ -302,6 +421,155 @@ function activate(context) {
     const auditCmd = vscode.commands.registerCommand('tzero.audit', async () => {
         const wsRoot = getWorkspaceRoot() || '.';
         await executeOutputCommand('Zero-Leak Security Audit', ['--audit', wsRoot], wsRoot);
+        await refreshDiagnostics(wsRoot, { interactive: false });
+    });
+
+    const envInspectCmd = vscode.commands.registerCommand('tzero.envInspect', async () => {
+        if (!isWorkspaceTrusted()) {
+            vscode.window.showWarningMessage('T-Zero: EnvCloak inspect is disabled in untrusted workspaces.');
+            return;
+        }
+        const wsRoot = getWorkspaceRoot();
+        if (!wsRoot) {
+            vscode.window.showErrorMessage('Please open a workspace folder before running EnvCloak inspect.');
+            return;
+        }
+        const activeDoc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
+        let targetEnvFile = '.env';
+        if (activeDoc && activeDoc.fileName && path.basename(activeDoc.fileName).startsWith('.env')) {
+            const rel = path.relative(wsRoot, activeDoc.fileName);
+            if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) {
+                targetEnvFile = rel;
+            }
+        }
+        try {
+            let inspectRes = await runTZeroCli(['env', 'inspect', '--file', targetEnvFile, '--dir', wsRoot, '--json'], wsRoot);
+            let inspectData = core.parseEnvInspectJson(inspectRes.stdout);
+            if (!inspectData) {
+                inspectRes = await runTZeroCli(['env', 'inspect', '--file', targetEnvFile, '--dir', wsRoot], wsRoot);
+            }
+            const policyData = await runOptionalJson(['env', 'policy', '--dir', wsRoot], null, core.parseEnvPolicyOutput, wsRoot);
+            if (policyData) {
+                state.envPolicy = policyData;
+            }
+            const reportText = inspectData
+                ? core.formatEnvInspectReport(inspectData, policyData || state.envPolicy)
+                : ((inspectRes.stdout || inspectRes.stderr || '').trim() || 'No EnvCloak output.');
+
+            state.lastCommand = `tzero env inspect --file ${targetEnvFile} --json`;
+            state.lastOutput = reportText.slice(0, 4000);
+            outputChannel.clear();
+            outputChannel.appendLine(`$ ${getExecutablePath()} env inspect --file ${targetEnvFile} --dir ${wsRoot} --json`);
+            outputChannel.appendLine(reportText);
+            outputChannel.show(true);
+            updateUiTelemetry();
+
+            const modeLabel = (policyData || state.envPolicy || {}).mode || 'deny';
+            if (inspectData && inspectData.exists) {
+                vscode.window.showInformationMessage(
+                    `T-Zero EnvCloak (${modeLabel}): ${inspectData.masked_variables}/${inspectData.total_variables} variables masked safely in ${inspectData.path}.`
+                );
+            } else {
+                vscode.window.showInformationMessage(`T-Zero EnvCloak (${modeLabel}): No ${targetEnvFile} file found.`);
+            }
+        } catch (err) {
+            state.lastCommand = 'tzero env inspect --json';
+            state.lastOutput = `Error: ${err.message}`;
+            updateUiTelemetry();
+            vscode.window.showErrorMessage(`T-Zero EnvCloak inspect failed: ${err.message}`);
+        }
+    });
+
+    const envPolicyCmd = vscode.commands.registerCommand('tzero.envPolicy', async () => {
+        if (!isWorkspaceTrusted()) {
+            vscode.window.showWarningMessage('T-Zero: EnvCloak policy changes are disabled in untrusted workspaces.');
+            return;
+        }
+        const wsRoot = getWorkspaceRoot();
+        if (!wsRoot) {
+            vscode.window.showErrorMessage('Please open a workspace folder before setting EnvCloak policy.');
+            return;
+        }
+        const picked = await vscode.window.showQuickPick(
+            [
+                { label: 'deny', description: 'Hard-block raw .env reads by AI hooks (strictest default)' },
+                { label: 'ask', description: 'Prompt user before allowing AI hook .env access' },
+                { label: 'cloaked', description: 'Serve only prefix-masked TZREF_... handles' }
+            ],
+            { placeHolder: 'Select T-Zero EnvCloak .env Access Policy' }
+        );
+        if (!picked) {
+            return;
+        }
+        try {
+            const res = await runTZeroCli(['env', 'policy', '--mode', picked.label, '--dir', wsRoot], wsRoot);
+            const parsed = core.parseEnvPolicyOutput(res.stdout) || { mode: picked.label, source: '.tzero.env_policy.json', prefix_len: 6 };
+            state.envPolicy = parsed;
+            const out = (res.stdout || res.stderr || '').trim() || `Policy set to ${parsed.mode}`;
+            state.lastCommand = `tzero env policy --mode ${picked.label}`;
+            state.lastOutput = out;
+            outputChannel.clear();
+            outputChannel.appendLine(`$ ${getExecutablePath()} env policy --mode ${picked.label} --dir ${wsRoot}`);
+            outputChannel.appendLine(out);
+            outputChannel.show(true);
+            updateUiTelemetry();
+            vscode.window.showInformationMessage(`T-Zero EnvCloak policy set to '${parsed.mode}'.`);
+        } catch (err) {
+            vscode.window.showErrorMessage(`T-Zero EnvCloak policy update failed: ${err.message}`);
+        }
+    });
+
+    const localCiCmd = vscode.commands.registerCommand('tzero.localCi', async () => {
+        if (!isWorkspaceTrusted()) {
+            vscode.window.showWarningMessage('T-Zero: Local CI execution is disabled in untrusted workspaces.');
+            return;
+        }
+        const wsRoot = getWorkspaceRoot() || '.';
+        try {
+            let res = await runTZeroCli(['local-ci', '--dir', wsRoot, '--json'], wsRoot);
+            let report = core.parseLocalCiJson(res.stdout);
+            if (!report) {
+                res = await runTZeroCli(['local-ci', '--dir', wsRoot], wsRoot);
+                report = core.parseLocalCiJson(res.stdout);
+            }
+            const formatted = report
+                ? core.formatLocalCiReport(report)
+                : ((res.stdout || res.stderr || '').trim() || '(no output)');
+            state.lastCommand = 'tzero local-ci --json';
+            state.lastOutput = formatted.slice(0, 4000);
+            outputChannel.clear();
+            outputChannel.appendLine(`$ ${getExecutablePath()} local-ci --dir ${wsRoot} --json`);
+            outputChannel.appendLine(formatted);
+            outputChannel.show(true);
+            updateUiTelemetry();
+
+            if (report) {
+                const summaryMsg = `T-Zero Local CI: ${report.passed_steps}/${report.total_steps} gates passed (~${Number(report.estimated_actions_minutes_saved).toFixed(1)}m saved).`;
+                if (report.passed) {
+                    vscode.window.showInformationMessage(summaryMsg);
+                } else {
+                    vscode.window.showWarningMessage(`${summaryMsg} (${report.failed_steps} failed — see Output channel)`);
+                }
+            } else {
+                vscode.window.showInformationMessage('T-Zero: Local CI run complete (see Output channel).');
+            }
+        } catch (err) {
+            state.lastCommand = 'tzero local-ci --json';
+            state.lastOutput = `Error: ${err.message}`;
+            updateUiTelemetry();
+            vscode.window.showErrorMessage(`T-Zero Local CI failed: ${err.message}`);
+        }
+    });
+
+    const scanDiagnosticsCmd = vscode.commands.registerCommand('tzero.scanDiagnostics', async () => {
+        const wsRoot = getWorkspaceRoot();
+        const findings = await refreshDiagnostics(wsRoot, { interactive: true });
+        if (isWorkspaceTrusted() && wsRoot) {
+            state.lastCommand = 'tzero --audit --format json';
+            state.lastOutput = `Problems Pane updated: ${findings.length} diagnostic finding(s) across workspace.`;
+            updateUiTelemetry();
+            vscode.window.showInformationMessage(`T-Zero Diagnostics: ${findings.length} finding(s) reported in Problems pane.`);
+        }
     });
 
     const openDashCmd = vscode.commands.registerCommand('tzero.openDashboard', () => {
@@ -539,16 +807,22 @@ function activate(context) {
 
     context.subscriptions.push(
         outputChannel,
+        diagnosticCollection,
         codeLensEmitter,
         statusBar,
         vscode.window.registerWebviewViewProvider('tzero.cockpitView', sidebarProvider),
         vscode.languages.registerCodeLensProvider(selector, codeLensProvider),
         vscode.window.onDidChangeActiveTextEditor((editor) => updateActiveEditorMetrics(editor)),
+        vscode.workspace.onDidOpenTextDocument((doc) => {
+            scheduleDiagnosticsRefresh(doc);
+        }),
         vscode.workspace.onDidSaveTextDocument((doc) => {
             explainCache.delete(doc.fileName);
             codeLensEmitter.fire();
             refreshWorkspaceMetrics();
+            scheduleDiagnosticsRefresh(doc);
         }),
+        { dispose: () => { if (diagTimer) { clearTimeout(diagTimer); diagTimer = null; } } },
         refreshMetricsCmd,
         openMenuCmd,
         starCmd,
@@ -557,6 +831,10 @@ function activate(context) {
         compressSelCmd,
         showTreeCmd,
         auditCmd,
+        envInspectCmd,
+        envPolicyCmd,
+        localCiCmd,
+        scanDiagnosticsCmd,
         openDashCmd,
         reviewCmd,
         watchCmd,
@@ -583,8 +861,9 @@ function activate(context) {
 
     updateActiveEditorMetrics(vscode.window.activeTextEditor);
     refreshWorkspaceMetrics();
+    scheduleDiagnosticsRefresh();
 
-    if (getConfig().get('autoInitOnOpen')) {
+    if (getConfig().get('autoInitOnOpen') && isWorkspaceTrusted()) {
         const wsRoot = getWorkspaceRoot();
         if (wsRoot && !fs.existsSync(path.join(wsRoot, '.tzero')) && !fs.existsSync(path.join(wsRoot, '.mcp.json'))) {
             runTZeroCli(['--init', 'all'], wsRoot).then(() => refreshWorkspaceMetrics()).catch(() => {});

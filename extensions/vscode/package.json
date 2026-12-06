@@ -69,7 +69,8 @@
       },
       {
         "command": "tzero.refreshMetrics",
-        "title": "T-Zero: Refresh Live AST Telemetry"
+        "title": "T-Zero: Refresh Live AST Telemetry",
+        "icon": "$(sync)"
       },
       {
         "command": "tzero.init",
@@ -178,6 +179,26 @@
       {
         "command": "tzero.hypervisor",
         "title": "T-Zero: Run Swarm Hypervisor & VRAM Scheduler (hypervisor status)"
+      },
+      {
+        "command": "tzero.envInspect",
+        "title": "T-Zero: EnvCloak Inspect Masked Secrets (env inspect)",
+        "icon": "$(key)"
+      },
+      {
+        "command": "tzero.envPolicy",
+        "title": "T-Zero: EnvCloak Set .env Access Policy (deny / ask / cloaked)",
+        "icon": "$(lock)"
+      },
+      {
+        "command": "tzero.localCi",
+        "title": "T-Zero: Run Local CI & Pre-Push Verification (local-ci)",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "tzero.scanDiagnostics",
+        "title": "T-Zero: Refresh Problems Pane Security & AST Diagnostics",
+        "icon": "$(warning)"
       }
     ],
     "menus": {
@@ -228,6 +249,36 @@
         {
           "command": "tzero.debt",
           "group": "tzero@4"
+        },
+        {
+          "command": "tzero.envInspect",
+          "group": "tzero@5"
+        },
+        {
+          "command": "tzero.localCi",
+          "group": "tzero@6"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "tzero.refreshMetrics",
+          "when": "view == tzero.cockpitView",
+          "group": "navigation"
+        },
+        {
+          "command": "tzero.envInspect",
+          "when": "view == tzero.cockpitView",
+          "group": "navigation"
+        },
+        {
+          "command": "tzero.localCi",
+          "when": "view == tzero.cockpitView",
+          "group": "navigation"
+        },
+        {
+          "command": "tzero.scanDiagnostics",
+          "when": "view == tzero.cockpitView",
+          "group": "navigation"
         }
       ]
     },
