@@ -52,7 +52,10 @@ class TokenCostCalculator:
         "OpenAI GPT-4o": 2.50,
         "Google Gemini 2.5 Pro": 1.25,
         "Google Gemini 1.5 Pro": 1.25,
-        "DeepSeek V3": 0.14
+        "DeepSeek V3": 0.14,
+        "nvidia/llama-3.1-nemotron-70b-instruct": 0.70,
+        "nvidia/llama-3.3-nemotron-super-49b-v1": 0.45,
+        "nvidia/llama-3.1-nemotron-ultra-253b-v1": 1.20,
     }
 
     QUERIES_PER_MONTH_BENCHMARK = 5500  # 5 developers x 50 prompts/day x 22 work days

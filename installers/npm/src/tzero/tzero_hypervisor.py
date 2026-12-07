@@ -76,9 +76,20 @@ class ModelProfile:
         low = name.lower()
         if "1m" in low or "gemini" in low:
             window = 1_000_000
+        elif "256k" in low or "nemotron-ultra" in low or ("nemotron" in low and "ultra" in low):
+            window = 256_000
         elif "200k" in low or "claude" in low or "opus" in low or "sonnet" in low:
             window = 200_000
-        elif "128k" in low or "gpt-4" in low or "o1" in low or "o3" in low:
+        elif (
+            "128k" in low
+            or "nemotron" in low
+            or "nvidia" in low
+            or "nim" in low
+            or "super" in low
+            or "gpt-4" in low
+            or "o1" in low
+            or "o3" in low
+        ):
             window = 128_000
         elif "64k" in low or "deepseek" in low:
             window = 64_000
@@ -818,28 +829,134 @@ class HardwareLoadScheduler:
         return 42.0
 
     @staticmethod
-    def sample_telemetry(override: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        ram_pct = 40.0 if override is not None else HardwareLoadScheduler._sample_host_ram_pct()
-        tel: Dict[str, Any] = {
-            "gpu_name": "CPU/Integrated",
-            "vram_total_mb": 0,
-            "vram_used_mb": 0,
-            "vram_used_pct": 0.0,
-            "gpu_util_pct": 0.0,
-            "nvme_queue_depth": 1,
-            "ram_used_pct": ram_pct,
-            "active_local_jobs": 0,
-            "pcie_bandwidth_gbps": 15.75,
-            "cpu_count": os.cpu_count() or 4,
-            "source": "host-telemetry",
-        }
+    def _safe_float(val: Any) -> Optional[float]:
+        try:
+            s = str(val).strip()
+            if not s or "n/a" in s.lower():
+                return None
+            return float(s)
+        except (TypeError, ValueError):
+            return None
 
-        if not override and shutil.which("nvidia-smi"):
+    @classmethod
+    def _aggregate_gpu_rows(
+        cls,
+        gpus: List[Dict[str, Any]],
+        tel: Dict[str, Any],
+        backend: str,
+    ) -> None:
+        if not gpus:
+            return
+        gpu_count = len(gpus)
+        names = [str(g.get("name") or "NVIDIA GPU") for g in gpus]
+        unique_names = list(dict.fromkeys(names))
+        if gpu_count == 1:
+            gpu_name = names[0]
+        elif len(unique_names) == 1:
+            gpu_name = f"{gpu_count}x {unique_names[0]}"
+        else:
+            gpu_name = ", ".join(names)
+
+        tot_mb = sum(int(g.get("vram_total_mb") or 0) for g in gpus)
+        used_mb = sum(int(g.get("vram_used_mb") or 0) for g in gpus)
+        free_mb = sum(int(g.get("vram_free_mb") or 0) for g in gpus)
+        utils = [float(g.get("gpu_util_pct") or 0.0) for g in gpus]
+        temps = [float(g["temp_c"]) for g in gpus if g.get("temp_c") is not None]
+        powers = [float(g["power_w"]) for g in gpus if g.get("power_w") is not None]
+
+        tel["gpu_name"] = gpu_name
+        tel["gpu_count"] = gpu_count
+        tel["gpus"] = gpus
+        tel["vram_total_mb"] = tot_mb
+        tel["vram_used_mb"] = used_mb
+        tel["vram_free_mb"] = free_mb
+        tel["vram_used_pct"] = round((used_mb / tot_mb) * 100.0, 1) if tot_mb > 0 else 0.0
+        tel["gpu_util_pct"] = round(sum(utils) / gpu_count, 1)
+        tel["gpu_util_max_pct"] = round(max(utils), 1)
+        tel["gpu_temp_c"] = round(max(temps), 1) if temps else None
+        tel["gpu_power_w"] = round(sum(powers), 2) if powers else None
+        tel["telemetry_backend"] = backend
+        tel["source"] = "nvidia-smi"
+
+    @classmethod
+    def _sample_pynvml(cls) -> List[Dict[str, Any]]:
+        try:
+            import pynvml  # type: ignore
+        except Exception:
+            return []
+
+        gpus: List[Dict[str, Any]] = []
+        initialized = False
+        try:
+            pynvml.nvmlInit()
+            initialized = True
+            count = int(pynvml.nvmlDeviceGetCount())
+            for idx in range(count):
+                handle = pynvml.nvmlDeviceGetHandleByIndex(idx)
+                raw_name = pynvml.nvmlDeviceGetName(handle)
+                name = raw_name.decode("utf-8", errors="ignore") if isinstance(raw_name, bytes) else str(raw_name)
+                mem = pynvml.nvmlDeviceGetMemoryInfo(handle)
+                tot_mb = int(mem.total // (1024 * 1024))
+                used_mb = int(mem.used // (1024 * 1024))
+                free_mb = int(mem.free // (1024 * 1024))
+                util_pct = 0.0
+                try:
+                    util = pynvml.nvmlDeviceGetUtilizationRates(handle)
+                    util_pct = float(util.gpu)
+                except Exception:
+                    pass
+                temp_c: Optional[float] = None
+                try:
+                    temp_c = float(pynvml.nvmlDeviceGetTemperature(handle, getattr(pynvml, "NVML_TEMPERATURE_GPU", 0)))
+                except Exception:
+                    pass
+                power_w: Optional[float] = None
+                try:
+                    power_w = round(float(pynvml.nvmlDeviceGetPowerUsage(handle)) / 1000.0, 2)
+                except Exception:
+                    pass
+                compute_cap: Optional[str] = None
+                try:
+                    maj, min_v = pynvml.nvmlDeviceGetCudaComputeCapability(handle)
+                    compute_cap = f"{maj}.{min_v}"
+                except Exception:
+                    pass
+                gpus.append({
+                    "index": idx,
+                    "name": name,
+                    "vram_total_mb": tot_mb,
+                    "vram_used_mb": used_mb,
+                    "vram_free_mb": free_mb,
+                    "gpu_util_pct": util_pct,
+                    "temp_c": temp_c,
+                    "power_w": power_w,
+                    "compute_capability": compute_cap,
+                })
+        except Exception:
+            return []
+        finally:
+            if initialized:
+                try:
+                    pynvml.nvmlShutdown()
+                except Exception:
+                    pass
+        return gpus
+
+    @classmethod
+    def _sample_nvidia_smi(cls) -> List[Dict[str, Any]]:
+        if not shutil.which("nvidia-smi"):
+            return []
+        queries = (
+            "name,memory.total,memory.used,utilization.gpu,memory.free,temperature.gpu,power.draw",
+            "name,memory.total,memory.used,utilization.gpu",
+        )
+        stdout_text = ""
+        for query in queries:
             try:
                 proc = subprocess.run(
                     [
                         "nvidia-smi",
-                        "--query-gpu=name,memory.total,memory.used,utilization.gpu",
+                        f"--query-gpu={query}",
                         "--format=csv,noheader,nounits",
                     ],
                     capture_output=True,
@@ -849,22 +966,76 @@ class HardwareLoadScheduler:
                     errors="ignore",
                 )
                 if proc.returncode == 0 and proc.stdout.strip():
-                    parts = [p.strip() for p in proc.stdout.strip().splitlines()[0].split(",")]
-                    if len(parts) >= 3:
-                        tot = float(parts[1])
-                        used = float(parts[2])
-                        tel["gpu_name"] = parts[0]
-                        tel["vram_total_mb"] = int(tot)
-                        tel["vram_used_mb"] = int(used)
-                        tel["vram_used_pct"] = round((used / tot) * 100.0, 1) if tot > 0 else 0.0
-                        if len(parts) >= 4:
-                            try:
-                                tel["gpu_util_pct"] = float(parts[3])
-                            except ValueError:
-                                pass
-                        tel["source"] = "nvidia-smi"
+                    stdout_text = proc.stdout.strip()
+                    break
             except Exception:
-                pass
+                continue
+
+        if not stdout_text:
+            return []
+
+        gpus: List[Dict[str, Any]] = []
+        for idx, line in enumerate(stdout_text.splitlines()):
+            if not line.strip():
+                continue
+            parts = [p.strip() for p in line.split(",")]
+            if len(parts) < 3:
+                continue
+            tot = cls._safe_float(parts[1])
+            used = cls._safe_float(parts[2])
+            if tot is None or used is None:
+                continue
+            tot_mb = int(tot)
+            used_mb = int(used)
+            util_val = cls._safe_float(parts[3]) if len(parts) >= 4 else None
+            free_val = cls._safe_float(parts[4]) if len(parts) >= 5 else None
+            free_mb = int(free_val) if free_val is not None else max(0, tot_mb - used_mb)
+            temp_c = cls._safe_float(parts[5]) if len(parts) >= 6 else None
+            power_w = cls._safe_float(parts[6]) if len(parts) >= 7 else None
+            gpus.append({
+                "index": idx,
+                "name": parts[0],
+                "vram_total_mb": tot_mb,
+                "vram_used_mb": used_mb,
+                "vram_free_mb": free_mb,
+                "gpu_util_pct": util_val if util_val is not None else 0.0,
+                "temp_c": temp_c,
+                "power_w": power_w,
+            })
+        return gpus
+
+    @staticmethod
+    def sample_telemetry(override: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        ram_pct = 40.0 if override is not None else HardwareLoadScheduler._sample_host_ram_pct()
+        tel: Dict[str, Any] = {
+            "gpu_name": "CPU/Integrated",
+            "gpu_count": 0,
+            "gpus": [],
+            "vram_total_mb": 0,
+            "vram_used_mb": 0,
+            "vram_free_mb": 0,
+            "vram_used_pct": 0.0,
+            "gpu_util_pct": 0.0,
+            "gpu_util_max_pct": 0.0,
+            "gpu_temp_c": None,
+            "gpu_power_w": None,
+            "nvme_queue_depth": 1,
+            "ram_used_pct": ram_pct,
+            "active_local_jobs": 0,
+            "pcie_bandwidth_gbps": 15.75,
+            "cpu_count": os.cpu_count() or 4,
+            "telemetry_backend": "host-telemetry",
+            "source": "host-telemetry",
+        }
+
+        if not override:
+            nvml_gpus = HardwareLoadScheduler._sample_pynvml()
+            if nvml_gpus:
+                HardwareLoadScheduler._aggregate_gpu_rows(nvml_gpus, tel, backend="pynvml")
+            else:
+                smi_gpus = HardwareLoadScheduler._sample_nvidia_smi()
+                if smi_gpus:
+                    HardwareLoadScheduler._aggregate_gpu_rows(smi_gpus, tel, backend="nvidia-smi")
 
         if override:
             tel.update(override)
@@ -872,8 +1043,109 @@ class HardwareLoadScheduler:
             used = float(tel.get("vram_used_mb") or 0)
             if "vram_used_pct" not in override and tot > 0 and used >= 0:
                 tel["vram_used_pct"] = round((used / tot) * 100.0, 1)
+            elif "vram_used_mb" not in override and "vram_used_pct" in override and tot > 0:
+                used = round(tot * (float(override["vram_used_pct"]) / 100.0))
+                tel["vram_used_mb"] = int(used)
+            if "vram_free_mb" not in override and tot > 0:
+                tel["vram_free_mb"] = max(0, int(tot) - int(tel.get("vram_used_mb") or 0))
+            if "gpu_count" not in override and tot > 0:
+                tel["gpu_count"] = max(1, int(tel.get("gpu_count") or 1))
+            tel["telemetry_backend"] = "override"
             tel["source"] = "override"
         return tel
+
+    @staticmethod
+    def estimate_model_vram_mb(model_name: str = "auto") -> int:
+        low = (model_name or "auto").strip().lower()
+        if "405b" in low or "253b" in low or "ultra" in low:
+            return 220_000
+        if "70b" in low or "72b" in low:
+            return 42_000
+        if "49b" in low or "super" in low:
+            return 28_000
+        if "32b" in low or "34b" in low:
+            return 20_000
+        if "14b" in low or "13b" in low:
+            return 10_000
+        m = re.search(r"(\d+(?:\.\d+)?)\s*b\b", low)
+        if m:
+            return max(2_048, int(float(m.group(1)) * 650))
+        if "nano" in low or "8b" in low or "7b" in low or "qwen" in low or "ollama" in low:
+            return 6_000
+        if "nemotron" in low or "nvidia" in low or "nim" in low:
+            return 16_000
+        return 6_000
+
+    @classmethod
+    def select_execution_target(
+        cls,
+        model_name: str = "auto",
+        required_vram_mb: Optional[int] = None,
+        local_nim_available: Optional[bool] = None,
+        local_ollama_available: Optional[bool] = None,
+        telemetry_override: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Selects `local_nim` vs `local_ollama` vs `cloud_nim` based on free VRAM fit, with safe CPU-only fallback."""
+        tel = cls.sample_telemetry(override=telemetry_override)
+        req_mb = int(required_vram_mb) if required_vram_mb is not None else cls.estimate_model_vram_mb(model_name)
+        vram_total_mb = int(tel.get("vram_total_mb") or 0)
+        vram_free_mb = int(tel.get("vram_free_mb") or 0)
+        vram_used_pct = float(tel.get("vram_used_pct") or 0.0)
+        if vram_free_mb <= 0 and vram_total_mb > 0 and vram_used_pct < 100.0:
+            vram_free_mb = max(0, int(round(vram_total_mb * (1.0 - vram_used_pct / 100.0))))
+
+        low = (model_name or "auto").strip().lower()
+        is_nim_model = any(tok in low for tok in ("nemotron", "nvidia", "nim"))
+        cpu_only = vram_total_mb <= 0
+        fits_vram = (not cpu_only) and (vram_free_mb >= req_mb) and (vram_used_pct < 85.0)
+
+        if cpu_only:
+            if local_ollama_available is True and req_mb <= 6_000 and not is_nim_model:
+                target = "local_ollama"
+                mode = "cpu_fallback"
+                reason = "No discrete GPU VRAM detected: falling back to CPU-only local Ollama runtime."
+            else:
+                target = "cloud_nim"
+                mode = "cpu_fallback"
+                reason = "No discrete GPU VRAM detected (CPU-only fallback): routing inference to Cloud NIM."
+        elif fits_vram:
+            mode = "gpu_local"
+            if local_nim_available is True or (local_nim_available is None and (is_nim_model or req_mb >= 12_000)):
+                target = "local_nim"
+                reason = f"Free VRAM ({vram_free_mb} MB) fits model ({req_mb} MB): routing to Local NIM container."
+            elif local_ollama_available is not False:
+                target = "local_ollama"
+                reason = f"Free VRAM ({vram_free_mb} MB) fits lightweight model ({req_mb} MB): routing to Local Ollama."
+            elif local_nim_available is not False:
+                target = "local_nim"
+                reason = f"Free VRAM ({vram_free_mb} MB) fits model ({req_mb} MB): routing to Local NIM."
+            else:
+                target = "cloud_nim"
+                mode = "cloud_fallback"
+                reason = "Local GPU runtimes disabled: routing to Cloud NIM."
+        else:
+            target = "cloud_nim"
+            mode = "cloud_offload"
+            reason = (
+                f"Insufficient free VRAM ({vram_free_mb} MB free vs {req_mb} MB required, {vram_used_pct:.1f}% used): "
+                "offloading to Cloud NIM."
+            )
+
+        return {
+            "target": target,
+            "execution_mode": mode,
+            "model_name": model_name,
+            "required_vram_mb": req_mb,
+            "vram_total_mb": vram_total_mb,
+            "total_vram_mb": vram_total_mb,
+            "vram_free_mb": vram_free_mb,
+            "free_vram_mb": vram_free_mb,
+            "vram_used_pct": vram_used_pct,
+            "fits_vram": fits_vram,
+            "cpu_only": cpu_only,
+            "reason": reason,
+            "telemetry": tel,
+        }
 
     @classmethod
     def evaluate_dispatch(
@@ -881,6 +1153,8 @@ class HardwareLoadScheduler:
         task_weight: str = "heavy_ast",
         requested_tokens: int = 32_000,
         telemetry_override: Optional[Dict[str, Any]] = None,
+        model_name: str = "auto",
+        required_vram_mb: Optional[int] = None,
     ) -> Dict[str, Any]:
         tel = cls.sample_telemetry(override=telemetry_override)
         vram_pct = float(tel.get("vram_used_pct", 0.0))
@@ -898,6 +1172,12 @@ class HardwareLoadScheduler:
 
         vram_pressure = "critical" if high_vram else ("elevated" if medium_vram else "nominal")
         io_pressure = "saturated" if high_io else "nominal"
+
+        target_info = cls.select_execution_target(
+            model_name=model_name,
+            required_vram_mb=required_vram_mb,
+            telemetry_override=tel,
+        )
 
         if high_vram or (high_io and is_heavy):
             if is_light:
@@ -943,6 +1223,11 @@ class HardwareLoadScheduler:
 
         return {
             **plan,
+            "execution_target": target_info["target"],
+            "execution_mode": target_info["execution_mode"],
+            "vram_free_mb": target_info["vram_free_mb"],
+            "fits_vram": target_info["fits_vram"],
+            "cpu_only": target_info["cpu_only"],
             "vram_pressure": vram_pressure,
             "io_pressure": io_pressure,
             "health_score": max(5, 100 - min(95, int(round(vram_pct * 0.55)) + min(25, nvme_q) * 2)),

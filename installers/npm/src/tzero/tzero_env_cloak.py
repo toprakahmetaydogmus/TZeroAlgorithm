@@ -353,11 +353,54 @@ def set_env_access_policy(mode: str, workspace_dir: str = ".", prefix_len: int =
     return {"policy_path": str(policy_path), **payload}
 
 
+def inspect_env_files(root_dir: str = ".", prefix_len: int = 6) -> Dict[str, Any]:
+    """Inspect all workspace dotenv files and return strictly cloaked descriptors (zero raw secrets)."""
+    ws_root = os.path.realpath(root_dir or ".")
+    files: List[Dict[str, Any]] = []
+    total_vars = 0
+    masked_vars = 0
+    for env_path in _find_env_files(ws_root):
+        rep = cloak_env_file(env_path.name, workspace_dir=ws_root, prefix_len=prefix_len)
+        files.append(rep)
+        total_vars += int(rep.get("total_variables", 0))
+        masked_vars += int(rep.get("masked_variables", 0))
+    return {
+        "workspace_dir": ws_root,
+        "files": files,
+        "total_files": len(files),
+        "total_variables": total_vars,
+        "masked_variables": masked_vars,
+        "policy": get_env_access_policy(ws_root),
+    }
+
+
+_TZREF_RE = re.compile(r"\b(TZREF_[0-9a-fA-F]{8})\b")
+_RAW_NVAPI_RE = re.compile(r"\bnvapi-[A-Za-z0-9_-]{20,}\b")
+
+
+class _ClassOrInstanceMethod:
+    """Allows a helper to be called both on an EnvCloak instance and directly on EnvCloak."""
+
+    def __init__(self, fn: Any) -> None:
+        self._fn = fn
+
+    def __get__(self, instance: Any, owner: Any = None) -> Any:
+        def _bound(*args: Any, **kwargs: Any) -> Any:
+            return self._fn(instance, owner, *args, **kwargs)
+        return _bound
+
+
 class EnvCloak:
     """Zero-Leak credential broker: loads secrets locally in-memory and scrubs any echoes."""
 
-    def __init__(self, workspace_dir: str = ".", env_files: Optional[Sequence[str | Path]] = None) -> None:
-        self.workspace_dir = os.path.realpath(workspace_dir or ".")
+    def __init__(
+        self,
+        workspace_dir: str = ".",
+        env_files: Optional[Sequence[str | Path]] = None,
+        root_dir: Optional[str] = None,
+    ) -> None:
+        effective_dir = root_dir if root_dir is not None else workspace_dir
+        self.workspace_dir = os.path.realpath(effective_dir or ".")
         self._secrets: Dict[str, str] = {}
         self._meta_by_key: Dict[str, Dict[str, Any]] = {}
         self._ref_to_key: Dict[str, str] = {}
@@ -401,7 +444,43 @@ class EnvCloak:
             b64_enc = base64.b64encode(raw_val.encode("utf-8", errors="ignore")).decode("ascii")
             if b64_enc and len(b64_enc) >= 8:
                 cleaned = cleaned.replace(b64_enc, replacement)
+        cleaned = _RAW_NVAPI_RE.sub("nvapi-***[REDACTED:nvidia_nim]", cleaned)
         return cleaned
+
+    @_ClassOrInstanceMethod
+    def scrub_text(
+        instance: Optional["EnvCloak"],
+        owner: Any,
+        text: str,
+        root_dir: Optional[str] = None,
+    ) -> str:
+        """Scrub raw, URL-encoded, and base64-encoded secrets from text."""
+        cloak = instance if (instance is not None and root_dir is None) else owner(root_dir=root_dir or ".")
+        return cloak.sanitize_text(text)
+
+    @_ClassOrInstanceMethod
+    def resolve_handle(
+        instance: Optional["EnvCloak"],
+        owner: Any,
+        handle: str,
+        root_dir: Optional[str] = None,
+    ) -> Optional[Tuple[str, str]]:
+        """Resolve a `TZREF_xxxxxxxx` handle strictly in-memory to `(env_name, real_value)` or `None`."""
+        if not handle:
+            return None
+        cloak = instance if (instance is not None and root_dir is None) else owner(root_dir=root_dir or ".")
+        candidate = str(handle).strip()
+        if candidate.lower().startswith("bearer "):
+            candidate = candidate[7:].strip()
+        ref = candidate if candidate in cloak._ref_to_key else None
+        if ref is None:
+            m = _TZREF_RE.search(candidate)
+            if m and m.group(1) in cloak._ref_to_key:
+                ref = m.group(1)
+        if ref is None:
+            return None
+        key_name = cloak._ref_to_key[ref]
+        return (key_name, cloak._secrets[key_name])
 
     def run_with_cloaked_env(
         self,

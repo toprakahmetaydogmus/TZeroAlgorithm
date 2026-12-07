@@ -35,6 +35,23 @@ from typing import Dict, List, Set, Tuple, Optional, Any
 
 _IGNORE_RULES_CACHE: Dict[str, List[str]] = {}
 
+
+def _get_native_rust_bridge() -> Optional[Any]:
+    """Return RustCoreBridge only when a native PyO3 Rust module is loaded cleanly."""
+    try:
+        from tzero.tzero_rust_bridge import get_bridge
+
+        bridge = get_bridge()
+        if (
+            bridge is not None
+            and bridge.is_native_available()
+            and bridge.backend() == "pyo3"
+        ):
+            return bridge
+    except Exception:
+        pass
+    return None
+
 def get_ignore_patterns(base_dir: str) -> List[str]:
     """Reads .gitignore and .tzeroignore patterns from project directory."""
     if base_dir in _IGNORE_RULES_CACHE:
@@ -837,6 +854,44 @@ class LocalSemanticCodeSearch:
         self.total_docs = len(self.chunks)
         self.avg_doc_len = total_len / max(1, self.total_docs)
 
+    def _native_bm25_scores(self, query: str, top_k: int) -> Optional[List[Tuple[float, int]]]:
+        bridge = _get_native_rust_bridge()
+        if bridge is None or not hasattr(bridge, "bm25_search"):
+            return None
+        try:
+            documents = [
+                {
+                    "id": str(idx),
+                    "path": c["file"],
+                    "content": " ".join(
+                        part
+                        for part in (
+                            c.get("symbol_name", ""),
+                            c.get("docstring", ""),
+                            c.get("snippet", ""),
+                        )
+                        if part
+                    ),
+                }
+                for idx, c in enumerate(self.chunks)
+            ]
+            hits = bridge.bm25_search(
+                documents, query, top_k=max(len(self.chunks), int(top_k) * 4)
+            )
+            if not isinstance(hits, list):
+                return None
+            out: List[Tuple[float, int]] = []
+            for hit in hits:
+                if not isinstance(hit, dict) or "id" not in hit or "score" not in hit:
+                    continue
+                idx = int(hit["id"])
+                score = float(hit["score"])
+                if 0 <= idx < len(self.chunks) and score > 0.0:
+                    out.append((score, idx))
+            return out
+        except Exception:
+            return None
+
     def search(self, query: str, top_k: int = 5) -> List[Dict[str, Any]]:
         """Performs hybrid BM25 + Symbol Match search with Reciprocal Rank Fusion (RRF)."""
         q_tokens = self._tokenize(query)
@@ -845,25 +900,28 @@ class LocalSemanticCodeSearch:
 
         k1 = 1.5
         b = 0.75
-        bm25_scores = []
+        native_bm25 = self._native_bm25_scores(query, top_k)
+        use_native_bm25 = native_bm25 is not None
+        bm25_scores = native_bm25 if use_native_bm25 else []
         symbol_scores = []
         docstring_scores = []
         q_lower = query.strip().lower()
 
         for idx, chunk in enumerate(self.chunks):
-            # 1. BM25 score
-            score = 0.0
-            doc_len = chunk["length"]
-            term_counts = chunk["term_counts"]
-            for q in q_tokens:
-                if q in term_counts:
-                    tf = term_counts[q]
-                    df = self.doc_freqs.get(q, 0)
-                    idf = math.log((self.total_docs - df + 0.5) / (df + 0.5) + 1.0)
-                    tf_norm = (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * (doc_len / self.avg_doc_len)))
-                    score += idf * tf_norm
-            if score > 0.0:
-                bm25_scores.append((score, idx))
+            # 1. BM25 score (pure-Python fallback when native Rust is not loaded)
+            if not use_native_bm25:
+                score = 0.0
+                doc_len = chunk["length"]
+                term_counts = chunk["term_counts"]
+                for q in q_tokens:
+                    if q in term_counts:
+                        tf = term_counts[q]
+                        df = self.doc_freqs.get(q, 0)
+                        idf = math.log((self.total_docs - df + 0.5) / (df + 0.5) + 1.0)
+                        tf_norm = (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * (doc_len / self.avg_doc_len)))
+                        score += idf * tf_norm
+                if score > 0.0:
+                    bm25_scores.append((score, idx))
 
             # 2. Exact / Prefix Symbol Score
             sym = chunk.get("symbol_name", "").lower()
@@ -887,10 +945,14 @@ class LocalSemanticCodeSearch:
                     doc_score = overlap * 2.0
                     docstring_scores.append((doc_score, idx))
 
-        # Sort each channel
-        bm25_scores.sort(key=lambda x: x[0], reverse=True)
-        symbol_scores.sort(key=lambda x: x[0], reverse=True)
-        docstring_scores.sort(key=lambda x: x[0], reverse=True)
+        # Sort each channel with deterministic tie-breaking
+        def _channel_key(item: Tuple[float, int]) -> Tuple[float, str, int, int]:
+            c = self.chunks[item[1]]
+            return (-item[0], c["file"], c["start_line"], item[1])
+
+        bm25_scores.sort(key=_channel_key)
+        symbol_scores.sort(key=_channel_key)
+        docstring_scores.sort(key=_channel_key)
 
         bm25_ranks = {idx: rank + 1 for rank, (_, idx) in enumerate(bm25_scores)}
         symbol_ranks = {idx: rank + 1 for rank, (_, idx) in enumerate(symbol_scores)}
@@ -916,7 +978,7 @@ class LocalSemanticCodeSearch:
 
             fused_scores.append((rrf_score, idx))
 
-        fused_scores.sort(key=lambda x: x[0], reverse=True)
+        fused_scores.sort(key=_channel_key)
 
         results = []
         seen_ranges = set()
@@ -2589,24 +2651,53 @@ class RepositoryPageRank:
                             out_edges[u].add(v)
                             in_edges[v].add(u)
 
-        # Power iteration
-        scores = [1.0 / N] * N
-        for _ in range(max_iter):
-            new_scores = [(1.0 - damping) / N] * N
-            dangling_sum = sum(scores[i] for i in range(N) if not out_edges[i])
-            dangling_alloc = (damping * dangling_sum) / N
+        # Opportunistically use native Rust PageRank when PyO3 core is loaded
+        scores: Optional[List[float]] = None
+        bridge = _get_native_rust_bridge()
+        if bridge is not None and hasattr(bridge, "compute_pagerank") and out_edges:
+            try:
+                rust_edges = [
+                    {"source": nodes[u], "target": nodes[v], "kind": "import"}
+                    for u in sorted(out_edges)
+                    for v in sorted(out_edges[u])
+                ]
+                rust_ranks = bridge.compute_pagerank(
+                    rust_edges, damping=damping, max_iter=max_iter
+                )
+                if isinstance(rust_ranks, list) and rust_ranks:
+                    score_map = {
+                        str(r["node"]): float(r["score"])
+                        for r in rust_ranks
+                        if isinstance(r, dict) and "node" in r and "score" in r
+                    }
+                    if score_map:
+                        isolated_score = (1.0 - damping) / N
+                        scores = [score_map.get(nodes[i], isolated_score) for i in range(N)]
+            except Exception:
+                scores = None
 
-            for i in range(N):
-                new_scores[i] += dangling_alloc
-                for parent in in_edges[i]:
-                    out_deg = len(out_edges[parent])
-                    if out_deg > 0:
-                        new_scores[i] += damping * (scores[parent] / out_deg)
+        # Pure-Python power iteration fallback
+        if scores is None:
+            scores = [1.0 / N] * N
+            for _ in range(max_iter):
+                new_scores = [(1.0 - damping) / N] * N
+                dangling_sum = sum(scores[i] for i in range(N) if not out_edges[i])
+                dangling_alloc = (damping * dangling_sum) / N
 
-            scores = new_scores
+                for i in range(N):
+                    new_scores[i] += dangling_alloc
+                    for parent in in_edges[i]:
+                        out_deg = len(out_edges[parent])
+                        if out_deg > 0:
+                            new_scores[i] += damping * (scores[parent] / out_deg)
 
-        # Rank
-        ranked_indices = sorted(range(N), key=lambda i: scores[i], reverse=True)
+                scores = new_scores
+
+        # Deterministic ranking with tie-breaking by inbound degree and node path
+        ranked_indices = sorted(
+            range(N),
+            key=lambda i: (-scores[i], -len(in_edges[i]), nodes[i]),
+        )
         results = []
         for idx in ranked_indices[:top_k]:
             file_p = nodes[idx]
