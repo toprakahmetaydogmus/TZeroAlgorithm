@@ -24,7 +24,7 @@ import webbrowser
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-CURRENT_VERSION = "12.4.2"
+CURRENT_VERSION = "12.4.4"
 REPO_URL = "https://github.com/toprakahmetaydogmus/TZeroAlgorithm"
 RELEASES_URL = f"{REPO_URL}/releases"
 PYPI_URL = "https://pypi.org/project/tzero-mcp/"
@@ -42,8 +42,6 @@ _SHA256_RE = re.compile(r"([0-9a-fA-F]{64})")
 
 # Official Crypto Donation Addresses (100% Free & Open-Source Sustenance)
 CRYPTO_ETH = "0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5"
-CRYPTO_USDT_TRC20 = "TE7uKxZJ414u938gWf6bYh9QvRk2141517"
-CRYPTO_BTC = "bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s"
 
 # Frontier LLM Token Pricing per 1M Input Tokens (USD)
 LLM_PRICING = {
@@ -441,14 +439,8 @@ def print_crypto_support_card() -> Dict[str, str]:
 │   %100 BEDAVA sunulabilmesi için geliştirici Toprak Ahmet Aydoğmuş'a         │
 │   kripto ile destek olabilirsiniz."                                          │
 │                                                                              │
-│  🔷 Ethereum / EVM (ERC-20, Arbitrum, Polygon, Optimism, BSC):               │
+│  🔷 Ethereum mainnet (ETH):               │
 │     \033[1;32m{CRYPTO_ETH}\033[1;33m                    │
-│                                                                              │
-│  🪙 USDT (TRC-20 Network):                                                   │
-│     \033[1;32m{CRYPTO_USDT_TRC20}\033[1;33m                          │
-│                                                                              │
-│  🪙 Bitcoin (BTC Network):                                                   │
-│     \033[1;32m{CRYPTO_BTC}\033[1;33m                    │
 │                                                                              │
 │  ⭐ Diğer Destek Yolları:                                                     │
 │     • GitHub'da 1 Yıldız Verin: \033[1;34m{REPO_URL}\033[1;33m       │
@@ -461,8 +453,6 @@ def print_crypto_support_card() -> Dict[str, str]:
     return {
         "eth": CRYPTO_ETH,
         "ethereum": CRYPTO_ETH,
-        "usdt_trc20": CRYPTO_USDT_TRC20,
-        "btc": CRYPTO_BTC,
         "repo": REPO_URL,
         "bio": BIO_URL,
     }

@@ -22,13 +22,9 @@ if str(REPO_ROOT) not in sys.path:
 
 # Authoritative Constants from ORIGINAL_REQUEST.md & PROJECT.md
 EVM_ADDRESS = "0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5"
-BTC_ADDRESS = "bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s"
-TRON_ADDRESS = "TE7uKxZJ414u938gWf6bYh9QvRk2141517"
 
 EIP681_URI = f"ethereum:{EVM_ADDRESS}"
 ETHERSCAN_URL = f"https://etherscan.io/address/{EVM_ADDRESS}"
-BIP21_URI = f"bitcoin:{BTC_ADDRESS}?label=T-Zero%20Sponsorship"
-TRON_URI = f"tron:{TRON_ADDRESS}"
 
 def _load_canonical_version() -> str:
     text = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
@@ -68,23 +64,9 @@ class TestTier1FeatureCoverage(unittest.TestCase):
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn(ETHERSCAN_URL, readme, "README.md must contain Etherscan address link")
 
-    def test_f1_03_readme_bitcoin_bip21_link(self):
-        """F1.3: Verify README.md contains BIP-21 Bitcoin URI with label."""
-        readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn(f"bitcoin:{BTC_ADDRESS}", readme, "README.md must contain BIP-21 URI")
-        self.assertIn(BTC_ADDRESS, readme, "README.md must contain Bitcoin SegWit address")
-
-    def test_f1_04_readme_tron_deep_link(self):
-        """F1.4: Verify README.md contains Tron deep link URI."""
-        readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn(TRON_URI, readme, "README.md must contain Tron URI")
-        self.assertIn(TRON_ADDRESS, readme, "README.md must contain Tron address")
-
     def test_f1_05_benchmark_site_modal_deep_links(self):
         """F1.5: Verify benchmark-site/index.html modal contains all Web3 deep links."""
         index_html = (REPO_ROOT / "benchmark-site" / "index.html").read_text(encoding="utf-8")
-        self.assertIn(f'href="{BIP21_URI}"', index_html, "Modal must link BIP-21 URI")
-        self.assertIn(f'href="{TRON_URI}"', index_html, "Modal must link Tron URI")
         self.assertIn(ETHERSCAN_URL, index_html, "Modal must link Etherscan address URL")
 
     # -------------------------------------------------------------------------
@@ -95,8 +77,6 @@ class TestTier1FeatureCoverage(unittest.TestCase):
         """F2.1: Verify offline vector QR SVGs exist or follow contract specification."""
         qr_files = [
             REPO_ROOT / "assets" / "qr_ethereum.svg",
-            REPO_ROOT / "assets" / "qr_bitcoin.svg",
-            REPO_ROOT / "assets" / "qr_tron.svg",
         ]
         if any(p.exists() for p in qr_files):
             for p in qr_files:
@@ -238,7 +218,7 @@ class TestTier1FeatureCoverage(unittest.TestCase):
         self.assertIn("T-ZERO 1-CLICK WEB3 & CRYPTO DONATION HUB", res.stdout)
 
     def test_f4_02_cli_sponsor_displays_all_three_currencies(self):
-        """F4.2: Verify python -m tzero sponsor displays EVM, BTC, and Tron addresses."""
+        """F4.2: Verify python -m tzero sponsor displays the Ethereum address."""
         res = subprocess.run(
             [sys.executable, "-m", "tzero", "sponsor"],
             capture_output=True,
@@ -250,8 +230,6 @@ class TestTier1FeatureCoverage(unittest.TestCase):
         )
         self.assertEqual(res.returncode, 0)
         self.assertIn(EVM_ADDRESS, res.stdout, "stdout must display EVM address")
-        self.assertIn(BTC_ADDRESS, res.stdout, "stdout must display BTC address")
-        self.assertIn(TRON_ADDRESS, res.stdout, "stdout must display Tron address")
 
     def test_f4_03_root_tzero_v3_launcher_sponsor(self):
         """F4.3: Verify root launcher script executes sponsor subcommand cleanly."""
@@ -323,8 +301,6 @@ class TestTier1FeatureCoverage(unittest.TestCase):
         content = rust_main.read_text(encoding="utf-8")
         self.assertIn("sponsor", content)
         self.assertIn(EVM_ADDRESS, content)
-        self.assertIn(BTC_ADDRESS, content)
-        self.assertIn(TRON_ADDRESS, content)
 
     def test_f5_04_rust_bridge_fuzzy_symbol_search_functional(self):
         """F5.4: Verify RustCoreBridge fuzzy_symbol_search executes with accurate scoring."""

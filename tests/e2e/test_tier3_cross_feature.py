@@ -18,13 +18,9 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 EVM_ADDRESS = "0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5"
-BTC_ADDRESS = "bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s"
-TRON_ADDRESS = "TE7uKxZJ414u938gWf6bYh9QvRk2141517"
 
 EIP681_URI = f"ethereum:{EVM_ADDRESS}"
 ETHERSCAN_URL = f"https://etherscan.io/address/{EVM_ADDRESS}"
-BIP21_URI = f"bitcoin:{BTC_ADDRESS}?label=T-Zero%20Sponsorship"
-TRON_URI = f"tron:{TRON_ADDRESS}"
 
 def _load_canonical_version() -> str:
     text = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
@@ -66,10 +62,6 @@ class TestTier3CrossFeature(unittest.TestCase):
         self.assertIn(EVM_ADDRESS, stdout)
         self.assertIn(EIP681_URI, stdout)
         self.assertIn(ETHERSCAN_URL, stdout)
-        self.assertIn(BTC_ADDRESS, stdout)
-        self.assertIn(BIP21_URI, stdout)
-        self.assertIn(TRON_ADDRESS, stdout)
-        self.assertIn(TRON_URI, stdout)
 
     def test_t3_02_f1_f3_web3_links_and_github_funding_compliance(self):
         """Pairwise F1 ↔ F3: .github/FUNDING.yml targets align with Web3 EVM address and GitHub owner."""
@@ -97,7 +89,6 @@ class TestTier3CrossFeature(unittest.TestCase):
             # Verify frontend hooks and modal deep link triggers are self-contained
             html = (REPO_ROOT / "benchmark-site" / "index.html").read_text(encoding="utf-8")
             self.assertIn(EIP681_URI, html)
-            self.assertIn(TRON_URI, html)
 
     def test_t3_04_f4_f8_cli_sponsor_and_zero_age_privacy(self):
         """Pairwise F4 ↔ F8: CLI sponsor execution produces 0 age mentions in terminal output."""
@@ -126,8 +117,6 @@ class TestTier3CrossFeature(unittest.TestCase):
             # Must contain EVM address or crypto links
             if doc.name == "README.md":
                 self.assertIn(EVM_ADDRESS, text)
-                self.assertIn(BTC_ADDRESS, text)
-                self.assertIn(TRON_ADDRESS, text)
             # Must strictly have zero age mentions
             matches = AGE_PATTERN.findall(text)
             self.assertEqual(matches, [], f"Age leaked in {doc.name}: {matches}")
@@ -179,8 +168,6 @@ class TestTier3CrossFeature(unittest.TestCase):
 
         # HTML has crypto addresses
         self.assertIn(EVM_ADDRESS, html)
-        self.assertIn(BTC_ADDRESS, html)
-        self.assertIn(TRON_ADDRESS, html)
 
         # CSS has QR container
         self.assertIn(".crypto-qr-container", css)

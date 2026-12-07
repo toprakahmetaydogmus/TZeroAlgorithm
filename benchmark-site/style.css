@@ -2944,18 +2944,6 @@ input[type="range"]::-moz-range-thumb {
   text-transform: uppercase;
 }
 
-.badge-usdt {
-  background: #26a17b;
-  color: #fff;
-  box-shadow: 0 0 8px rgba(38, 161, 123, 0.4);
-}
-
-.badge-btc {
-  background: #f7931a;
-  color: #fff;
-  box-shadow: 0 0 8px rgba(247, 147, 26, 0.4);
-}
-
 .crypto-network {
   font-size: 12px;
   color: var(--text-dim);

@@ -589,7 +589,7 @@ def calculate_token_cost(token_count: int, provider_name: str) -> float:
 # i18n Translations
 TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "en": {
-        "title": "T-Zero Developer Console & Context Architect v12.4.2",
+        "title": "T-Zero Developer Console & Context Architect v12.4.4",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -626,7 +626,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "audit_btn": "🛡️ SECURITY AUDIT"
     },
     "tr": {
-        "title": "T-Zero Developer Console & Context Architect v12.4.2",
+        "title": "T-Zero Developer Console & Context Architect v12.4.4",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -1798,7 +1798,10 @@ class TokenReducer:
             return PolyglotSignatureExtractor.reduce_go(code, mode)
         elif ext == ".rs":
             return PolyglotSignatureExtractor.reduce_rust(code, mode)
-        elif ext in (".java", ".cs"):
+        elif ext == ".cs":
+            from tzero.tzero_polyglot import PolyglotTokenReducer
+            return PolyglotTokenReducer.reduce_code(code, filename=file_path, mode=mode)
+        elif ext == ".java":
             return PolyglotSignatureExtractor.reduce_java_csharp(code, mode)
         elif ext in (".cpp", ".c", ".h", ".hpp", ".cc", ".cxx"):
             return PolyglotSignatureExtractor.reduce_c_cpp(code, mode)
@@ -6725,12 +6728,10 @@ class AutoReadmeGUI:
     def show_crypto_support_modal(self, periodic: bool = False):
         try:
             from tzero.tzero_traffic import (
-                CRYPTO_EVM, CRYPTO_USDT_TRC20, CRYPTO_BTC, REPO_URL, BIO_URL, SPONSOR_HUB_URL, CURRENT_VERSION
+                CRYPTO_ETH, REPO_URL, BIO_URL, SPONSOR_HUB_URL, CURRENT_VERSION
             )
         except Exception:
-            CRYPTO_EVM = "0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5"
-            CRYPTO_USDT_TRC20 = "TE7uKxZJ414u938gWf6bYh9QvRk2141517"
-            CRYPTO_BTC = "bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s"
+            CRYPTO_ETH = "0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5"
             REPO_URL = "https://github.com/toprakahmetaydogmus/TZeroAlgorithm"
             BIO_URL = "https://hopp.bio/siberegitim"
             SPONSOR_HUB_URL = "https://tzero-indol.vercel.app/#support"
@@ -6802,23 +6803,11 @@ class AutoReadmeGUI:
             except Exception:
                 pass
 
-        # EVM (ETH / Base / Polygon)
-        e_box = tk.LabelFrame(pad, text="💎 Ethereum / EVM (ETH, USDT, USDC — Mainnet/Base/Polygon)", bg=PALETTE["bg_start"], fg=PALETTE.get("accent_cyan", "#38bdf8"), font=("Segoe UI", 8, "bold"), padx=10, pady=6)
+        # Ethereum mainnet
+        e_box = tk.LabelFrame(pad, text="💎 Ethereum mainnet (ETH)", bg=PALETTE["bg_start"], fg=PALETTE.get("accent_cyan", "#38bdf8"), font=("Segoe UI", 8, "bold"), padx=10, pady=6)
         e_box.pack(fill=tk.X, pady=3)
-        tk.Label(e_box, text=CRYPTO_EVM, font=("Consolas", 8), fg=PALETTE["text_main"], bg=PALETTE["bg_start"]).pack(side=tk.LEFT)
-        tk.Button(e_box, text="Copy", font=("Segoe UI", 8, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: copy_addr(CRYPTO_EVM, "EVM")).pack(side=tk.RIGHT)
-
-        # USDT (TRC-20)
-        u_box = tk.LabelFrame(pad, text="🪙 USDT (TRC-20 Network)", bg=PALETTE["bg_start"], fg=PALETTE.get("accent_green", "#22c55e"), font=("Segoe UI", 8, "bold"), padx=10, pady=6)
-        u_box.pack(fill=tk.X, pady=3)
-        tk.Label(u_box, text=CRYPTO_USDT_TRC20, font=("Consolas", 8), fg=PALETTE["text_main"], bg=PALETTE["bg_start"]).pack(side=tk.LEFT)
-        tk.Button(u_box, text="Copy", font=("Segoe UI", 8, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: copy_addr(CRYPTO_USDT_TRC20, "USDT")).pack(side=tk.RIGHT)
-
-        # BTC
-        b_box = tk.LabelFrame(pad, text="🪙 Bitcoin (BTC Network)", bg=PALETTE["bg_start"], fg=PALETTE.get("accent_yellow", "#fbbf24"), font=("Segoe UI", 8, "bold"), padx=10, pady=6)
-        b_box.pack(fill=tk.X, pady=3)
-        tk.Label(b_box, text=CRYPTO_BTC, font=("Consolas", 8), fg=PALETTE["text_main"], bg=PALETTE["bg_start"]).pack(side=tk.LEFT)
-        tk.Button(b_box, text="Copy", font=("Segoe UI", 8, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: copy_addr(CRYPTO_BTC, "BTC")).pack(side=tk.RIGHT)
+        tk.Label(e_box, text=CRYPTO_ETH, font=("Consolas", 8), fg=PALETTE["text_main"], bg=PALETTE["bg_start"]).pack(side=tk.LEFT)
+        tk.Button(e_box, text="Copy", font=("Segoe UI", 8, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: copy_addr(CRYPTO_ETH, "ETH")).pack(side=tk.RIGHT)
 
         # Links Row
         links_row = tk.Frame(pad, bg=PALETTE["bg_start"])
@@ -10221,7 +10210,11 @@ def run_dry_run_cli(target_dir: str, output_path: str, force: bool = False):
     scanner = CodebaseScanner()
     files, sizes, snippets = scanner.scan_directory(target_dir)
     print(f"[OK] Scanned {len(files)} files.")
-    selected = [f for f in files if os.path.splitext(f.lower())[1] in {".py", ".js", ".ts", ".go", ".rs", ".cpp", ".c", ".h", ".html", ".css", ".json", ".sh", ".bat"}]
+    context_extensions = {
+        ".py", ".js", ".ts", ".go", ".rs", ".cpp", ".c", ".h", ".cs",
+        ".html", ".css", ".json", ".sh", ".bat",
+    }
+    selected = [f for f in files if os.path.splitext(f.lower())[1] in context_extensions]
     budget = get_budgeted_snippets(selected, snippets)
     print(f"[OK] Selected {len(selected)} modules for context tree.")
     readme_content = generate_offline_context(target_dir, selected, budget)
@@ -10495,11 +10488,7 @@ def print_sponsor_hub(open_browser: bool = False):
                 return t
 
     evm_addr = "0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5"
-    btc_addr = "bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s"
-    usdt_addr = "TE7uKxZJ414u938gWf6bYh9QvRk2141517"
     etherscan_link = f"https://etherscan.io/address/{evm_addr}"
-    tronscan_link = f"https://tronscan.org/#/address/{usdt_addr}"
-    mempool_link = f"https://mempool.space/address/{btc_addr}"
     github_sponsors = "https://github.com/sponsors/toprakahmetaydogmus"
     support_web = "https://tzero-indol.vercel.app/#support"
 
@@ -10509,20 +10498,10 @@ def print_sponsor_hub(open_browser: bool = False):
 │  Keeping T-Zero 100% Free, Offline & Zero-Leak Worldwide                │
 └────────────────────────────────────────────────────────────────────────┘
 
-[🔷 Ethereum / EVM] (ETH, ERC-20, Polygon, Arbitrum, BSC, Optimism):
+[🔷 Ethereum mainnet (ETH)]:
   Address:       {evm_addr}
   Web3 URI:      ethereum:{evm_addr}
   Explorer:      {etherscan_link}
-
-[🟠 Bitcoin] (Native SegWit bech32):
-  Address:       {btc_addr}
-  Bitcoin URI:   bitcoin:{btc_addr}?label=T-Zero%20Sponsorship
-  Explorer:      {mempool_link}
-
-[🟢 USDT] (TRC-20 Tron Network):
-  Address:       {usdt_addr}
-  Tron URI:      tron:{usdt_addr}
-  Explorer:      {tronscan_link}
 
 [💖 GitHub Sponsors]:
   {github_sponsors}
@@ -10857,8 +10836,6 @@ SUBCOMMANDS (Fast-Path):
 💖 WEB3 & KRİPTO BAĞIŞ:
     tzero sponsor  /  python tzero_v3.py sponsor
     Ethereum: 0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5
-    Bitcoin:  bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s
-    USDT:     TE7uKxZJ414u938gWf6bYh9QvRk2141517
 """,
         formatter_class=argparse.RawTextHelpFormatter
     )
@@ -10913,7 +10890,7 @@ SUBCOMMANDS (Fast-Path):
     parser.add_argument("--share", action="store_true", help="Generate 1-click social sharing links for Twitter/X, Reddit, Hacker News, and LinkedIn")
     parser.add_argument("--star", action="store_true", help="1-Click open GitHub repo in browser to give a star towards the 100 stars goal")
     parser.add_argument("--update", action="store_true", help="Check PyPI and GitHub for latest version and update commands")
-    parser.add_argument("--sponsor", action="store_true", help="Display 1-click Web3 and crypto donation hub (Ethereum, Bitcoin, Tron)")
+    parser.add_argument("--sponsor", action="store_true", help="Display 1-click Web3 and crypto donation hub (Ethereum mainnet)")
     parser.add_argument("--open", action="store_true", help="Open Web3 sponsor hub or link in default browser")
     parser.add_argument("--donate", "--support", action="store_true", dest="support", help="Display developer crypto donation & community support card")
     parser.add_argument("--roi", "--stats", action="store_true", dest="roi", help="Display live token reduction & financial dollars saved mini dashboard")
@@ -10941,7 +10918,7 @@ SUBCOMMANDS (Fast-Path):
                         default="o200k_base", help="BPE encoding for --symbol-context")
     parser.add_argument("--cache-aligned", action="store_true", help="Order context for KV-cache prefix stability (immutable static prefix before dynamic query suffix)")
     parser.add_argument("--commit-msg", action="store_true", help="Generate Conventional Commit message from local AST git diff ($0 local engine)")
-    parser.add_argument("--changelog", nargs="?", const="v12.4.2", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
+    parser.add_argument("--changelog", nargs="?", const="v12.4.4", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
     parser.add_argument("--ci", choices=["github", "gitlab", "pre-commit", "local", "all"], default=None, help="Install CI/CD workflow or run local verification suite")
     parser.add_argument("--local-ci", action="store_true", help="Run comprehensive Local CI & Pre-Push verification battery ($0 quota burn)")
     parser.add_argument("--quick-ci", action="store_true", help="Run fast Local CI smoke checks in seconds")
@@ -11010,7 +10987,7 @@ SUBCOMMANDS (Fast-Path):
     parser.add_argument("--agency-templates", action="store_true", help="List all 20 T-Zero Agency subagent templates")
     parser.add_argument("--agency-export", action="store_true", help="Export Agency skills and subagent templates to .tzero/agency/")
     parser.add_argument("--agency-run", nargs="?", const="", default=None, metavar="GOAL", help="Run task-and-structure-aware T-Zero Agency multi-agent squad")
-    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.4.2 Master Edition (engine v4.1.0)")
+    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.4.4 Master Edition (engine v4.1.0)")
 
 
     def print_master_tutorial():
@@ -11119,7 +11096,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
     def print_quickstart_guide():
         print("""
 ================================================================================
-⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.4.2 MASTER (engine v4.1.0)
+⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.4.4 MASTER (engine v4.1.0)
 ================================================================================
 🎯 %95'e Varan Token Tasarrufu & Otonom Yapay Zeka Mimari Bağlam Motoru
 
@@ -12085,7 +12062,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
         if not os.path.exists(app_path):
             app_path = os.path.join(os.getcwd(), "huggingface-space", "app.py")
         print("\033[36m" + "=" * 80)
-        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.4.2)")
+        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.4.4)")
         print("=" * 80 + "\033[0m")
         print("🌐 Official Live Space : https://huggingface.co/spaces/toprakke4/tzero-token-reducer")
         print(f"📁 Local Application   : {app_path}")

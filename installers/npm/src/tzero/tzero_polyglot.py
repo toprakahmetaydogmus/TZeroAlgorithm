@@ -54,7 +54,8 @@ class PolyglotTokenReducer:
         "rust": [".rs"],
         "go": [".go"],
         "cpp": [".c", ".cpp", ".cc", ".cxx", ".h", ".hpp", ".hxx"],
-        "java": [".java", ".cs"],
+        "java": [".java"],
+        "csharp": [".cs"],
         "solidity": [".sol"],
         "ruby": [".rb", ".rake", ".gemspec"],
         "php": [".php", ".phtml"],
@@ -310,6 +311,7 @@ class PolyglotTokenReducer:
             "go": cls.reduce_go,
             "cpp": cls.reduce_cpp,
             "java": cls.reduce_java,
+            "csharp": cls.reduce_csharp,
             "solidity": cls.reduce_solidity,
             "ruby": cls.reduce_ruby,
             "php": cls.reduce_php,
@@ -323,7 +325,7 @@ class PolyglotTokenReducer:
         if not reducer:
             return content
         reduced = reducer(content, norm_mode)
-        if norm_mode == "light" and lang != "python":
+        if norm_mode == "light" and lang not in {"python", "csharp"}:
             return cls._attach_light_doc_comments(content, reduced)
         return reduced
 
@@ -617,7 +619,7 @@ class PolyglotTokenReducer:
 
     @staticmethod
     def reduce_java(content: str, mode: str = "ultra") -> str:
-        """Reduces Java/C# source code to packages, imports, classes, interfaces, records, and method signatures."""
+        """Reduce Java source to packages, imports, types, and method signatures."""
         lines = content.splitlines()
         pruned: List[str] = []
         for line in lines:
@@ -633,6 +635,60 @@ class PolyglotTokenReducer:
                 else:
                     pruned.append(line)
         return "\n".join(pruned) if pruned else content
+
+    @staticmethod
+    def reduce_csharp(content: str, mode: str = "ultra") -> str:
+        """Keep C# declarations intact while replacing parsed implementations."""
+        try:
+            from tree_sitter import Language, Parser
+            import tree_sitter_c_sharp
+
+            parser = Parser(Language(tree_sitter_c_sharp.language()))
+        except (ImportError, TypeError, ValueError):
+            return PolyglotTokenReducer.reduce_java(content, mode)
+
+        source = content.encode("utf-8")
+        root = parser.parse(source).root_node
+        if root.has_error:
+            return PolyglotTokenReducer.reduce_java(content, mode)
+
+        edits: List[Tuple[int, int, bytes]] = []
+        pending = [root]
+        while pending:
+            node = pending.pop()
+            if node.type == "block":
+                edits.append((node.start_byte, node.end_byte, b"{ ... }"))
+            elif node.type == "arrow_expression_clause":
+                edits.append((node.start_byte, node.end_byte, b"=> ..."))
+            elif node.type in {"property_declaration", "variable_declarator"}:
+                equals = next((child for child in node.children if child.type == "="), None)
+                if equals is not None:
+                    end = node.end_byte
+                    if node.type == "property_declaration":
+                        # The initializer's semicolon belongs to the initializer.
+                        accessors = node.child_by_field_name("accessors")
+                        start = accessors.end_byte if accessors is not None else equals.start_byte
+                    else:
+                        start = equals.start_byte
+                        while start > node.start_byte and source[start - 1] in b" \t":
+                            start -= 1
+                    edits.append((start, end, b""))
+                if node.type == "property_declaration":
+                    pending.extend(child for child in node.named_children if child.type in {
+                        "accessor_list", "arrow_expression_clause",
+                    })
+            else:
+                pending.extend(node.named_children)
+
+        if not edits:
+            return content
+        chunks = []
+        cursor = 0
+        for start, end, replacement in sorted(edits):
+            chunks.extend((source[cursor:start], replacement))
+            cursor = end
+        chunks.append(source[cursor:])
+        return b"".join(chunks).decode("utf-8")
 
     @staticmethod
     def reduce_solidity(content: str, mode: str = "ultra") -> str:

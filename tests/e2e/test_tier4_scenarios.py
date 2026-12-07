@@ -18,13 +18,9 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 EVM_ADDRESS = "0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5"
-BTC_ADDRESS = "bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s"
-TRON_ADDRESS = "TE7uKxZJ414u938gWf6bYh9QvRk2141517"
 
 EIP681_URI = f"ethereum:{EVM_ADDRESS}"
 ETHERSCAN_URL = f"https://etherscan.io/address/{EVM_ADDRESS}"
-BIP21_URI = f"bitcoin:{BTC_ADDRESS}?label=T-Zero%20Sponsorship"
-TRON_URI = f"tron:{TRON_ADDRESS}"
 
 def _load_canonical_version() -> str:
     text = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
@@ -63,8 +59,6 @@ class TestTier4Scenarios(unittest.TestCase):
         self.assertEqual(cli_res.returncode, 0)
         cli_out = cli_res.stdout
         self.assertIn(EVM_ADDRESS, cli_out)
-        self.assertIn(BTC_ADDRESS, cli_out)
-        self.assertIn(TRON_ADDRESS, cli_out)
 
         # 2. GitHub FUNDING.yml Touchpoint
         funding_content = (REPO_ROOT / ".github" / "FUNDING.yml").read_text(encoding="utf-8")
@@ -74,20 +68,14 @@ class TestTier4Scenarios(unittest.TestCase):
         # 3. Documentation Touchpoint
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn(EIP681_URI, readme)
-        self.assertIn(BIP21_URI, readme)
-        self.assertIn(TRON_URI, readme)
         self.assertIn(ETHERSCAN_URL, readme)
 
         # 4. Benchmark Site Web Touchpoint
         index_html = (REPO_ROOT / "benchmark-site" / "index.html").read_text(encoding="utf-8")
-        self.assertIn(f'href="{BIP21_URI}"', index_html)
-        self.assertIn(f'href="{TRON_URI}"', index_html)
         self.assertIn(ETHERSCAN_URL, index_html)
 
         # 5. Programmatic bit-for-bit consistency assertion
         self.assertEqual(EVM_ADDRESS, "0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5")
-        self.assertEqual(BTC_ADDRESS, "bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s")
-        self.assertEqual(TRON_ADDRESS, "TE7uKxZJ414u938gWf6bYh9QvRk2141517")
 
     def test_t4_02_clean_workspace_build_parity_and_privacy_audit(self):
         """Scenario 2: Clean Workspace Build, Parity & Privacy Audit across files & test suites."""
@@ -139,8 +127,6 @@ class TestTier4Scenarios(unittest.TestCase):
             # Verify root README has all addresses
             if doc.name == "README.md":
                 self.assertIn(EVM_ADDRESS, text)
-                self.assertIn(BTC_ADDRESS, text)
-                self.assertIn(TRON_ADDRESS, text)
 
         # Verify FUNDING.yml aligns
         funding = (REPO_ROOT / ".github" / "FUNDING.yml").read_text(encoding="utf-8")

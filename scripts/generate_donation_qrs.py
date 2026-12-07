@@ -19,17 +19,7 @@ QR_CONFIGS = [
     {
         "filename": "qr_ethereum.svg",
         "data": "ethereum:0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5",
-        "title": "Ethereum / EVM Address",
-    },
-    {
-        "filename": "qr_bitcoin.svg",
-        "data": "bitcoin:bc1q9k4hvd6c2g8l9w3z7v8f2k3j5l8n9m1p4q7r0s?label=T-Zero%20Sponsorship",
-        "title": "Bitcoin BIP-21 URI",
-    },
-    {
-        "filename": "qr_tron.svg",
-        "data": "tron:TE7uKxZJ414u938gWf6bYh9QvRk2141517",
-        "title": "Tron / TRC-20 Address",
+        "title": "Ethereum mainnet (ETH)",
     },
 ]
 
