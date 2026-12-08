@@ -2,6 +2,7 @@
   "git": {
     "deploymentEnabled": {
       "main": true,
+      "codex/tzero-task-context": false,
       "fix/security-review": false,
       "fix/gui-responsiveness": false
     }
