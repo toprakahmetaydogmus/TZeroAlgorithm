@@ -259,14 +259,11 @@ class JarvisOrchestrator:
         return self.workspace_orchestrator.format_capabilities_catalog()
 
     def run_autonomous_benchmark(self, target_budget: int = 64000) -> Dict[str, Any]:
-        """
-        Otonom olarak çok modelli (Claude, GPT-4o, Gemini, DeepSeek) token tasarruf ve
-        finansal ROI benchmarkını çalıştırır, bağlam sıkıştırma bütçesini otomatik optimize eder.
-        """
+        """Ölçülen yerel bağlam boyutlarıyla token bütçesine uygun kapsamı seçer."""
         try:
             from tzero.tzero_benchmark import TZeroBenchmarkEngine, JarvisBenchmarkOptimizer
             rep = TZeroBenchmarkEngine.run_benchmark(self.workspace_root)
-            tuning = JarvisBenchmarkOptimizer.auto_tune_context(self.workspace_root, target_budget)
+            tuning = JarvisBenchmarkOptimizer.auto_tune_context(target_token_budget=target_budget, report=rep)
             svg_path = TZeroBenchmarkEngine.generate_animated_svg(rep)
             return {
                 "success": True,
@@ -276,6 +273,11 @@ class JarvisOrchestrator:
                 "tzero_tokens": rep.tzero_tokens,
                 "reduction_pct": rep.reduction_pct,
                 "speedup_ratio": rep.speedup_ratio,
+                "scan_latency_ms": rep.scan_latency_ms,
+                "raw_latency_ms": rep.raw_latency_ms,
+                "tzero_latency_ms": rep.tzero_latency_ms,
+                "token_count_method": rep.token_count_method,
+                "cost_basis": rep.cost_basis,
                 "tuning": tuning,
                 "svg_recording": svg_path,
                 "models": [

@@ -149,7 +149,9 @@ class TestClientDetection(unittest.TestCase):
         from unittest import mock
         with tempfile.TemporaryDirectory() as temp_dir:
             home = Path(temp_dir)
-            with mock.patch("pathlib.Path.home", return_value=home):
+            ide_mcp_dir = home / ".gemini" / "antigravity-ide" / "mcp" / "tzero"
+            ide_mcp_dir.mkdir(parents=True)
+            with mock.patch("pathlib.Path.home", return_value=home), mock.patch("pathlib.Path.cwd", return_value=home):
                 _install_antigravity_skill()
                 # Test global skills
                 skill_path = home / ".gemini" / "config" / "skills" / "tzero" / "SKILL.md"
@@ -159,6 +161,7 @@ class TestClientDetection(unittest.TestCase):
                 tree_skill = home / ".gemini" / "config" / "skills" / "tzero-tree" / "SKILL.md"
                 self.assertTrue(tree_skill.is_file())
                 self.assertIn("name: tzero-tree", tree_skill.read_text(encoding="utf-8"))
+                self.assertIn('context_type="tree"', tree_skill.read_text(encoding="utf-8"))
 
                 audit_skill = home / ".gemini" / "config" / "skills" / "tzero-audit" / "SKILL.md"
                 self.assertTrue(audit_skill.is_file())
@@ -180,7 +183,20 @@ class TestClientDetection(unittest.TestCase):
                 self.assertTrue(plugin_skill.is_file())
 
                 plugin_rules = home / ".gemini" / "config" / "plugins" / "tzero" / "rules" / "tzero-token-optimization.md"
-                self.assertTrue(plugin_rules.is_file())
+                rule_text = plugin_rules.read_text(encoding="utf-8")
+                self.assertIn("`search_codebase`", rule_text)
+                self.assertIn("`build_project_context`", rule_text)
+                self.assertIn('context_type="task"', rule_text)
+                self.assertIn("`max_tokens`", rule_text)
+                self.assertIn("advertises `task` in its schema", rule_text)
+
+                instructions = (ide_mcp_dir / "instructions.md").read_text(encoding="utf-8")
+                self.assertIn("`search_codebase`", instructions)
+                self.assertIn("`build_project_context`", instructions)
+                self.assertIn('"context_type":"task"', instructions)
+                self.assertIn('"max_tokens":4000', instructions)
+                self.assertIn("advertises `task` in its schema", instructions)
+                self.assertNotIn("get_project_context_tree", instructions)
 
 
 if __name__ == "__main__":

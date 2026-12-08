@@ -472,13 +472,14 @@ When the user enters `/tzero [subcommand]` or asks for T-Zero assistance, dispat
 
 | Subcommand | Description | Action / Tool |
 |:---|:---|:---|
-| `/tzero` or `/tzero tree` | Builds full multi-tier hierarchical context tree (T-1 to T-4) with ultra token pruning. | Call `get_project_context_tree` MCP tool |
+| `/tzero` or `/tzero tree` | Builds a repository-wide context tree. | Call `build_project_context` with `context_type="tree"` |
+| `/tzero task <description>` | Finds relevant code and line references within a budget. | If `build_project_context` advertises `task`, call it with `context_type="task"`, `task`, and `max_tokens` |
 | `/tzero audit` | Runs AST static code smell check and checks for 100% Zero-Leak security (hardcoded secrets). | Call `audit_codebase_quality` MCP tool |
 | `/tzero arch` | Generates system architecture specification (`ARCHITECTURE.md`) with live Mermaid diagrams. | Call `generate_architecture_blueprint` MCP tool |
 | `/tzero deps [file]` | Traces internal & external module import topology and dependency graphs. | Call `query_module_dependencies` MCP tool |
 | `/tzero impact <symbol>` | Analyzes change impact and blast radius (0-100 score) before modifying a class/function. | Call `analyze_change_impact` MCP tool |
 | `/tzero rules` | Generates AI agent instruction files (`.cursorrules`, `.cursor/rules/*.mdc`, `.clinerules`). | Call `export_agent_rules` MCP tool |
-| `/tzero search <query>` | Performs 100% private local BM25 hybrid semantic code search without cloud embedding APIs. | Call `search_codebase_semantic` MCP tool |
+| `/tzero search <query>` | Searches the local repository for files or symbols. | Call `search_codebase` with `query` |
 | `/tzero savings` | Computes quantitative token reduction metrics and team financial ROI savings (USD/month). | Call `get_token_savings_metrics` MCP tool |
 | `/tzero boundaries` | Enforces T-4 architectural boundaries defined in `tzero.rules.json` to prevent architectural erosion. | Call `enforce_architecture_boundaries` MCP tool |
 | `/tzero repomap` | Generates ultra-compact AST symbol token map for chat context windows. | Call `generate_repo_map` MCP tool |
@@ -488,7 +489,7 @@ When the user enters `/tzero [subcommand]` or asks for T-Zero assistance, dispat
 
 ## Execution Guidelines
 
-1. **Prefer Native MCP Tools:** When the `tzero` MCP server is registered, invoke the corresponding MCP tool directly (`get_project_context_tree`, `audit_codebase_quality`, etc.).
+1. **Prefer Native MCP Tools:** Use `search_codebase` when the task location is unclear. If the current tool schema advertises `task`, call `build_project_context` in task mode with the task and any known symbols or paths. Otherwise, use available search and file-reading tools.
 2. **Fallback to CLI/Engine:** If MCP is temporarily unavailable, use the local CLI `tzero_v3.py` or `TZeroAlgorithm.exe` with matching flags (`--scan`, `--audit`, `--export-arch`, etc.).
 3. **100% Zero-Leak Guarantee:** Never output, log, or commit sensitive API keys or user credentials.
 4. **Summary & Presentation:** Format the output with clear GitHub-style Markdown, tables, and alerts (`> [!TIP]`, `> [!IMPORTANT]`).
@@ -512,7 +513,7 @@ Generate a multi-tier pruned AST context tree to provide AI agents with full arc
 - **Tier 4 (T-4):** Full AST graph with import dependencies.
 
 ## Execution
-Call the `get_project_context_tree` MCP tool with the target path (default: current workspace) and desired tier (default: `T-2`).
+Call `build_project_context` with `context_type="tree"` and the repository's `project_root`.
 """
 
 _ANTIGRAVITY_AUDIT_SKILL_CONTENT = """---
@@ -649,6 +650,7 @@ _ANTIGRAVITY_PLUGIN_JSON = """{
   "version": "4.1.0",
   "description": "Enterprise-Grade Codebase Context Architect, AST Signatures Analyzer, and Token Reducer. Cuts LLM prompt context by up to 95%, audits code smells & security, enforces architecture boundaries, and traces module dependencies.",
   "suggestedPrompts": [
+    "/tzero task <description> - Collect relevant code for a task within a local context budget",
     "/tzero tree - Build multi-tier AST hierarchical context tree with 95% token savings",
     "/tzero audit - Run AST code quality and 100% Zero-Leak security leak audit",
     "/tzero arch - Generate system architecture specification (ARCHITECTURE.md) with Mermaid diagrams",
@@ -675,29 +677,34 @@ _ANTIGRAVITY_PLUGIN_JSON = """{
 """
 
 _ANTIGRAVITY_RULE_CONTENT = """---
-description: Suggest using T-Zero MCP tools for token pruning and AST architecture mapping on codebases.
+description: Gather focused local code context before investigating a multi-file task.
 trigger: model_decision
 ---
 
-# T-Zero Token Efficiency & Architecture Rule
+# T-Zero Task Context
 
-When exploring large repositories or analyzing multi-file impact:
-1. Prefer `tzero` MCP tools (`get_project_context_tree`, `analyze_change_impact`, `audit_codebase_quality`) to drastically reduce token usage and preserve context window limit.
-2. Ensure Zero-Leak safety before committing or suggesting code with credentials or secrets.
+For a multi-file investigation, use `search_codebase` with `query` when available if you need to locate a symbol.
+If `build_project_context` advertises `task` in its schema, call it with the workspace `project_root`,
+`context_type="task"`, the `task` description and known symbols or paths, and a `max_tokens` budget such as 4000.
+Read the referenced source directly when task mode is unavailable or you need more implementation details.
 """
 
-_ANTIGRAVITY_MCP_INSTRUCTIONS = """# T-Zero MCP Server Instructions & Best Practices
+_ANTIGRAVITY_MCP_INSTRUCTIONS = """# T-Zero MCP Server Instructions
 
-T-Zero is an Enterprise-Grade Codebase Context Architect and Token Reduction Engine.
-Developer: Toprak Ahmet Aydoğmuş (Siber Akademi)
-Repository: https://github.com/toprakahmetaydogmus/TZeroAlgorithm
+Use the current workspace root for `project_root` in both calls.
 
-## When to Use T-Zero MCP Tools:
-1. **Large Codebases or Deep Trees:** Before reading massive directories or hundreds of files into prompt context, invoke `get_project_context_tree` with `tier="T-2"` or `tier="T-3"`. This reduces token consumption by up to 95% while keeping all class/function AST signatures and types.
-2. **Refactoring & Symbol Edits:** Before modifying, deleting, or renaming functions/classes, call `analyze_change_impact` to assess the blast radius and downstream dependents across the workspace.
-3. **Architecture Mapping:** Use `generate_architecture_blueprint` to produce comprehensive `ARCHITECTURE.md` and live Mermaid dependency diagrams.
-4. **Code Quality & Security:** Use `audit_codebase_quality` to scan for code smells, cyclomatic complexity, dead code, and hardcoded secrets (100% Zero-Leak check).
-5. **Architectural Guardrails:** Enforce boundary rules in `tzero.rules.json` using `enforce_architecture_boundaries` to prevent architectural erosion.
+1. If you need to locate the affected code, call `search_codebase` with arguments such as
+   `{"project_root":".","query":"lookup_invoice","top_k":5}`.
+2. If `build_project_context` advertises `task` in its schema, call it with the task and known filenames or symbols, for example
+   `{"project_root":".","context_type":"task","task":"Trace lookup_invoice failures in invoices.py","max_tokens":4000}`.
+   Task mode runs locally and includes file and line references in its budgeted result.
+3. Use available search and read the source when task mode is unavailable, the result omits code you need, or you need to confirm exact behavior.
+
+Use `build_project_context` with `context_type="tree"` for a repository overview.
+Use `analyze_change_impact` with `target_symbol` to find affected dependents.
+Use `generate_architecture_blueprint` with `use_ai=false` for local architecture mapping.
+Use `audit_code_quality` for code quality checks, `verify_security_guard` for exposed credentials,
+and `enforce_architecture_rules` for configured boundaries.
 """
 
 

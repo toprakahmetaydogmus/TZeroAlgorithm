@@ -1,0 +1,2 @@
+# The npm installer ships a generated mirror of the Python sources.
+/installers/npm/src/

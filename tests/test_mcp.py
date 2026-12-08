@@ -125,6 +125,49 @@ class TestMCPServer(unittest.TestCase):
             self.assertIn("app.py", output)
             self.assertIn("Architecture Overview", output)
 
+    def test_task_context_schema_and_budget(self):
+        from tzero.tzero_task_context import count_task_tokens
+
+        with patch.dict(os.environ, {"TZERO_MCP_TOOL_MODE": "canonical"}):
+            server = tzero_mcp.create_mcp_server()
+        tools = self.run_async(server.list_tools())
+        context_tool = next(tool for tool in tools if tool.name == "build_project_context")
+        schema = context_tool.model_dump(by_alias=True)["inputSchema"]
+        properties = schema["properties"]
+        self.assertEqual(properties["context_type"]["default"], "tree")
+        self.assertIn("'task'", properties["context_type"]["description"])
+        self.assertEqual(properties["max_tokens"]["default"], 64000)
+        self.assertEqual(properties["task"]["type"], "string")
+        self.assertNotIn("task", schema.get("required", ()))
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with open(os.path.join(temp_dir, "invoices.py"), "w", encoding="utf-8") as handle:
+                handle.write('def lookup_invoice():\n    return "fatura bulunamadı"\n')
+            with open(os.path.join(temp_dir, "weather.py"), "w", encoding="utf-8") as handle:
+                handle.write('def forecast_rain():\n    return "rain"\n')
+
+            args = {
+                "project_root": temp_dir,
+                "context_type": "task",
+                "task": "lookup_invoice in invoices.py",
+                "max_tokens": 512,
+            }
+            result = self.run_async(server.call_tool("build_project_context", args))
+            output = tool_result_text(result)
+            self.assertIn("lookup_invoice", output)
+            self.assertIn("invoices.py", output)
+            self.assertNotIn("forecast_rain", output)
+            self.assertNotIn("Leave a ⭐", output)
+            self.assertLessEqual(count_task_tokens(output), args["max_tokens"])
+
+            args["max_tokens"] = 64
+            result = self.run_async(server.call_tool("build_project_context", args))
+            self.assertLessEqual(count_task_tokens(tool_result_text(result)), args["max_tokens"])
+
+            args["task"] = " "
+            with self.assertRaisesRegex(tzero_mcp.ToolInputError, "Task query must be non-empty"):
+                self.run_async(server.call_tool("build_project_context", args))
+
     def test_tool_query_module_dependencies(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             file_a = os.path.join(temp_dir, "a.py")

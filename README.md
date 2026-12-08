@@ -104,7 +104,7 @@ With T-Zero:
 
 <p align="center">
   <a href="#reproducible-benchmarks">
-    <img src="assets/tzero_terminal_benchmark.svg" alt="T-Zero Autonomous Benchmark Terminal Recording (macOS HUD)" width="100%" style="max-width: 900px; border-radius: 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);">
+    <img src="assets/tzero_terminal_benchmark.svg" alt="Local context sizes and preparation times measured on the T-Zero 12.4.4 source tree" width="100%" style="max-width: 900px; border-radius: 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);">
   </a>
 </p>
 
@@ -421,6 +421,35 @@ python -m scripts.benchmark_context_ab
 We reran the same three implementation questions against the same model, using T-Zero's Python symbol packer to provide only the relevant full function. All three answers were correct, matching the full-dependency baseline. The targeted prompts used **455 input tokens** in total versus **1,110** for full dependencies (**59.0% fewer**). The relevant symbols were selected ahead of time. This measures the value of supplying the right function body, while automatic retrieval remains untested.
 
 [Recorded targeted results](docs/benchmark-context-targeted-2026-11-23.json) · Rerun with `python -m scripts.benchmark_context_ab --targeted-only`.
+
+### Python task context
+
+Use the MCP tool `build_project_context` to find complete Python definitions for a bug or code question. Give it the error text and any file or line references you have.
+
+```json
+{
+  "project_root": ".",
+  "context_type": "task",
+  "task": "SQLite reports file is not a database when loading a JSON snapshot. Inspect tzero/tzero_snapshot.py.",
+  "max_tokens": 4000
+}
+```
+
+The response includes file and line ranges for complete definitions that fit. Task mode uses the final response's UTF-8 byte count as a conservative token budget. It runs locally without provider or tokenizer downloads.
+
+Run the local retrieval pilot from a checkout with `rg` available.
+
+```bash
+python -m scripts.benchmark_task_context --budget 4000 8000
+```
+
+The pilot compares complete-body retrieval with ranked `rg` hits and line windows of up to 41 lines. It uses 12 cases from repository history, the same pinned source tree, and the same byte limit for both methods.
+
+In one Windows run with two repetitions per case, T-Zero retrieved 10 of 13 required bodies at 4,000 bytes and 11 of 13 at 8,000 bytes. `rg` retrieved 6 of 13 at each budget. At 8,000 bytes, median retrieval took 1.51 seconds for T-Zero and 0.17 seconds for `rg`.
+
+### Local context benchmark
+
+The `tzero benchmark` command measures rendered representations of the same source files. It estimates tokens at one per four rendered characters, rounded up. The report gives local scan and render times and labels cost projections as simulations.
 
 ### Offline token and syntax checks
 

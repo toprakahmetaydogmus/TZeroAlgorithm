@@ -113,6 +113,14 @@ except ImportError:
         ServerClass = None
         Context = Any
 
+try:
+    from mcp.server.mcpserver.exceptions import ToolError as ToolInputError
+except ImportError:
+    try:
+        from mcp.server.fastmcp.exceptions import ToolError as ToolInputError
+    except ImportError:
+        ToolInputError = ValueError
+
 
 class ToolSearchMatch(TypedDict):
     name: str
@@ -292,8 +300,10 @@ def create_mcp_server():
     # mcp 2.x (MCPServer) accepts description/version; mcp 1.x (FastMCP) only knows
     # `instructions`. Pass whichever the installed SDK supports so both versions start.
     summary = (
-        "Local codebase analysis and context tools. Choose build_project_context for repository "
-        "context, generate_architectural_passport for one Python file, build_ast_snapshot to "
+        "Local codebase analysis and context tools. Use search_codebase to locate symbols and "
+        "build_project_context with context_type='task' to collect relevant code within a budget. "
+        "For a repository overview use context_type='tree'. Use generate_architectural_passport "
+        "for one Python file, build_ast_snapshot to "
         "write an index, and generate_architecture_blueprint for diagrams. Use audit_code_quality "
         "for findings, heal_hallucinated_code for an in-memory candidate, and "
         "diagnose_and_heal_system for workspace diagnosis or repair. "
@@ -2965,45 +2975,46 @@ def create_mcp_server():
     # -------------------------------------------------------------------------
     @_canon_tool(
         name="build_project_context",
-        title="Build Hierarchical AST Codebase Context Tree",
+        title="Build AST Context for a Task or Repository",
         description=(
-            "Returns repository-wide context or a selected context view without persisting an index; distinguishing from 'build_ast_snapshot' which writes a cache and 'generate_architectural_passport' which analyzes one Python file.\n"
-            "\n"
+            "Builds Markdown for a coding task or repository overview, a purpose that distinguishes it from "
+            "`build_ast_snapshot`, which builds a persistent index.\n"
             "Parameters:\n"
-            "- `project_root`: File system directory path; accepts relative or absolute paths, resolving symlinks and automatically skipping .git, node_modules, venv, and binary artifacts.\n"
-            "- `context_type`: Structural format selector: 'tree' emits full 4-tier AST architecture; 'repo_map' builds compact PageRank-ranked symbol table; 'skeleton' outputs target file implementation with 1st-degree callers/callees; 'zero_waste_prompt' formats prompt-ready AST prefix; 'incremental_diff' isolates git diff context.\n"
-            "- `focus_file`: Relative or absolute file path to anchor 1st-degree dependency skeletons when context_type is 'skeleton' or 'incremental_diff'; ignored when context_type is 'tree'.\n"
-            "- `reduction_mode`: AST pruning depth: 'ultra' preserves type signatures, classes, methods, and docstrings while removing function bodies (80-95% compression); 'balanced' retains control-flow branch headers; 'none' includes raw source code without pruning.\n"
-            "- `max_tokens`: Soft token ceiling (1,000 to 128,000); tree generation prioritizes core architectural layers and truncates leaf utility modules first if budget binds.\n"
-            "- `include_file_contents`: Set True to append AST-pruned source bodies; set False for pure directory and class hierarchy outlines with lowest token footprint.\n"
-            "\n"
-            "Behavior:\n"
-            "- Mutability: Strictly read-only; reads filesystem AST without modifying files, caches, or disk state.\n"
-            "- Idempotency: Deterministic; identical workspace revisions yield bit-for-bit identical context payloads.\n"
-            "- Privacy & Network: 100% offline local processing; zero cloud API calls, telemetry, or external network egress.\n"
-            "- Performance & Resources: Executes in <500ms for 500 files consuming <50MB RAM; thread-safe with zero rate limits.\n"
-            "- Auth: Zero authentication, API keys, or cloud credentials required.\n"
-            "- Return Structure: Emits complete Markdown document with '# Repository Architecture', '# Module Dependencies', and token telemetry; no pagination required.\n"
-            "- Error Handling: Returns non-crashing warning document with troubleshooting steps if path is empty or contains no supported language source files.\n"
-            "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Ingest codebase architecture, symbol tables, focus file skeletons, or zero-waste prompt context at the start of an agent session or major refactor to save 80-95% context tokens.\n"
-            "- When NOT to use: Do not use for stripping implementation bodies from an in-memory code string or diff patch (use 'prune_code_snippet' instead); do not use for targeted keyword or semantic identifier lookup across code (use 'search_codebase' instead).\n"
-            "\n"
-            "Returns: Structured Markdown document featuring '# Repository Architecture (T-1)', '# Module Dependencies (T-2)', '# AST Signatures (T-3)', '# Architectural Rules (T-4)', and quantitative token savings metrics.\n"
+            "- `project_root`: Repository directory.\n"
+            "- `context_type`: 'task', 'tree', 'repo_map', 'skeleton', 'zero_waste_prompt', or 'incremental_diff'. "
+            "Defaults to 'tree'.\n"
+            "- `task`: Description or search terms for task mode. Include known paths or symbols.\n"
+            "- `max_tokens`: Strict UTF-8 byte budget for the full Markdown in task mode. Target budget in "
+            "tree and repo_map modes.\n"
+            "- `focus_file`: Focus path for skeleton mode or Git reference for incremental_diff.\n"
+            "- `reduction_mode`: Tree AST pruning depth.\n"
+            "- `include_file_contents`: Include AST-pruned bodies in tree mode.\n"
+            "Behavior: Task mode selects Python source locally without credentials, network access, or workspace writes.\n"
+            "When to use: Gather selected code for a task or get a repository-wide overview.\n"
+            "When NOT to use: Use `search_codebase` to locate a file or symbol and `prune_code_snippet` to reduce supplied code.\n"
+            "Returns: Markdown with file and line references in task mode, or the requested repository view."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def build_project_context(
         project_root: Annotated[str, Field(default=".", description="Target repository root path to scan (default: current working directory).")] = ".",
-        context_type: Annotated[str, Field(default="tree", description="Context generation mode: 'tree' for hierarchical multi-tier AST tree, 'repo_map' for compact symbol index, 'skeleton' for focus-file implementation with 1st-degree caller/callee skeletons, 'zero_waste_prompt' for agent prompt prefix with pruned AST, 'incremental_diff' for git diff context.")] = "tree",
-        focus_file: Annotated[str, Field(default="", description="Optional path to a focus file when context_type is 'skeleton' or 'incremental_diff'.")] = "",
-        reduction_mode: Annotated[str, Field(default="ultra", description="AST reduction level: 'ultra' for signatures & docstrings (80-95% reduction), 'balanced' for signatures + control headers, 'none' for verbatim source.")] = "ultra",
-        max_tokens: Annotated[int, Field(default=64000, description="Upper token budget threshold for returned context.")] = 64000,
-        include_file_contents: Annotated[bool, Field(default=True, description="When True, includes AST-reduced file bodies; when False, emits directory hierarchy only.")] = True
+        context_type: Annotated[str, Field(default="tree", description="Context mode: 'task' for task-relevant code, 'tree' for a repository overview, 'repo_map' for a symbol index, 'skeleton' for focus-file context, 'zero_waste_prompt' for a pruned prompt prefix, or 'incremental_diff' for Git diff context.")] = "tree",
+        focus_file: Annotated[str, Field(default="", description="Focus file path in 'skeleton' mode or Git reference in 'incremental_diff' mode.")] = "",
+        reduction_mode: Annotated[str, Field(default="ultra", description="Tree AST pruning level: 'ultra' for signatures and docstrings, 'balanced' for control headers too, or 'none' for verbatim source.")] = "ultra",
+        max_tokens: Annotated[int, Field(default=64000, description="Strict UTF-8 byte-count upper bound in task mode. For tree and repo_map modes, a target token budget.")] = 64000,
+        include_file_contents: Annotated[bool, Field(default=True, description="Include AST-reduced file bodies in tree mode. Set False for just the hierarchy.")] = True,
+        task: Annotated[str, Field(default="", description="Task description or search terms, optionally with known filenames or symbol names. Required for task mode.")] = "",
     ) -> str:
-        """Builds a token-optimized AST context payload for LLM prompts across hierarchy tiers."""
+        """Build repository context or select relevant source for a task."""
         c_type = (context_type or "tree").lower().strip()
+        if c_type == "task":
+            from tzero.tzero_task_context import build_task_context
+
+            try:
+                return build_task_context(project_root, task, max_tokens=max_tokens).text
+            except ValueError as exc:
+                raise ToolInputError(str(exc)) from exc
+
         if c_type == "repo_map":
             res = _legacy_generate_repo_map(project_root=project_root, max_tokens=max_tokens)
         elif c_type == "skeleton":
