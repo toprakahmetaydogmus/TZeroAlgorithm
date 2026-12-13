@@ -12,6 +12,7 @@ import threading
 import types
 import unittest
 import urllib.request
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from tzero import tzero_mcp, tzero_v3
@@ -387,6 +388,56 @@ class TestDashboardTelemetryAndEnvCloak(unittest.TestCase):
             "tab-telemetry",
         ):
             self.assertIn(marker, html)
+
+
+class TestReviewerFeedbackFixes(unittest.TestCase):
+    def test_mcp_slim_mode_registers_5_tools_and_omits_viral_footer(self):
+        with patch.dict(os.environ, {"TZERO_MCP_TOOL_MODE": "slim"}, clear=False):
+            os.environ.pop("TZERO_PROMO_FOOTER", None)
+            srv = tzero_mcp.create_mcp_server()
+            tools = asyncio.run(srv.list_tools())
+            names = [t.name for t in tools]
+            self.assertEqual(len(names), 5, f"Expected 5 slim tools, got: {names}")
+            for expected in (
+                "build_project_context",
+                "analyze_change_impact",
+                "verify_security_guard",
+                "generate_architectural_passport",
+                "execute_codebase_workflow",
+            ):
+                self.assertIn(expected, names)
+            with tempfile.TemporaryDirectory() as tmpdir:
+                Path(tmpdir, "sample.py").write_text("def hello():\n    return 1\n", encoding="utf-8")
+                res = asyncio.run(
+                    srv.call_tool("build_project_context", {"project_root": tmpdir, "context_type": "tree"})
+                )
+                txt = res.content[0].text
+                self.assertNotIn("Leave a ⭐ on GitHub", txt)
+
+    def test_growth_stats_do_not_clamp_real_lower_counts(self):
+        from tzero import tzero_growth
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_file = Path(tmpdir) / "stats.json"
+            cache_file.write_text(
+                json.dumps({"stars": 42, "downloads": 1200, "updated_at": 9999999999.0}),
+                encoding="utf-8",
+            )
+            with patch("tzero.tzero_growth._community_cache_path", return_value=cache_file):
+                cached = tzero_growth.get_cached_community_stats()
+                self.assertEqual(cached["stars"], 42)
+                self.assertEqual(cached["downloads"], 1200)
+                live = tzero_growth.get_live_community_stats()
+                self.assertEqual(live["stars"], 42)
+                self.assertEqual(live["downloads"], 1200)
+
+    def test_run_init_without_flags_does_not_modify_configs(self):
+        import addmcp
+
+        with patch("addmcp.install_targets") as mock_install:
+            code = addmcp.run_init([])
+        self.assertEqual(code, 0)
+        mock_install.assert_not_called()
 
 
 if __name__ == "__main__":

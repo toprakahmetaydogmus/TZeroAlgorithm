@@ -100,12 +100,12 @@ def _build_community_stats(stars: int, downloads: int, source: str) -> Dict[str,
 
 
 def get_cached_community_stats(max_age_sec: int = COMMUNITY_CACHE_TTL_SEC) -> Dict[str, Any]:
-    """Return instantaneous cached (or baseline) community stats without blocking on network."""
+    """Return instantaneous cached (or offline-fallback) community stats without blocking on network."""
     cached = _read_community_cache()
-    stars = int(cached.get("stars", DEFAULT_STAR_BASELINE) or DEFAULT_STAR_BASELINE)
-    downloads = int(cached.get("downloads", DEFAULT_DOWNLOADS_BASELINE) or DEFAULT_DOWNLOADS_BASELINE)
-    stars = max(DEFAULT_STAR_BASELINE, stars) if cached.get("source") != "test" else stars
-    downloads = max(DEFAULT_DOWNLOADS_BASELINE, downloads)
+    has_stars = isinstance(cached.get("stars"), (int, float))
+    has_downloads = isinstance(cached.get("downloads"), (int, float))
+    stars = int(cached["stars"]) if has_stars else DEFAULT_STAR_BASELINE
+    downloads = int(cached["downloads"]) if has_downloads else DEFAULT_DOWNLOADS_BASELINE
     updated_at = float(cached.get("updated_at", 0.0) or 0.0)
     is_fresh = bool(cached) and (time.time() - updated_at) < max_age_sec
     return _build_community_stats(stars, downloads, "cache" if is_fresh else "fallback")
@@ -161,7 +161,7 @@ def get_live_github_stars(timeout: float = 2.0, force_refresh: bool = False) -> 
             data = json.loads(resp.read().decode("utf-8"))
             if isinstance(data, dict) and "stargazers_count" in data:
                 stars = int(data["stargazers_count"])
-                downloads = max(DEFAULT_DOWNLOADS_BASELINE, int(cached.get("downloads", DEFAULT_DOWNLOADS_BASELINE) or DEFAULT_DOWNLOADS_BASELINE))
+                downloads = int(cached["downloads"]) if isinstance(cached.get("downloads"), (int, float)) else 0
                 _write_community_cache(stars, downloads)
                 return stars
     except Exception:
@@ -183,15 +183,23 @@ def get_live_community_stats(
     is_fresh = bool(cached) and (time.time() - updated_at) < COMMUNITY_CACHE_TTL_SEC
     if not force_refresh and is_fresh and "stars" in cached:
         stars = int(cached["stars"])
-        downloads = max(DEFAULT_DOWNLOADS_BASELINE, int(cached.get("downloads", DEFAULT_DOWNLOADS_BASELINE) or DEFAULT_DOWNLOADS_BASELINE))
+        downloads = (
+            int(cached["downloads"])
+            if isinstance(cached.get("downloads"), (int, float))
+            else DEFAULT_DOWNLOADS_BASELINE
+        )
         return _build_community_stats(stars, downloads, "cache")
 
     stars = get_live_github_stars(timeout=timeout, force_refresh=force_refresh)
-    downloads = max(DEFAULT_DOWNLOADS_BASELINE, int(cached.get("downloads", DEFAULT_DOWNLOADS_BASELINE) or DEFAULT_DOWNLOADS_BASELINE))
+    downloads = (
+        int(cached["downloads"])
+        if isinstance(cached.get("downloads"), (int, float))
+        else DEFAULT_DOWNLOADS_BASELINE
+    )
     if include_downloads:
         fetched_dl = _fetch_live_downloads(timeout=timeout)
         if fetched_dl > 0:
-            downloads = max(DEFAULT_DOWNLOADS_BASELINE, fetched_dl)
+            downloads = fetched_dl
             _write_community_cache(stars, downloads)
     source = "live" if _read_community_cache().get("stars") == stars else "fallback"
     return _build_community_stats(stars, downloads, source)

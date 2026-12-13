@@ -1090,12 +1090,13 @@ def run_init(argv: Optional[List[str]] = None) -> int:
     """1-Click T-Zero initialization for modern AI IDEs.
     
     Usage:
-        tzero init               # Auto-detects and installs to all installed IDEs
+        tzero init               # Lists detected IDEs without modifying configs
         tzero init --cursor      # Installs directly to Cursor (.cursor/mcp.json)
         tzero init --claude      # Installs to Claude Desktop & Claude Code
+        tzero init --claude-code # Installs to Claude Code only
         tzero init --windsurf    # Installs to Windsurf
         tzero init --vscode      # Installs to VS Code / Copilot
-        tzero init --all         # Installs to all supported IDEs
+        tzero init --all         # Explicitly installs to all detected IDEs
         tzero init --list        # Lists detected status of all supported IDEs
     """
     _attach_windows_console()
@@ -1138,16 +1139,21 @@ def run_init(argv: Optional[List[str]] = None) -> int:
 
     # Parse arguments
     flags = [a.lower().lstrip("-") for a in argv]
-    if "list" in flags or "l" in flags or "--list" in argv:
-        print(sanitize_terminal_text("\033[1;33m★ Supported & Detected IDE Environments:\033[0m\n"))
+    if "list" in flags or "l" in flags or "--list" in argv or not flags:
+        print(sanitize_terminal_text("\033[1;33m★ Supported & Detected IDE Environments (no configs modified):\033[0m\n"))
         for t in all_targets:
             state = "\033[32m✓ DETECTED\033[0m" if t.detected else "\033[90mnot found \033[0m"
             print(sanitize_terminal_text(f"  [{state}] {t.name:<25} : key='{t.key}' ({t.config_path})"))
-        print(sanitize_terminal_text("\n\033[36m• Run: 'tzero init' to install to all detected IDEs automatically.\033[0m\n"))
+        print(sanitize_terminal_text(
+            "\n\033[36m• To avoid modifying multiple editors, choose a specific target or scoped install:\n"
+            "  - Per-project Claude Code (minimal schema): claude mcp add tzero -- tzero-mcp --slim\n"
+            "  - Single target: tzero init --claude-code   (or --cursor, --vscode, --windsurf)\n"
+            "  - All detected editors explicitly: tzero init --all\033[0m\n"
+        ))
         return 0
 
     selected_keys = set()
-    install_all_mode = "all" in flags or "-a" in argv or "--all" in argv or not flags
+    install_all_mode = "all" in flags or "-a" in argv or "--all" in argv
 
     if install_all_mode:
         detected_targets = [t for t in all_targets if t.detected]
@@ -1186,7 +1192,7 @@ def run_init(argv: Optional[List[str]] = None) -> int:
         from tzero.tzero_growth import get_cached_community_stats
         _st = get_cached_community_stats()
     except Exception:
-        _st = {"stars": 111, "target_stars": 250, "downloads_label": "22,900+"}
+        _st = {"stars": 0, "target_stars": 100, "downloads_label": "N/A"}
     print(sanitize_terminal_text(f"""
 \033[1;37m★ HOW TO USE IN YOUR IDE (CURSOR, CLAUDE, WINDSURF):
 1. Restart your IDE or Reload Window.

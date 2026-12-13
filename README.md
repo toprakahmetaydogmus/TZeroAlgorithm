@@ -231,17 +231,27 @@ tzero hypervisor timeline --json
 T-Zero automatically configures your editor in **1 second** using native Model Context Protocol (MCP) standards:
 
 ```bash
-# 1-Click auto-detect and configure all installed editors:
+# List detected editors without modifying any configs:
 tzero init
 
-# Or target your preferred editor directly:
+# Per-project Claude Code setup with minimal 5-tool schema footprint (--slim):
+claude mcp add tzero -- tzero-mcp --slim
+
+# Or target a single editor explicitly (pass --all only to configure every detected IDE):
 tzero init --cursor        # Cursor IDE
 tzero init --claude        # Claude Desktop & Claude Code
+tzero init --claude-code   # Claude Code only
 tzero init --antigravity   # Google Antigravity IDE
 tzero init --windsurf      # Windsurf Editor
 tzero init --cline         # Cline / Roo Code
 tzero init --vscode        # VS Code (Continue / Copilot)
 tzero init --zed           # Zed Editor
+tzero init --all           # Explicitly configure all detected IDEs
+
+# Tool-surface modes:
+# - Default (canonical): 22 core tools
+# - --slim / TZERO_MCP_TOOL_MODE=slim: 5 essential tools (lowest context overhead)
+# - --all  / TZERO_MCP_TOOL_MODE=all:  58 compatibility tools
 
 # Install official VS Code / Cursor Extension:
 code --install-extension siber-akademi.tzero-vscode

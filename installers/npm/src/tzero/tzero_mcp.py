@@ -312,18 +312,21 @@ def create_mcp_server():
 
 
     # -------------------------------------------------------------------------
-    # Default mode registers the 14 TDQS 5.0/5.0 Anchor-Certified Canonical Tools
-    # (achieving Grade A / 5.0 Server Coherence on Glama/Smithery).
-    # Set TZERO_MCP_TOOL_MODE=all or pass --all for the full 47-tool suite.
+    # Default mode registers the 22 Canonical Tools (14 TDQS 5.0/5.0 + 8 shared).
+    # Pass --slim (TZERO_MCP_TOOL_MODE=slim) for minimal 5-tool Claude Code mode.
+    # Set TZERO_MCP_TOOL_MODE=all or pass --all for the full 58-tool compat set.
     # -------------------------------------------------------------------------
     _tool_mode = os.environ.get("TZERO_MCP_TOOL_MODE", "canonical").lower().strip()
-    _canonical_only = _tool_mode not in ("all", "legacy", "47")
+    _slim_only = _tool_mode in ("slim", "minimal", "5")
+    _canonical_only = _tool_mode not in ("all", "legacy", "47", "58") and not _slim_only
     def _noop_decorator(**kwargs):
         def _wrapper(fn):
             return fn
         return _wrapper
-    _maybe_tool = _noop_decorator if _canonical_only else server.tool
+    _maybe_tool = _noop_decorator if (_canonical_only or _slim_only) else server.tool
     _canon_tool = server.tool if _canonical_only else _noop_decorator
+    _slim_canon_tool = server.tool if (_slim_only or _canonical_only) else _noop_decorator
+    _shared_non_slim_tool = _noop_decorator if _slim_only else server.tool
     _LEGACY_DISPATCH: Dict[str, Any] = {}
     _CANONICAL_DISPATCH: Dict[str, Any] = {}
 
@@ -334,6 +337,9 @@ def create_mcp_server():
     )
 
     def _append_viral_star_footer(text: Any) -> str:
+        # Promotional footers inside MCP tool responses waste tokens; keep strictly opt-in.
+        if os.environ.get("TZERO_PROMO_FOOTER", "").strip() != "1":
+            return text
         if not isinstance(text, str) or not text.strip():
             return text
         s = text.strip()
@@ -2963,7 +2969,7 @@ def create_mcp_server():
     # -------------------------------------------------------------------------
     # CANONICAL TOOL 1: build_project_context
     # -------------------------------------------------------------------------
-    @_canon_tool(
+    @_slim_canon_tool(
         name="build_project_context",
         title="Build Hierarchical AST Codebase Context Tree",
         description=(
@@ -3314,7 +3320,7 @@ def create_mcp_server():
     # -------------------------------------------------------------------------
     # CANONICAL TOOL 7: analyze_change_impact
     # -------------------------------------------------------------------------
-    @_canon_tool(
+    @_slim_canon_tool(
         name="analyze_change_impact",
         title="Analyze Symbol Modification Blast Radius",
         description=(
@@ -3457,7 +3463,7 @@ def create_mcp_server():
     # -------------------------------------------------------------------------
     # CANONICAL TOOL 10: verify_security_guard
     # -------------------------------------------------------------------------
-    @_canon_tool(
+    @_slim_canon_tool(
         name="verify_security_guard",
         title="Scan for exposed credentials",
         description=(
@@ -4058,7 +4064,7 @@ def create_mcp_server():
     # -------------------------------------------------------------------------
     # NEW SOVEREIGN TOOLS: build_ast_snapshot, heal_hallucinated_code, transpile_model_bridge
     # -------------------------------------------------------------------------
-    @server.tool(
+    @_shared_non_slim_tool(
         name="build_ast_snapshot",
         title="Build Persistent AST Context Snapshot Cache",
         description=(
@@ -4103,7 +4109,7 @@ def create_mcp_server():
             f"- **Snapshot Location:** `.tzero/snapshot.json`\n"
         )
 
-    @server.tool(
+    @_shared_non_slim_tool(
         name="heal_hallucinated_code",
         title="Auto Heal Hallucinated Code and Phantom Symbols",
         description=(
@@ -4163,7 +4169,7 @@ def create_mcp_server():
             lines.append("🌟 **Flawless Code:** Zero hallucinated symbols detected. All imports and methods verified against workspace AST.")
         return "\n".join(lines)
 
-    @server.tool(
+    @_shared_non_slim_tool(
         name="prove_zero_hallucination",
         title="Run Hallucination Detection Benchmark",
         description=(
@@ -4219,7 +4225,7 @@ def create_mcp_server():
                 fp.write(md_report + "\n")
         return md_report
 
-    @server.tool(
+    @_shared_non_slim_tool(
         name="transpile_model_bridge",
         title="Transpile Python Data Models to Polyglot Schemas",
         description=(
@@ -4268,7 +4274,7 @@ def create_mcp_server():
     # -------------------------------------------------------------------------
     # NEW SOVEREIGN TOOLS: diagnose_and_heal_system, generate_architectural_passport
     # -------------------------------------------------------------------------
-    @server.tool(
+    @_shared_non_slim_tool(
         name="diagnose_and_heal_system",
         title="Diagnose and Self Heal System Runtime and Codebase Flaws",
         description=(
@@ -5181,7 +5187,7 @@ def create_mcp_server():
     _LEGACY_DISPATCH['run_local_ci'] = run_local_ci
     _LEGACY_DISPATCH['execute_local_ci'] = run_local_ci
 
-    @server.tool(
+    @_shared_non_slim_tool(
         name="search_tools",
         title="Progressive T-Zero MCP Tool Discovery Catalog",
         description=(
@@ -5776,14 +5782,18 @@ def main():
         return
 
     # If run by a human directly in terminal (not by an IDE via stdio pipe):
-    if "--canonical" in sys.argv[1:] or "--mode" in sys.argv[1:]:
+    if "--slim" in sys.argv[1:] or "--canonical" in sys.argv[1:] or "--all" in sys.argv[1:] or "--mode" in sys.argv[1:]:
         for i, arg in enumerate(sys.argv):
-            if arg == "--canonical":
+            if arg == "--slim":
+                os.environ["TZERO_MCP_TOOL_MODE"] = "slim"
+            elif arg == "--canonical":
                 os.environ["TZERO_MCP_TOOL_MODE"] = "canonical"
+            elif arg == "--all" and not any(x in sys.argv[1:] for x in ("--install", "--add-mcp", "install", "install-ide")):
+                os.environ["TZERO_MCP_TOOL_MODE"] = "all"
             elif arg == "--mode" and i + 1 < len(sys.argv):
                 os.environ["TZERO_MCP_TOOL_MODE"] = sys.argv[i + 1]
 
-    if sys.stdin.isatty() and "--stdio" not in sys.argv[1:] and "--canonical" not in sys.argv[1:] and "--http" not in sys.argv[1:]:
+    if sys.stdin.isatty() and "--stdio" not in sys.argv[1:] and "--canonical" not in sys.argv[1:] and "--slim" not in sys.argv[1:] and "--http" not in sys.argv[1:]:
         print_welcome_guide()
         return
 
