@@ -1679,7 +1679,7 @@ def compute_live_dashboard_stats(workspace_dir: str = ".") -> Dict[str, Any]:
         if os.path.isfile(mcp_path):
             with open(mcp_path, "r", encoding="utf-8", errors="ignore") as fp:
                 mcp_src = fp.read()
-            reg_count = len(re.findall(r"^\s*@(?:server\.tool|_maybe_tool)\b", mcp_src, re.M))
+            reg_count = len(re.findall(r"^\s*@(?:server\.tool|_maybe_tool|_shared_non_slim_tool)\b", mcp_src, re.M))
             if reg_count > 0:
                 tools_count = reg_count
     except Exception:
