@@ -1,20 +1,5 @@
 # TZeroAlgorithm - Antigravity Workspace Guide
 
-Hoş geldiniz! Bu proje **T-Zero (Token Zero)** kurumsal seviye context mühendisliği, AST kod sıkıştırma ve sıfır-sızıntı (Zero-Leak) güvenlik motorudur.
-
----
-
-## Uzaktan Erişim (Antigravity Remote / Telefon & Web)
-
-Bu proje Google Antigravity için resmi workspace olarak yapılandırılmıştır:
-- **Web / Telefon Bağlantı Adresi:** [https://antigravity.google.com](https://antigravity.google.com)
-- **Uzak Cihaz / Instance:** `toprak-zero-vertex`
-- **Workspace:** `TZeroAlgorithm`
-- **Daemon Durumu:** `agy --remote-control status` veya `agy remote-control status`
-
-Telefonunuzdan veya herhangi bir tarayıcıdan `https://antigravity.google.com` adresine girdiğinizde doğrudan `toprak-zero-vertex` makinesini ve bu `TZeroAlgorithm` workspace'ini seçerek sohbet edebilir, kod yazabilir, testleri çalıştırabilir ve düzenlemeleri canlı olarak uygulayabilirsiniz.
-
----
 
 ## Temel Komutlar ve Testler
 
