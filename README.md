@@ -21,6 +21,7 @@
 [![Packaged with Advanced Installer](https://img.shields.io/badge/Packaged%20with-Advanced%20Installer-0078D4?style=flat&logo=windows&logoColor=white)](https://www.advancedinstaller.com/)
 [![CI](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml)
 [![Stars](https://img.shields.io/github/stars/toprakahmetaydogmus/TZeroAlgorithm?style=flat&logo=github&color=f59e0b)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/stargazers)
+[![PyPI Downloads](https://static.pepy.tech/personalized-badge/tzero-mcp?period=total&units=INTERNATIONAL_SYSTEM&left_color=BLACK&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/tzero-mcp)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-64748b?style=flat)](LICENSE)
 <!-- M8ven MCP Compliance: https://m8ven.ai/badge/mcp/toprakahmetaydogmus/tzeroalgorithm -->
 
