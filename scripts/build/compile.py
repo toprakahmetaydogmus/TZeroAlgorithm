@@ -96,6 +96,25 @@ def prepare_target_file(proc_name: str):
                 pass
 
 
+def get_tcltk_pyinstaller_args():
+    """Return PyInstaller args bundling Tcl/Tk data dirs and the dynamic runtime hook."""
+    args = [
+        "--collect-all=tkinter",
+        "--hidden-import=_tkinter",
+    ]
+    rthook = PROJECT_ROOT / "scripts" / "build" / "rthook_tkinter.py"
+    if rthook.is_file():
+        args.append(f"--runtime-hook={rthook}")
+
+    base = Path(sys.base_prefix)
+    tcl_root = base / "tcl"
+    for name, dest in (("tcl8.6", "_tcl_data"), ("tk8.6", "_tk_data")):
+        cand = tcl_root / name
+        if cand.is_dir():
+            args.append(f"--add-data={cand}{os.pathsep}{dest}")
+    return args
+
+
 def build_binary():
     """Runs PyInstaller commands to bundle packages and resources into a single file."""
     kill_running_tzero_processes()
@@ -140,6 +159,7 @@ def build_binary():
             "--copy-metadata=pygments",
             "--copy-metadata=Pillow",
         ]
+        build_args.extend(get_tcltk_pyinstaller_args())
         if icon_file:
             abs_icon = os.path.abspath(icon_file)
             build_args.append(f"--icon={abs_icon}")
@@ -234,6 +254,7 @@ def build_binary():
             "--collect-all=win32ctypes",
             f"--add-binary={os.path.abspath(server_binary)}{os.pathsep}.",
         ]
+        installer_args.extend(get_tcltk_pyinstaller_args())
         if icon_file:
             installer_args.append(f"--icon={os.path.abspath(icon_file)}")
             installer_args.append(f"--add-data={os.path.abspath(icon_file)}{os.pathsep}tzero")

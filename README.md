@@ -15,6 +15,7 @@
 **[Try Live (Hugging Face Space)](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[PyPI (`tzero-mcp`)](https://pypi.org/project/tzero-mcp/)** &bull; **[Latest: v12.4.4](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/tag/v12.4.4)** &bull; **[Windows ZIP](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZero-v12.4.4-Windows-x64.zip)** &bull; **[Windows MSIX](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZero-v12.4.4.msix)** &bull; **[Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
 
 [![PyPI](https://img.shields.io/pypi/v/tzero-mcp?style=flat&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-mcp/)
+[![PyPI Pro](https://img.shields.io/pypi/v/tzero-pro?label=tzero-pro&style=flat&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-pro/)
 [![npm](https://img.shields.io/npm/v/tzero-mcp?style=flat&logo=npm)](https://www.npmjs.com/package/tzero-mcp)
 [![VS Code](https://img.shields.io/visual-studio-marketplace/v/siber-akademi.tzero-vscode?style=flat&logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=siber-akademi.tzero-vscode)
 [![Open VSX](https://img.shields.io/open-vsx/v/siber-akademi/tzero-vscode?style=flat&logo=openvsx&logoColor=white)](https://open-vsx.org/extension/siber-akademi/tzero-vscode)
@@ -24,6 +25,14 @@
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/tzero-mcp?period=total&units=INTERNATIONAL_SYSTEM&left_color=BLACK&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/tzero-mcp)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-64748b?style=flat)](LICENSE)
 [![Listed on Open Source Alternative](https://opensourcealternative.dev/badges/listed.svg)](https://opensourcealternative.dev/)
+
+```bash
+pip install tzero-mcp          # Free core (AGPL-3.0)
+pip install tzero-pro          # Pro binary wheels (commercial license)
+code --install-extension siber-akademi.tzero-vscode
+```
+
+Using T-Zero commercially or want Pro features? [Get a license](https://tzero-indol.vercel.app/#enterprise) · [Compare Free vs. Pro](#free-vs-pro-open-core)
 
 <!-- M8ven MCP Compliance: https://m8ven.ai/badge/mcp/toprakahmetaydogmus/tzeroalgorithm -->
 

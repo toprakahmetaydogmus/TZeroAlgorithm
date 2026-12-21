@@ -6852,6 +6852,14 @@ class AutoReadmeGUI:
         # Footer buttons
         footer = tk.Frame(pad, bg=PALETTE["bg_start"])
         footer.pack(fill=tk.X, pady=(12, 0))
+        tk.Label(
+            pad,
+            text="Using T-Zero commercially or want Pro features? Get a license: https://tzero-indol.vercel.app/#enterprise",
+            font=("Segoe UI", 7),
+            fg=PALETTE["text_muted"],
+            bg=PALETTE["bg_start"],
+            cursor="hand2",
+        ).pack(anchor="w", pady=(6, 0))
 
         if periodic:
             def on_dismiss_sponsor():
@@ -11018,6 +11026,8 @@ SUBCOMMANDS (Fast-Path):
 💖 WEB3 & KRİPTO BAĞIŞ:
     tzero sponsor  /  python tzero_v3.py sponsor
     Ethereum: 0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5
+
+Using T-Zero commercially or want Pro features? Get a license: https://tzero-indol.vercel.app/#enterprise
 """,
         formatter_class=argparse.RawTextHelpFormatter
     )
