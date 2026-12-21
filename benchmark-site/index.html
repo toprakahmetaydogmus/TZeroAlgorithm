@@ -90,13 +90,10 @@
         <a href="#causal-hud" class="nav-link" data-section="causal-hud">4D Swarm HUD</a>
         <a href="#neural-cortex" class="nav-link" data-section="neural-cortex">Neural Cortex (105 Matrix)</a>
         <a href="#files-section" class="nav-link" data-section="files-section">Module Breakdown</a>
-        <a href="#tools" class="nav-link" data-section="tools">MCP Tools (TDQS 5/5)</a>
-        <a href="#agent-setup" class="nav-link" data-section="agent-setup">Agent Setup</a>
-        <a href="#calculator" class="nav-link" data-section="calculator">Calculator</a>
-        <a href="#agency-studio" class="nav-link" data-section="agency-studio">Agency Studio</a>
-        <a href="#downloads" class="nav-link" data-section="downloads">Downloads</a>
-        <a href="#support" class="nav-link" data-section="support">Support</a>
-        <a href="llms.txt" class="nav-link" target="_blank" rel="noopener">llms.txt</a>
+        <a href="#tools" class="nav-link" data-section="tools">MCP Tools</a>
+        <a href="#calculator" class="nav-link" data-section="calculator">Benchmark</a>
+        <a href="#downloads" class="nav-link" data-section="downloads">Docs</a>
+        <a href="#enterprise" class="nav-link" data-section="enterprise">Pricing / Enterprise</a>
       </nav>
       <div class="nav-actions">
         <button id="nav-support-btn" class="btn btn-outline-sm btn-support-pill" title="Support Open Source &amp; Keep T-Zero Free">
@@ -146,16 +143,54 @@
       </div>
 
       <div class="hero-install-bar animate-in delay-3">
-        <div class="hero-install-tabs">
-          <button type="button" class="hero-install-tab active" data-install-mode="pip">pip + Agency</button>
-          <button type="button" class="hero-install-tab" data-install-mode="npx">npx (Zero-Install)</button>
-          <button type="button" class="hero-install-tab" data-install-mode="agency">1-Click README + Badge</button>
-          <button type="button" class="hero-install-tab" data-install-mode="setup">Windows Setup.exe</button>
+        <div class="hero-install-tabs" role="tablist" aria-label="Install method">
+          <button type="button" class="hero-install-tab active" data-tzero-install="pip install tzero-pro">PyPI (tzero-pro)</button>
+          <button type="button" class="hero-install-tab" data-tzero-install="pip install tzero-mcp && tzero init">PyPI (tzero-mcp)</button>
+          <button type="button" class="hero-install-tab" data-tzero-install="code --install-extension siber-akademi.tzero-vscode">VS Code</button>
+          <button type="button" class="hero-install-tab" data-tzero-install="ovsx get siber-akademi.tzero-vscode">Open VSX</button>
         </div>
         <div class="hero-install-cmd-row">
-          <code id="hero-install-cmd">pip install tzero-mcp && tzero agency</code>
+          <code id="hero-install-cmd">pip install tzero-pro</code>
           <button type="button" class="btn-outline-sm ag-mini-btn" id="hero-install-copy">Copy</button>
         </div>
+      </div>
+
+      <!-- Interactive Before / After Token Reduction Toggle -->
+      <div class="lvr-compare-widget animate-in delay-3" aria-label="Before and After Token Reduction">
+        <div class="lvr-compare-head">
+          <span class="lvr-compare-label">Context Mode</span>
+          <div class="lvr-toggle-group" role="group">
+            <button type="button" class="lvr-toggle-btn" id="lvr-btn-before" aria-pressed="false">Before (Raw)</button>
+            <button type="button" class="lvr-toggle-btn active" id="lvr-btn-after" aria-pressed="true">After (T-Zero)</button>
+          </div>
+        </div>
+        <div class="lvr-compare-metrics">
+          <div>
+            <div class="lvr-metric-num" id="lvr-token-pct">-94.5%</div>
+            <div class="lvr-metric-sub" id="lvr-token-desc">AST-pruned signatures + active file intact</div>
+          </div>
+          <div class="lvr-bar-track"><div class="lvr-bar-fill" id="lvr-bar-fill" style="width: 5.5%;"></div></div>
+        </div>
+      </div>
+
+      <!-- 4 Key Pillars (Hover Border-Glow Grid) -->
+      <div class="lvr-pillars-grid animate-in delay-4" id="features">
+        <article class="lvr-pillar-card">
+          <h3>AST Context Pruning</h3>
+          <p>Strips loop internals &amp; boilerplate while keeping typed signatures and contracts intact.</p>
+        </article>
+        <article class="lvr-pillar-card">
+          <h3>180.5 kB Rust/WASM Core</h3>
+          <p>Compiled <code>tzero_guard.wasm</code> with offline Ed25519 verification &amp; device binding.</p>
+        </article>
+        <article class="lvr-pillar-card">
+          <h3>EnvCloak Zero-Leak Proxy</h3>
+          <p>Local secret scanning and masked handles keep credentials out of every LLM prompt.</p>
+        </article>
+        <article class="lvr-pillar-card">
+          <h3>TZero-Pulse Multi-GPU Mesh</h3>
+          <p>Pro hardware-aware routing &amp; VRAM scheduling across local and cloud agents.</p>
+        </article>
       </div>
 
       <!-- Viral 250-Stars Road & Social Share Hub -->

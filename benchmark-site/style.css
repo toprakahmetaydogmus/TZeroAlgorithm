@@ -3,12 +3,12 @@
    ========================================================================== */
 
 :root {
-  --bg-dark: #050810;
-  --bg-card: rgba(10, 15, 28, 0.96);
-  --bg-card-hover: rgba(16, 22, 40, 0.98);
-  --bg-card-solid: #0c101c;
-  --border-color: rgba(30, 40, 65, 0.7);
-  --border-glow: rgba(0, 240, 255, 0.35);
+  --bg-dark: #09090b;
+  --bg-card: rgba(14, 14, 17, 0.92);
+  --bg-card-hover: rgba(20, 20, 25, 0.98);
+  --bg-card-solid: #0f0f12;
+  --border-color: rgba(255, 255, 255, 0.1);
+  --border-glow: rgba(16, 185, 129, 0.45);
   
   --accent-cyan: #00f0ff;
   --accent-purple: #a855f7;
@@ -3865,4 +3865,166 @@ input[type="range"]::-moz-range-thumb {
 .ag-mini-btn {
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+/* ==========================================================================
+   LINEAR / VERCEL / RAYCAST DARK POLISH LAYER
+   ========================================================================== */
+
+.navbar {
+  background: rgba(9, 9, 11, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hero-title {
+  letter-spacing: -0.04em;
+}
+
+.lvr-compare-widget {
+  max-width: 720px;
+  margin: 18px auto 0;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: left;
+}
+
+.lvr-compare-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.lvr-compare-label {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a1a1aa;
+  font-weight: 600;
+}
+
+.lvr-toggle-group {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.lvr-toggle-btn {
+  border: 0;
+  background: transparent;
+  color: #a1a1aa;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.lvr-toggle-btn.active {
+  background: #fafafa;
+  color: #09090b;
+}
+
+.lvr-compare-metrics {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+.lvr-metric-num {
+  font-family: var(--font-mono);
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: #34d399;
+}
+
+.lvr-metric-sub {
+  font-size: 0.8rem;
+  color: #a1a1aa;
+}
+
+.lvr-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.lvr-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #38bdf8);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+}
+
+.lvr-pillars-grid {
+  max-width: 980px;
+  margin: 22px auto 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  text-align: left;
+}
+
+.lvr-pillar-card {
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lvr-pillar-card:hover {
+  border-color: rgba(16, 185, 129, 0.5);
+  transform: translateY(-2px);
+  box-shadow: 0 0 24px rgba(16, 185, 129, 0.12);
+}
+
+.lvr-pillar-card h3 {
+  font-size: 0.92rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: #fafafa;
+  margin-bottom: 6px;
+}
+
+.lvr-pillar-card p {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #a1a1aa;
+}
+
+@media (max-width: 860px) {
+  .lvr-pillars-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lvr-compare-metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .lvr-pillars-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

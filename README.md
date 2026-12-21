@@ -8,35 +8,79 @@
 
 # T-Zero
 
-**Give your AI coding assistant only the code it actually needs — spend less, stay safe, and get clearer answers.**
+**Local-first AST context-pruning engine, 13-tool MCP server & Rust/WASM security core — slash LLM token waste by up to 94.5%.**
 
-*Free, open-source, and runs locally on your computer for Cursor, Claude, Windsurf, VS Code, Antigravity IDE, Cline, and Zed.*
+*Zero cloud upload. Works out of the box with Claude Code, Cursor, Windsurf, VS Code, Cline, Antigravity IDE, and Zed.*
 
-**[Try Live (Hugging Face Space)](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[PyPI (`tzero-mcp`)](https://pypi.org/project/tzero-mcp/)** &bull; **[Latest: v12.4.4](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/tag/v12.4.4)** &bull; **[Windows ZIP](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZero-v12.4.4-Windows-x64.zip)** &bull; **[Windows MSIX](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZero-v12.4.4.msix)** &bull; **[Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
+**[Live Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[Get Pro / Enterprise](https://tzero-indol.vercel.app/#enterprise)** &bull; **[Hugging Face Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[Latest: v12.4.4](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/tag/v12.4.4)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
 
-[![PyPI](https://img.shields.io/pypi/v/tzero-mcp?style=flat&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-mcp/)
-[![PyPI Pro](https://img.shields.io/pypi/v/tzero-pro?label=tzero-pro&style=flat&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-pro/)
-[![npm](https://img.shields.io/npm/v/tzero-mcp?style=flat&logo=npm)](https://www.npmjs.com/package/tzero-mcp)
-[![VS Code](https://img.shields.io/visual-studio-marketplace/v/siber-akademi.tzero-vscode?style=flat&logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=siber-akademi.tzero-vscode)
+[![PyPI Pro](https://img.shields.io/pypi/v/tzero-pro?label=tzero-pro&style=flat&logo=pypi&logoColor=white&color=10b981)](https://pypi.org/project/tzero-pro/)
+[![PyPI Free](https://img.shields.io/pypi/v/tzero-mcp?label=tzero-mcp&style=flat&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-mcp/)
 [![Open VSX](https://img.shields.io/open-vsx/v/siber-akademi/tzero-vscode?style=flat&logo=openvsx&logoColor=white)](https://open-vsx.org/extension/siber-akademi/tzero-vscode)
-[![Packaged with Advanced Installer](https://img.shields.io/badge/Packaged%20with-Advanced%20Installer-0078D4?style=flat&logo=windows&logoColor=white)](https://www.advancedinstaller.com/)
-[![CI](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml)
+[![VS Code](https://img.shields.io/visual-studio-marketplace/v/siber-akademi.tzero-vscode?style=flat&logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=siber-akademi.tzero-vscode)
 [![Stars](https://img.shields.io/github/stars/toprakahmetaydogmus/TZeroAlgorithm?style=flat&logo=github&color=f59e0b)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/stargazers)
-[![PyPI Downloads](https://static.pepy.tech/personalized-badge/tzero-mcp?period=total&units=INTERNATIONAL_SYSTEM&left_color=BLACK&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/tzero-mcp)
+[![CodeQL](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/codeql.yml)
+[![CI](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-64748b?style=flat)](LICENSE)
-[![Listed on Open Source Alternative](https://opensourcealternative.dev/badges/listed.svg)](https://opensourcealternative.dev/)
-
-```bash
-pip install tzero-mcp          # Free core (AGPL-3.0)
-pip install tzero-pro          # Pro binary wheels (commercial license)
-code --install-extension siber-akademi.tzero-vscode
-```
-
-Using T-Zero commercially or want Pro features? [Get a license](https://tzero-indol.vercel.app/#enterprise) · [Compare Free vs. Pro](#free-vs-pro-open-core)
 
 <!-- M8ven MCP Compliance: https://m8ven.ai/badge/mcp/toprakahmetaydogmus/tzeroalgorithm -->
 
 </div>
+
+---
+
+## Quick Start
+
+```bash
+# Pro binary wheels (compiled Rust/PyO3 core + commercial license gate)
+pip install tzero-pro
+
+# Free open-source core (AGPL-3.0, forever free)
+pip install tzero-mcp && tzero init
+
+# VS Code Marketplace / Open VSX
+code --install-extension siber-akademi.tzero-vscode
+```
+
+> **Note:** Automated npm publishing for `tzero-pro` is temporarily paused; use **PyPI (`tzero-pro` / `tzero-mcp`)**, **VS Code Marketplace**, or **Open VSX** above.
+> Using T-Zero commercially or want Pro features? [Get a license](https://tzero-indol.vercel.app/#enterprise) · [Compare Free vs. Pro](#free-vs-pro-open-core)
+
+---
+
+## Architecture Flow
+
+```mermaid
+flowchart LR
+    IDE["IDE / AI Agent<br/>(Claude Code, Cursor, VS Code)"] --> MCP["TZero MCP Server<br/>(13-Tool Core)"]
+    MCP --> PRUNE["AST Pruner<br/>(Up to 94.5% Reduction)"]
+    PRUNE --> CLOAK["EnvCloak<br/>(Zero-Leak Secret Audit)"]
+    CLOAK --> GUARD["tzero_guard.wasm<br/>(180.5 kB Rust/Ed25519)"]
+    GUARD --> LLM["Target LLM<br/>(Claude · GPT · Gemini · Local)"]
+```
+
+---
+
+## Before vs. After (Raw Context vs. TZeroAlgorithm)
+
+| Dimension | Raw LLM Context | TZeroAlgorithm |
+| :--- | :--- | :--- |
+| **Token usage** | Full file bodies sent repeatedly (100%) | Active file intact + pruned AST signatures (up to **-94.5%**) |
+| **Boilerplate noise** | Loop internals, dead branches, filler code | Stripped deterministically via AST |
+| **Context latency** | Larger payloads, slower TTFT | Smaller payloads, faster responses |
+| **Secret leakage protection** | None (raw `.env` / keys risk leaking) | Local Zero-Leak audit & **EnvCloak** masking |
+| **Semantic preservation** | Often diluted by irrelevant files | Exact typed signatures & contracts preserved |
+
+---
+
+## Ecosystem Comparison Matrix
+
+| Capability | TZeroAlgorithm | Grep / Naive Chunking | Cloud-Only Context Tools |
+| :--- | :---: | :---: | :---: |
+| **Local-first privacy (no repo upload)** | ✓ | ✓ | — |
+| **AST signature accuracy** | ✓ | — | Varies |
+| **Native MCP server** | ✓ | — | Limited |
+| **Hardened Rust/WASM core (`180.5 kB`)** | ✓ | — | — |
+| **Multi-GPU / VRAM scheduling (Pro)** | ✓ | — | — |
 
 ---
 

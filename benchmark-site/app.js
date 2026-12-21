@@ -5309,3 +5309,61 @@ function initHypervisorLab() {
   });
   renderHv();
 }
+
+/* ===== LINEAR / VERCEL / RAYCAST INSTALL BAR & BEFORE/AFTER TOGGLE ===== */
+(function initLvrWidgets() {
+  const tabs = document.querySelectorAll('[data-tzero-install]');
+  const cmdEl = document.getElementById('hero-install-cmd');
+  const copyBtn = document.getElementById('hero-install-copy');
+
+  tabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      tabs.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (cmdEl) cmdEl.textContent = btn.getAttribute('data-tzero-install') || '';
+    });
+  });
+
+  if (copyBtn && cmdEl) {
+    copyBtn.addEventListener('click', () => {
+      const text = cmdEl.textContent || '';
+      if (navigator.clipboard && text) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      copyBtn.textContent = 'Copied ✓';
+      setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1600);
+    });
+  }
+
+  const btnBefore = document.getElementById('lvr-btn-before');
+  const btnAfter = document.getElementById('lvr-btn-after');
+  const pctEl = document.getElementById('lvr-token-pct');
+  const descEl = document.getElementById('lvr-token-desc');
+  const fillEl = document.getElementById('lvr-bar-fill');
+
+  function setMode(after) {
+    if (!btnBefore || !btnAfter || !pctEl || !descEl || !fillEl) return;
+    btnBefore.classList.toggle('active', !after);
+    btnAfter.classList.toggle('active', after);
+    btnBefore.setAttribute('aria-pressed', String(!after));
+    btnAfter.setAttribute('aria-pressed', String(after));
+    if (after) {
+      pctEl.textContent = '-94.5%';
+      pctEl.style.color = '#34d399';
+      descEl.textContent = 'AST-pruned signatures + active file intact';
+      fillEl.style.width = '5.5%';
+      fillEl.style.background = 'linear-gradient(90deg, #10b981, #38bdf8)';
+    } else {
+      pctEl.textContent = '100%';
+      pctEl.style.color = '#fb7185';
+      descEl.textContent = 'Full raw repository bodies & boilerplate noise';
+      fillEl.style.width = '100%';
+      fillEl.style.background = 'linear-gradient(90deg, #f97316, #fb7185)';
+    }
+  }
+
+  if (btnBefore && btnAfter) {
+    btnBefore.addEventListener('click', () => setMode(false));
+    btnAfter.addEventListener('click', () => setMode(true));
+  }
+})();
