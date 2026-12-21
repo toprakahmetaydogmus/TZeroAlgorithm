@@ -22,7 +22,6 @@
 [![CodeQL](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/codeql.yml)
 [![CI](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-64748b?style=flat)](LICENSE)
-Security audits and long-context vulnerability checks are powered by [bf16.ai](https://bf16.ai)
 
 
 <!-- M8ven MCP Compliance: https://m8ven.ai/badge/mcp/toprakahmetaydogmus/tzeroalgorithm -->
@@ -983,6 +982,8 @@ Join the revolution in context engineering and deterministic token pruning!
 - **Supply-Chain & Release Verification:** npm and PyPI packages publish via tokenless GitHub OIDC Trusted Publishing (`--provenance`); `tzero upgrade --yes` requires explicit user consent and validates official GitHub Release SHA-256 checksums before execution.
 
 ---
+
+-Security audits and long-context vulnerability checks are powered by [bf16.ai](https://bf16.ai)
 
 ## Commercial Licensing & Enterprise Plans (Instant Crypto Settlement)
 
