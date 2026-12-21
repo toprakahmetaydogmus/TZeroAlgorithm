@@ -1,0 +1,33 @@
+[package]
+name = "tzero-guard"
+version = "12.4.4"
+edition = "2021"
+license = "UNLICENSED"
+publish = false
+description = "Hardened Ed25519 license verification, anti-rollback clock guard, and device binding crate for TZeroAlgorithm Pro."
+
+[lib]
+name = "tzero_guard"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+python = ["dep:pyo3"]
+
+[dependencies]
+ed25519-dalek = { version = "2.1", features = ["rand_core"] }
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+obfstr = "0.4"
+pyo3 = { version = "0.22", optional = true, features = ["extension-module"] }
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

@@ -524,3 +524,341 @@ def format_license_report(status: Dict[str, Any]) -> str:
     if reason:
         lines.append(f"- Details: {reason}")
     return "\n".join(lines)
+
+
+# ============================================================================
+# 4. PRO TIER GATING, ANTI-ROLLBACK, DEVICE BINDING & ETHEREUM ACTIVATION
+# ============================================================================
+
+ETH_WALLET_ADDRESS = "0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5"
+MANUAL_LICENSE_EMAIL = "toprakahmetileq@gmail.com"
+DEFAULT_VERIFIER_URL = "https://tzero-indol.vercel.app/api/verify-eth"
+MAX_DEVICES_LIMIT = 3
+
+PRO_PLAN_CATALOG: Dict[str, Dict[str, Any]] = {
+    "1m": {"label": "1 Month", "days": 30, "usd": 20.0, "min_usd": 19.40},
+    "2m": {"label": "2 Months", "days": 60, "usd": 40.0, "min_usd": 38.80},
+    "5m": {"label": "5 Months (1mo bonus)", "days": 150, "usd": 80.0, "min_usd": 77.60},
+}
+
+
+class ProLicenseError(PermissionError):
+    """Raised when a gated Pro feature is invoked without a valid Pro license."""
+
+
+SUPPORTED_CHAINS = ("base", "arbitrum", "ethereum")
+
+
+def pro_upgrade_message(feature_name: str) -> str:
+    """Return the clean, non-annoying upgrade prompt for a gated Pro feature."""
+    return (
+        f"🔒 {feature_name} requires TZeroAlgorithm Pro. "
+        f"Plans: $20/1mo · $40/2mo · $80/5mo (1mo bonus). "
+        f"Send USDC on Base/Arbitrum (~$0.01 fee) or ETH/USDC/USDT on Ethereum to {ETH_WALLET_ADDRESS} "
+        f"and run: tzero login <TX_HASH> --chain base — "
+        f"or email {MANUAL_LICENSE_EMAIL} for a manually issued key/invoice. "
+        f"Core AST & standard MCP stay free forever."
+    )
+
+
+def _guard_state_path() -> str:
+    home_dir = os.path.expanduser("~")
+    return os.path.join(home_dir, ".tzero", "guard_state.json")
+
+
+def _default_license_save_path() -> str:
+    home_dir = os.path.expanduser("~")
+    return os.path.join(home_dir, ".tzerolic")
+
+
+def compute_hardware_fingerprint() -> str:
+    """Compute a non-reversible SHA-256 hardware fingerprint for device binding."""
+    import platform
+
+    h = hashlib.sha256()
+    parts = [
+        "tzero-hw-v1",
+        platform.system(),
+        platform.machine(),
+        os.environ.get("COMPUTERNAME") or os.environ.get("HOSTNAME") or "",
+        os.environ.get("USERNAME") or os.environ.get("USER") or "",
+    ]
+    mid_path = "/etc/machine-id"
+    if os.path.isfile(mid_path):
+        try:
+            with open(mid_path, "r", encoding="utf-8", errors="ignore") as fh:
+                parts.append(fh.read().strip())
+        except OSError:
+            pass
+    h.update("|".join(parts).encode("utf-8"))
+    return h.hexdigest()
+
+
+def _bind_device_hmac(subject: str, fingerprint: str) -> str:
+    return hmac.new(
+        fingerprint.encode("utf-8"),
+        f"tzero-device-bind:{subject}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+
+def _load_guard_state() -> Dict[str, Any]:
+    path = _guard_state_path()
+    if os.path.isfile(path):
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            if isinstance(data, dict):
+                return data
+        except (OSError, json.JSONDecodeError):
+            pass
+    return {"last_seen_ts": 0, "device_hmacs": []}
+
+
+def _save_guard_state(state: Dict[str, Any]) -> None:
+    path = _guard_state_path()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(state, fh, indent=2)
+    except OSError:
+        pass
+
+
+def check_pro_license(
+    license_input: Optional[str] = None,
+    public_key_hex: Optional[str] = None,
+    now: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Verify whether a valid, non-expired Pro license is active on this device."""
+    status = verify_license(
+        license_input=license_input,
+        public_key_hex=public_key_hex,
+        now=now,
+    )
+    if not status.get("valid"):
+        return {**status, "pro_active": False, "days_remaining": 0}
+
+    tier = str(status.get("tier", "community")).lower()
+    if tier == "community":
+        return {**status, "pro_active": False, "days_remaining": 0}
+
+    now_ts = time.time() if now is None else float(now)
+    # Anti-clock-rollback guard
+    state = _load_guard_state()
+    last_seen = float(state.get("last_seen_ts", 0) or 0)
+    if last_seen > 0 and now_ts + 300.0 < last_seen:
+        return {
+            **status,
+            "valid": False,
+            "pro_active": False,
+            "days_remaining": 0,
+            "reason": "Clock rollback detected; Pro license suspended.",
+        }
+
+    # Device limit check (maxDevices: 3)
+    fp = compute_hardware_fingerprint()
+    subject = str(status.get("org") or status.get("sub") or "pro-user")
+    device_hmac = _bind_device_hmac(subject, fp)
+    seen_devices = list(state.get("device_hmacs", []))
+    max_devices = min(int(status.get("seats", MAX_DEVICES_LIMIT) or MAX_DEVICES_LIMIT), MAX_DEVICES_LIMIT)
+    if device_hmac not in seen_devices:
+        if len(seen_devices) >= max_devices:
+            return {
+                **status,
+                "valid": False,
+                "pro_active": False,
+                "days_remaining": 0,
+                "reason": f"Device limit exceeded (maxDevices: {max_devices}).",
+            }
+        seen_devices.append(device_hmac)
+        state["device_hmacs"] = seen_devices
+
+    if now_ts > last_seen:
+        state["last_seen_ts"] = int(now_ts)
+    _save_guard_state(state)
+
+    days_remaining = 0
+    exp_raw = status.get("expires_at")
+    if exp_raw:
+        try:
+            exp_ts = _parse_iso8601_utc(str(exp_raw))
+            days_remaining = max(0, int((exp_ts - now_ts + 86399) // 86400))
+        except Exception:
+            days_remaining = 0
+
+    return {
+        **status,
+        "pro_active": True,
+        "days_remaining": days_remaining,
+        "max_devices": max_devices,
+        "device_hash": device_hmac[:16],
+    }
+
+
+def require_pro_mode(feature_name: str) -> Dict[str, Any]:
+    """Gate a Pro feature behind cryptographic license verification.
+
+    Zero mock bypasses: always verifies Ed25519 signature, expiration,
+    anti-rollback clock state, and 3-device limit.
+    """
+    status = check_pro_license()
+    if status.get("pro_active"):
+        return status
+    raise ProLicenseError(pro_upgrade_message(feature_name))
+
+
+def activate_eth_license(
+    tx_hash: str,
+    *,
+    chain: str = "base",
+    renew: bool = False,
+    verifier_url: Optional[str] = None,
+    timeout: int = 20,
+) -> Dict[str, Any]:
+    """Submit an on-chain txHash (Base, Arbitrum, or Ethereum) to the verifier and save the token."""
+    import urllib.error
+    import urllib.request
+
+    cleaned = (tx_hash or "").strip()
+    if not cleaned.startswith("0x") or len(cleaned) != 66:
+        raise ValueError(
+            "Invalid transaction hash. Expected 0x followed by 64 hex characters."
+        )
+
+    normalized_chain = (chain or "base").strip().lower()
+    if normalized_chain not in SUPPORTED_CHAINS:
+        raise ValueError(
+            f"Unsupported chain {chain!r}. Choose from: {', '.join(SUPPORTED_CHAINS)}."
+        )
+
+    endpoint = (
+        verifier_url
+        or os.environ.get("TZERO_VERIFIER_URL", "").strip()
+        or DEFAULT_VERIFIER_URL
+    )
+    payload: Dict[str, Any] = {
+        "txHash": cleaned,
+        "chain": normalized_chain,
+        "deviceId": compute_hardware_fingerprint()[:24],
+    }
+    if renew:
+        existing = _resolve_license_input(None)
+        if existing:
+            payload["existingToken"] = existing
+
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        endpoint,
+        data=data,
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        err_text = exc.read().decode("utf-8", errors="ignore")
+        try:
+            err_json = json.loads(err_text)
+            msg = err_json.get("error") or err_text
+        except json.JSONDecodeError:
+            msg = err_text or f"HTTP {exc.code}"
+        raise RuntimeError(f"License verification failed: {msg}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Could not reach license verifier at {endpoint}: {exc.reason}") from exc
+
+    token = str(body.get("token", "")).strip()
+    if not token.startswith(f"{TOKEN_PREFIX}."):
+        raise RuntimeError("Verifier returned an invalid license token.")
+
+    save_path = _default_license_save_path()
+    with open(save_path, "w", encoding="utf-8") as fh:
+        fh.write(f"# TZeroAlgorithm Pro License\n{token}\n")
+
+    return {
+        "ok": True,
+        "saved_to": save_path,
+        "plan": body.get("plan"),
+        "days_added": body.get("daysAdded"),
+        "expires_at": body.get("expires_at"),
+        "max_devices": body.get("maxDevices", MAX_DEVICES_LIMIT),
+        "renewed": bool(body.get("renewed", False)),
+    }
+
+
+def activate_manual_license_key(token: str) -> Dict[str, Any]:
+    """Verify a manually issued Ed25519 TZERO1.<payload>.<sig> key offline and persist it."""
+    cleaned = (token or "").strip()
+    if not cleaned.startswith(f"{TOKEN_PREFIX}."):
+        raise ValueError("Invalid license key format. Expected TZERO1.<payload>.<sig>.")
+
+    status = check_pro_license(license_input=cleaned)
+    if not status.get("pro_active"):
+        raise ValueError(f"License key rejected: {status.get('reason', 'Invalid or expired key.')}")
+
+    save_path = _default_license_save_path()
+    with open(save_path, "w", encoding="utf-8") as fh:
+        fh.write(f"# TZeroAlgorithm Pro License\n{cleaned}\n")
+
+    return {
+        "ok": True,
+        "saved_to": save_path,
+        "plan": status.get("tier"),
+        "days_remaining": status.get("days_remaining"),
+        "expires_at": status.get("expires_at"),
+        "max_devices": status.get("max_devices", MAX_DEVICES_LIMIT),
+        "mode": "manual",
+    }
+
+
+def login_license(
+    tx_hash_or_key: str,
+    *,
+    chain: str = "base",
+    verifier_url: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Unified login accepting either a manually issued TZERO1. key or an on-chain TX hash."""
+    cleaned = (tx_hash_or_key or "").strip()
+    if cleaned.startswith(f"{TOKEN_PREFIX}."):
+        return activate_manual_license_key(cleaned)
+    return activate_eth_license(cleaned, chain=chain, renew=False, verifier_url=verifier_url)
+
+
+def deactivate_local_license() -> Dict[str, Any]:
+    """Remove the locally stored license token file (reverts to free Core tier)."""
+    removed: List[str] = []
+    for path in (_default_license_save_path(), os.path.join(os.getcwd(), ".tzerolic")):
+        if os.path.isfile(path):
+            try:
+                os.remove(path)
+                removed.append(path)
+            except OSError:
+                pass
+    return {"ok": True, "removed": removed, "tier": "community"}
+
+
+def get_pro_status_report() -> Dict[str, Any]:
+    """Return a structured status dict for `tzero status`."""
+    status = check_pro_license()
+    if status.get("pro_active"):
+        return {
+            "active": True,
+            "edition": "Pro",
+            "plan": status.get("tier", "team"),
+            "days_remaining": status.get("days_remaining", 0),
+            "expires_at": status.get("expires_at"),
+            "max_devices": status.get("max_devices", MAX_DEVICES_LIMIT),
+            "reason": status.get("reason", "Valid Pro license active."),
+        }
+    return {
+        "active": False,
+        "edition": "Free",
+        "plan": "community",
+        "days_remaining": 0,
+        "expires_at": None,
+        "max_devices": 1,
+        "wallet": ETH_WALLET_ADDRESS,
+        "plans": PRO_PLAN_CATALOG,
+        "reason": status.get("reason", "Core AST & standard MCP active (AGPL-3.0)."),
+    }

@@ -27,6 +27,12 @@ brag-output/
 *.dat
 *.key
 *.pem
+*.tzerolic
+*.pdb
+*.dSYM
+*.debug
+*.unstripped
+scripts/issue_license.py
 *.backup.json
 .nvidia_nim_config.json
 .tzero_config.json

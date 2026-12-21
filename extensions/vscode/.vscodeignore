@@ -1,0 +1,25 @@
+# Strictly exclude all Pro source code, Rust crates, Python modules, tests, maps & secrets
+.vscode/**
+.vscode-test/**
+**/*.map
+**/*.ts
+**/*.rs
+**/*.py
+**/*.pyc
+**/*.env
+.env*
+**/*.key
+**/*.pem
+**/*.tzerolic
+**/*.pdb
+**/*.dSYM
+test/**
+tests/**
+crates/**
+api/**
+packages/**
+scripts/**
+node_modules/**
+.gitignore
+tsconfig.json
+*.vsix

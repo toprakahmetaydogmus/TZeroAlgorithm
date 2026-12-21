@@ -1,0 +1,134 @@
+name: Release TZeroAlgorithm Pro
+
+on:
+  push:
+    tags:
+      - 'pro-v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and strip artifacts without publishing'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-guard-wheels:
+    name: Build stripped PyO3 wheels (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install maturin
+        run: pip install --upgrade maturin
+
+      - name: Build stripped tzero-guard wheel (no raw .py Pro source)
+        working-directory: crates/tzero-guard
+        run: maturin build --release --features python --strip --out ../../dist/pro-wheels
+
+      - name: Upload wheel artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tzero-pro-wheels-${{ matrix.os }}
+          path: dist/pro-wheels/*.whl
+
+  publish-pypi:
+    name: Publish tzero-pro binary wheels to PyPI
+    needs: build-guard-wheels
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || inputs.dry_run == false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tzero-pro-wheels-*
+          path: dist/pro-wheels
+          merge-multiple: true
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/pro-wheels
+          password: ${{ secrets.PYPI_API_TOKEN }}
+
+  publish-npm-pro:
+    name: Publish @tzero/pro stripped package to npm
+    needs: build-guard-wheels
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: 'https://registry.npmjs.org'
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Build stripped WASM guard
+        working-directory: crates/tzero-guard
+        run: cargo build --release --target wasm32-unknown-unknown
+
+      - name: Stage UNLICENSED @tzero/pro wrapper package
+        run: |
+          mkdir -p dist/npm-pro
+          cp crates/tzero-guard/target/wasm32-unknown-unknown/release/tzero_guard.wasm dist/npm-pro/
+          cat > dist/npm-pro/package.json <<'EOF'
+          {
+            "name": "@tzero/pro",
+            "version": "12.4.4",
+            "license": "UNLICENSED",
+            "description": "TZeroAlgorithm Pro — Compiled WASM Ed25519 License Guard & Pro Extensions",
+            "files": ["tzero_guard.wasm", "index.js", "README.md"],
+            "main": "index.js",
+            "publishConfig": { "access": "public" }
+          }
+          EOF
+          echo 'module.exports = { wasmPath: require("path").join(__dirname, "tzero_guard.wasm") };' > dist/npm-pro/index.js
+          echo '# @tzero/pro (UNLICENSED)\nCommercial license required. Core `tzero-mcp` stays free (AGPL-3.0).' > dist/npm-pro/README.md
+
+      - name: Publish @tzero/pro to npm
+        if: github.event_name == 'push' || inputs.dry_run == false
+        working-directory: dist/npm-pro
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public
+
+  publish-extension:
+    name: Publish VS Code & Open VSX thin shell
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Package .vsix
+        working-directory: extensions/vscode
+        run: npx --yes @vscode/vsce package --no-dependencies --out ../../dist/tzero-vscode.vsix
+
+      - name: Publish to VS Code Marketplace
+        if: github.event_name == 'push' || inputs.dry_run == false
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: npx --yes @vscode/vsce publish --packagePath dist/tzero-vscode.vsix -p "$VSCE_PAT" --skip-duplicate
+
+      - name: Publish to Open VSX
+        if: github.event_name == 'push' || inputs.dry_run == false
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: npx --yes ovsx@1.2.0 publish dist/tzero-vscode.vsix -p "$OVSX_PAT"

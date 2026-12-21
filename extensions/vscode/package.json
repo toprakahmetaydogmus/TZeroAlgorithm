@@ -64,6 +64,18 @@
         "title": "T-Zero: ⭐ Star on GitHub (45/100 Goal)"
       },
       {
+        "command": "tzero.sponsor",
+        "title": "T-Zero: Sponsor on GitHub"
+      },
+      {
+        "command": "tzero.upgradePro",
+        "title": "T-Zero: Switch to TZeroAlgorithm Pro"
+      },
+      {
+        "command": "tzero.enterprise",
+        "title": "T-Zero: Switch to Enterprise (Special)"
+      },
+      {
         "command": "tzero.openMenu",
         "title": "T-Zero: Open Command Center"
       },
@@ -294,6 +306,11 @@
           "type": "boolean",
           "default": false,
           "description": "Automatically initialize T-Zero context files when opening a new workspace."
+        },
+        "tzero.licenseKey": {
+          "type": "string",
+          "default": "",
+          "description": "Optional TZeroAlgorithm Pro Ed25519 license token (TZERO1.<payload>.<sig>) obtained via `tzero activate <TX_HASH>`."
         }
       }
     }
