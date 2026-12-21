@@ -119,13 +119,20 @@ jobs:
 
       - name: Package .vsix
         working-directory: extensions/vscode
-        run: npx --yes @vscode/vsce package --no-dependencies --out ../../dist/tzero-vscode.vsix
+        run: |
+          mkdir -p ../../dist
+          npx --yes @vscode/vsce package --no-dependencies --out ../../dist/tzero-vscode.vsix
 
       - name: Publish to VS Code Marketplace
         if: github.event_name == 'push' || inputs.dry_run == false
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: npx --yes @vscode/vsce publish --packagePath dist/tzero-vscode.vsix -p "$VSCE_PAT" --skip-duplicate
+        run: |
+          if [ -z "$VSCE_PAT" ]; then
+            echo "VSCE_PAT not configured; skipping automated VS Code Marketplace publish (upload manually)."
+            exit 0
+          fi
+          npx --yes @vscode/vsce publish --packagePath dist/tzero-vscode.vsix -p "$VSCE_PAT" --skip-duplicate
 
       - name: Publish to Open VSX
         if: github.event_name == 'push' || inputs.dry_run == false
