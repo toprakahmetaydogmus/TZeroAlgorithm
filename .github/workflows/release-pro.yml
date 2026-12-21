@@ -61,9 +61,10 @@ jobs:
         with:
           packages-dir: dist/pro-wheels
           password: ${{ secrets.PYPI_API_TOKEN }}
+          skip-existing: true
 
   publish-npm-pro:
-    name: Publish @tzero/pro stripped package to npm
+    name: Publish tzero-pro stripped package to npm
     needs: build-guard-wheels
     runs-on: ubuntu-latest
     steps:
@@ -82,13 +83,13 @@ jobs:
         working-directory: crates/tzero-guard
         run: cargo build --release --target wasm32-unknown-unknown
 
-      - name: Stage UNLICENSED @tzero/pro wrapper package
+      - name: Stage UNLICENSED tzero-pro wrapper package
         run: |
           mkdir -p dist/npm-pro
           cp crates/tzero-guard/target/wasm32-unknown-unknown/release/tzero_guard.wasm dist/npm-pro/
           cat > dist/npm-pro/package.json <<'EOF'
           {
-            "name": "@tzero/pro",
+            "name": "tzero-pro",
             "version": "12.4.4",
             "license": "UNLICENSED",
             "description": "TZeroAlgorithm Pro — Compiled WASM Ed25519 License Guard & Pro Extensions",
@@ -98,9 +99,9 @@ jobs:
           }
           EOF
           echo 'module.exports = { wasmPath: require("path").join(__dirname, "tzero_guard.wasm") };' > dist/npm-pro/index.js
-          echo '# @tzero/pro (UNLICENSED)\nCommercial license required. Core `tzero-mcp` stays free (AGPL-3.0).' > dist/npm-pro/README.md
+          echo '# tzero-pro (UNLICENSED)\nCommercial license required. Core `tzero-mcp` stays free (AGPL-3.0).' > dist/npm-pro/README.md
 
-      - name: Publish @tzero/pro to npm
+      - name: Publish tzero-pro to npm
         if: github.event_name == 'push' || inputs.dry_run == false
         working-directory: dist/npm-pro
         env:
@@ -138,4 +139,15 @@ jobs:
         if: github.event_name == 'push' || inputs.dry_run == false
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: npx --yes ovsx@1.2.0 publish dist/tzero-vscode.vsix -p "$OVSX_PAT"
+        run: |
+          set +e
+          OUT=$(npx --yes ovsx@1.2.0 publish dist/tzero-vscode.vsix -p "$OVSX_PAT" 2>&1)
+          RC=$?
+          echo "$OUT"
+          if [ $RC -ne 0 ]; then
+            if echo "$OUT" | grep -q "is already published"; then
+              echo "Version already published on Open VSX; skipping."
+              exit 0
+            fi
+            exit $RC
+          fi
