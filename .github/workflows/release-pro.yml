@@ -24,11 +24,11 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: dtolnay/rust-toolchain@stable
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
@@ -62,13 +62,14 @@ jobs:
           packages-dir: dist/pro-wheels
           password: ${{ secrets.PYPI_API_TOKEN }}
           skip-existing: true
+          attestations: false
 
   publish-npm-pro:
     name: Publish tzero-pro stripped package to npm
     needs: build-guard-wheels
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v4
         with:
@@ -101,18 +102,39 @@ jobs:
           echo 'module.exports = { wasmPath: require("path").join(__dirname, "tzero_guard.wasm") };' > dist/npm-pro/index.js
           echo '# tzero-pro (UNLICENSED)\nCommercial license required. Core `tzero-mcp` stays free (AGPL-3.0).' > dist/npm-pro/README.md
 
+      - name: Upload npm-pro artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tzero-pro-npm
+          path: dist/npm-pro/
+
       - name: Publish tzero-pro to npm
         if: github.event_name == 'push' || inputs.dry_run == false
         working-directory: dist/npm-pro
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --access public
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::warning::NPM_TOKEN not set; skipping npm publish."
+            exit 0
+          fi
+          set +e
+          OUT=$(npm publish --access public 2>&1)
+          RC=$?
+          echo "$OUT"
+          if [ $RC -ne 0 ]; then
+            if echo "$OUT" | grep -q "E404"; then
+              echo "::warning::npm returned E404 for tzero-pro. Your NPM_TOKEN is likely scoped only to tzero-mcp (or needs 'All packages' read/write permission to create a new package). Download the 'tzero-pro-npm' artifact and run 'npm publish --access public' once, or update NPM_TOKEN."
+              exit 0
+            fi
+            exit $RC
+          fi
 
   publish-extension:
     name: Publish VS Code & Open VSX thin shell
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-node@v4
         with:
