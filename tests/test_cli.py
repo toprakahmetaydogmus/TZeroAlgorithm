@@ -197,13 +197,30 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(res_arch.returncode, 0)
         self.assertIn("T-ZERO ARCH-AUDIT PASS", res_arch.stdout)
 
+        # Helper: ephemeral real Ed25519 Pro license env for testing Pro-gated CLI commands
+        from tzero.tzero_license import generate_ed25519_keypair, issue_signed_license
+        _priv_hex, _pub_hex = generate_ed25519_keypair()
+        _pro_token = issue_signed_license(
+            {
+                "tier": "team",
+                "org": "CI Test Suite",
+                "seats": 3,
+                "expires_at": "2035-01-01T00:00:00Z",
+            },
+            _priv_hex,
+        )
+        _pro_env = dict(os.environ)
+        _pro_env["TZERO_LICENSE_KEY"] = _pro_token
+        _pro_env["TZERO_LICENSE_PUBLIC_KEY"] = _pub_hex
+
         # 8. 'tzero contracts' should run public API contract guardian
         res_contracts = subprocess.run(
             [sys.executable, "tzero/tzero_v3.py", "contracts", "HEAD"],
             capture_output=True,
             text=True,
             encoding="utf-8",
-            errors="replace"
+            errors="replace",
+            env=_pro_env,
         )
         self.assertEqual(res_contracts.returncode, 0)
         self.assertIn("T-ZERO CONTRACT GUARDIAN", res_contracts.stdout)
@@ -225,7 +242,8 @@ class TestCLI(unittest.TestCase):
             capture_output=True,
             text=True,
             encoding="utf-8",
-            errors="replace"
+            errors="replace",
+            env=_pro_env,
         )
         self.assertEqual(res_budget.returncode, 0)
         self.assertIn("T-Zero Context Budget & Compression Certificate", res_budget.stdout)
@@ -236,7 +254,8 @@ class TestCLI(unittest.TestCase):
             capture_output=True,
             text=True,
             encoding="utf-8",
-            errors="replace"
+            errors="replace",
+            env=_pro_env,
         )
         self.assertEqual(res_golden.returncode, 0)
         self.assertIn("T-ZERO GOLDEN ENGINE", res_golden.stdout)

@@ -2,7 +2,6 @@
 members = [
     "crates/tzero_core",
     "crates/tzero_jarvis_core",
-    "crates/tzero-guard",
 ]
 resolver = "2"
 

@@ -44,8 +44,11 @@ jobs:
         python -m flake8 --select=E9,F63,F7,F82 --exclude=.git,__pycache__,.venv,venv,installers,extensions,build .
         python tests/audit_secrets.py
         python main.py --version
+        python main.py status
+        python main.py pro
+        python main.py --scan .
         python main.py --audit .
-        python main.py --enforce-rules
+        if python main.py --enforce-rules; then echo "ERROR: Pro command --enforce-rules should require a license"; exit 1; else rc=$?; [ "$rc" -eq 2 ] || { echo "ERROR: Expected exit 2, got $rc"; exit 1; }; fi
         python main.py --diff
         python main.py --export-agent-rules
 
