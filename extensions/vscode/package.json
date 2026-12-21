@@ -314,13 +314,5 @@
         }
       }
     }
-  },
-  "files": [
-    "src",
-    "README.md",
-    "LICENSE",
-    "NOTICE",
-    "icon.png",
-    "package.json"
-  ]
+  }
 }
