@@ -66,13 +66,15 @@ class TestDynamicSubagents(unittest.TestCase):
         self.assertIn("Dossier", res_text)
 
     def test_cli_subagent_invocation(self):
+        from tests._pro_test_helper import with_test_pro_env
         proc = subprocess.run(
             [sys.executable, "tzero/tzero_v3.py", "subagent", "Audit security and test coverage"],
             capture_output=True,
             text=True,
             encoding="utf-8",
             errors="replace",
-            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            env=with_test_pro_env(),
         )
         self.assertEqual(proc.returncode, 0)
         self.assertIn("DYNAMIC SUBAGENT SWARM", proc.stdout)

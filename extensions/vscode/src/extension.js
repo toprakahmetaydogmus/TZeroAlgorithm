@@ -864,11 +864,13 @@ function activate(context) {
         codeLensEmitter,
         statusBar,
         tierBadge,
-        vscode.workspace.onDidChangeConfiguration((e) => {
-            if (e.affectsConfiguration('tzero.licenseKey')) {
-                updateTierBadge(Boolean((getConfig().get('licenseKey') || '').trim()), '');
-            }
-        }),
+        ...(typeof vscode.workspace.onDidChangeConfiguration === 'function'
+            ? [vscode.workspace.onDidChangeConfiguration((e) => {
+                if (e.affectsConfiguration('tzero.licenseKey')) {
+                    updateTierBadge(Boolean((getConfig().get('licenseKey') || '').trim()), '');
+                }
+            })]
+            : []),
         vscode.window.registerWebviewViewProvider('tzero.cockpitView', sidebarProvider),
         vscode.languages.registerCodeLensProvider(selector, codeLensProvider),
         vscode.window.onDidChangeActiveTextEditor((editor) => updateActiveEditorMetrics(editor)),

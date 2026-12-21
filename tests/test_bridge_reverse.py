@@ -97,7 +97,8 @@ class TestReversePolyglotBridge(unittest.TestCase):
             "--from-lang",
             "ts"
         ]
-        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        from tests._pro_test_helper import with_test_pro_env
+        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=with_test_pro_env())
         self.assertEqual(res.returncode, 0)
         self.assertIn("T-ZERO REVERSE POLYGLOT SCHEMA TRANSPILER", res.stdout)
         self.assertIn("class AuthToken:", res.stdout)

@@ -101,13 +101,15 @@ class TestTurboAccelerator(unittest.TestCase):
 
     def test_cli_turbo(self):
         # Test CLI --turbo status
+        from tests._pro_test_helper import with_test_pro_env
         proc = subprocess.run(
             [sys.executable, "tzero/tzero_v3.py", "--turbo"],
             capture_output=True,
             text=True,
             encoding="utf-8",
             errors="replace",
-            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            env=with_test_pro_env(),
         )
         self.assertEqual(proc.returncode, 0)
         self.assertIn("TURBO OVERDRIVE", proc.stdout)
@@ -115,13 +117,15 @@ class TestTurboAccelerator(unittest.TestCase):
 
     def test_cli_kamcilama_alias(self):
         # Test CLI --kamcilama alias
+        from tests._pro_test_helper import with_test_pro_env
         proc = subprocess.run(
             [sys.executable, "tzero/tzero_v3.py", "--kamcilama"],
             capture_output=True,
             text=True,
             encoding="utf-8",
             errors="replace",
-            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            env=with_test_pro_env(),
         )
         self.assertEqual(proc.returncode, 0)
         self.assertIn("TURBO OVERDRIVE", proc.stdout)

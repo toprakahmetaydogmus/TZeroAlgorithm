@@ -177,6 +177,8 @@ class TestTZeroAgencyCatalogAndGeneration(unittest.TestCase):
 
 class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
     def test_cli_agency_subcommands_end_to_end(self):
+        from tests._pro_test_helper import with_test_pro_env
+        pro_env = with_test_pro_env()
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _make_sample_python_project(root)
@@ -184,7 +186,7 @@ class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
 
             cat = subprocess.run(
                 [sys.executable, "tzero.py", "agency", "catalog", "--json"],
-                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8",
+                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8", env=pro_env,
             )
             self.assertEqual(cat.returncode, 0, cat.stderr)
             cat_json = json.loads(cat.stdout)
@@ -200,7 +202,7 @@ class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
                     "--style", "bilingual-tr-en",
                     "--out", str(out_readme),
                 ],
-                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8",
+                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8", env=pro_env,
             )
             self.assertEqual(gen.returncode, 0, gen.stderr)
             self.assertTrue(out_readme.is_file())
@@ -217,7 +219,7 @@ class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
                     "--with-badge",
                     "--out", str(out_badged),
                 ],
-                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8",
+                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8", env=pro_env,
             )
             self.assertEqual(gen_badge.returncode, 0, gen_badge.stderr)
             badged_txt = out_badged.read_text(encoding="utf-8")
@@ -228,7 +230,7 @@ class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
             # Verify CLI agency fix & agency brag subcommands
             fix_cmd = subprocess.run(
                 [sys.executable, "tzero.py", "agency", "fix", "--dir", str(root), "--json"],
-                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8",
+                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8", env=pro_env,
             )
             self.assertEqual(fix_cmd.returncode, 0, fix_cmd.stderr)
             fix_json = json.loads(fix_cmd.stdout)
@@ -237,7 +239,7 @@ class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
 
             brag_cmd = subprocess.run(
                 [sys.executable, "tzero.py", "agency", "brag", "--dir", str(root), "--json"],
-                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8",
+                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8", env=pro_env,
             )
             self.assertEqual(brag_cmd.returncode, 0, brag_cmd.stderr)
             brag_json = json.loads(brag_cmd.stdout)
@@ -246,7 +248,7 @@ class TestTZeroAgencyCLIMCPDashboardGUI(unittest.TestCase):
 
             run_cmd = subprocess.run(
                 [sys.executable, "tzero.py", "agency", "run", "security and readme", "--dir", str(root), "--json"],
-                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8",
+                cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8", env=pro_env,
             )
             self.assertEqual(run_cmd.returncode, 0, run_cmd.stderr)
             run_data = json.loads(run_cmd.stdout)

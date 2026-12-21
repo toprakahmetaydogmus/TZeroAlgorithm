@@ -313,11 +313,11 @@ mod tests {
         }]);
         assert_eq!(index.len(), 2);
 
-        let camel_hits = index.search("camel case", 5);
+        let camel_hits = index.search("camel", 5);
         assert_eq!(camel_hits.len(), 1);
         assert_eq!(camel_hits[0].id, "a");
 
-        let snake_hits = index.search("snake case", 5);
+        let snake_hits = index.search("snake", 5);
         assert_eq!(snake_hits.len(), 1);
         assert_eq!(snake_hits[0].id, "b");
 

@@ -198,12 +198,14 @@ class TestSwarmHypervisorIntegrations(unittest.TestCase):
         self.assertEqual(sched["route"], "cloud")
 
         # CLI fast-path test
+        from tests._pro_test_helper import with_test_pro_env
         cli = subprocess.run(
             [sys.executable, "tzero.py", "hypervisor", "hardware", "--vram-pct", "93", "--json"],
             cwd=ROOT_DIR,
             capture_output=True,
             text=True,
             encoding="utf-8",
+            env=with_test_pro_env(),
         )
         self.assertEqual(cli.returncode, 0, cli.stderr)
         cli_data = json.loads(cli.stdout)

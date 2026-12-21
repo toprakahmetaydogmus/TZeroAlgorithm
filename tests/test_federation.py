@@ -56,12 +56,14 @@ class TestFederationSyncEngine(unittest.TestCase):
             with open(os.path.join(peer_ws, "auth.py"), "w", encoding="utf-8") as f:
                 f.write("def verify_jwt(token: str) -> dict:\n    return {'sub': token}\n")
 
+            from tests._pro_test_helper import with_test_pro_env
             bundle_p = os.path.join(host_ws, "peer_auth.json")
             proc_exp = subprocess.run(
                 [sys.executable, "tzero/tzero_v3.py", "federation", "export", "--dir", peer_ws, "--federation-out", bundle_p, "--federation-name", "auth-svc"],
                 capture_output=True,
                 text=True,
                 check=True,
+                env=with_test_pro_env(),
             )
             self.assertIn("auth-svc", proc_exp.stdout)
             self.assertTrue(os.path.isfile(bundle_p))
@@ -149,6 +151,8 @@ class TestFederationSyncEngine(unittest.TestCase):
             self.assertEqual(res["total_impacted_files"], 2)
 
     def test_cli_federation_impact_action(self):
+        from tests._pro_test_helper import with_test_pro_env
+        pro_env = with_test_pro_env()
         with tempfile.TemporaryDirectory() as ws:
             with open(os.path.join(ws, "main.py"), "w", encoding="utf-8") as f:
                 f.write("def calculate_tax():\n    return 42\n")
@@ -157,6 +161,7 @@ class TestFederationSyncEngine(unittest.TestCase):
                 [sys.executable, "tzero/tzero_v3.py", "federation", "impact", "--dir", ws],
                 capture_output=True,
                 text=True,
+                env=pro_env,
             )
             self.assertEqual(proc_err.returncode, 1)
             self.assertIn("Symbol name required", proc_err.stderr)
@@ -166,6 +171,7 @@ class TestFederationSyncEngine(unittest.TestCase):
                 capture_output=True,
                 text=True,
                 check=True,
+                env=pro_env,
             )
             data = json.loads(proc_ok.stdout)
             self.assertEqual(data["symbol"], "calculate_tax")

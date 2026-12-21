@@ -242,12 +242,14 @@ class TestSARIFContractReport(unittest.TestCase):
 
 class TestCLIContractsSARIF(unittest.TestCase):
     def test_cli_contracts_sarif_flag(self):
+        from tests._pro_test_helper import with_test_pro_env
         res = subprocess.run(
             [sys.executable, "tzero/tzero_v3.py", "--contracts", "HEAD", "--contracts-sarif", "-"],
             capture_output=True,
             text=True,
             encoding="utf-8",
-            errors="replace"
+            errors="replace",
+            env=with_test_pro_env(),
         )
         self.assertEqual(res.returncode, 0)
         data = json.loads(res.stdout)

@@ -171,8 +171,17 @@ class TestComprehensiveCLI(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.temp_dir, ".clinerules")))
 
     def test_cli_enforce_boundaries(self):
+        from tests._pro_test_helper import with_test_pro_env
         rules_path = os.path.join(ROOT_DIR, "tzero.rules.json")
-        res = self._run_cli(["--enforce-boundaries", rules_path, "--dir", "."])
+        res = subprocess.run(
+            [sys.executable, os.path.join(ROOT_DIR, "tzero", "tzero_v3.py"), "--enforce-boundaries", rules_path, "--dir", "."],
+            cwd=ROOT_DIR,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=with_test_pro_env(),
+        )
         self.assertEqual(res.returncode, 0)
         self.assertIn("[ARCH PASS]", res.stdout)
 
@@ -196,7 +205,16 @@ class TestComprehensiveCLI(unittest.TestCase):
         self.assertIn("T-Zero Autonomous PR Architecture & Security Report", res.stdout)
 
     def test_cli_neural_cortex(self):
-        res = self._run_cli(["--neural"])
+        from tests._pro_test_helper import with_test_pro_env
+        res = subprocess.run(
+            [sys.executable, os.path.join(ROOT_DIR, "tzero", "tzero_v3.py"), "--neural"],
+            cwd=ROOT_DIR,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=with_test_pro_env(),
+        )
         self.assertEqual(res.returncode, 0)
         self.assertIn("T-ZERO NEURAL CORTEX & AGENT-OS", res.stdout)
         self.assertIn("105 modular capabilities registered", res.stdout)
