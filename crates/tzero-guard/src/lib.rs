@@ -305,6 +305,69 @@ mod py {
     }
 }
 
+/// C/WASM ABI exports so `tzero_guard.wasm` retains the full Ed25519 verifier
+/// under `wasm32-unknown-unknown` release LTO / dead-code elimination.
+#[cfg(not(feature = "python"))]
+mod wasm_abi {
+    use super::*;
+    use std::slice;
+
+    #[no_mangle]
+    pub extern "C" fn tzero_guard_abi_version() -> u32 {
+        1
+    }
+
+    #[no_mangle]
+    pub extern "C" fn tzero_guard_max_devices() -> u32 {
+        MAX_DEVICES_LIMIT as u32
+    }
+
+    #[no_mangle]
+    pub extern "C" fn tzero_guard_alloc(len: usize) -> *mut u8 {
+        if len == 0 {
+            return std::ptr::null_mut();
+        }
+        let mut buf = Vec::<u8>::with_capacity(len);
+        let ptr = buf.as_mut_ptr();
+        std::mem::forget(buf);
+        ptr
+    }
+
+    /// # Safety
+    /// `ptr` must have been allocated by `tzero_guard_alloc(len)`.
+    #[no_mangle]
+    pub unsafe extern "C" fn tzero_guard_dealloc(ptr: *mut u8, len: usize) {
+        if !ptr.is_null() && len > 0 {
+            drop(Vec::from_raw_parts(ptr, 0, len));
+        }
+    }
+
+    /// Verifies a UTF-8 `TZERO1.<payload>.<sig>` token at Unix timestamp `now_ts`.
+    /// Returns `1` if valid, `0` otherwise.
+    ///
+    /// # Safety
+    /// `ptr` must point to `len` valid readable bytes.
+    #[no_mangle]
+    pub unsafe extern "C" fn tzero_guard_verify_token(
+        ptr: *const u8,
+        len: usize,
+        now_ts: u64,
+    ) -> i32 {
+        if ptr.is_null() || len == 0 {
+            return 0;
+        }
+        let bytes = slice::from_raw_parts(ptr, len);
+        let Ok(token) = std::str::from_utf8(bytes) else {
+            return 0;
+        };
+        if verify_token_at(token, None, now_ts, None).valid {
+            1
+        } else {
+            0
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
