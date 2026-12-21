@@ -78,6 +78,70 @@ With T-Zero:
 
 > ⭐ **If T-Zero helps you save AI limits or keeps your workflow cleaner, [star the repo on GitHub](https://github.com/toprakahmetaydogmus/TZeroAlgorithm)** — it helps more people find free, local developer tools.
 
+---
+
+## Free vs. Pro (Open-Core)
+
+Core AST pruning, local secret scanning, and the standard MCP server remain **free forever (AGPL-3.0)**. Advanced multi-agent orchestration, proxy/GPU scheduling, CI/CD automation, and cryptographic federation require **TZeroAlgorithm Pro**.
+
+| Capability | Free (`tzero-mcp`, AGPL-3.0) | Pro (`@tzero/pro` / `tzero-pro`) |
+| :--- | :---: | :---: |
+| AST skeletonization & context tree (`--scan`, `--tree`, `--pipe`, `--clip`) | ✓ | ✓ |
+| Standard MCP server (`--mcp`, `tzero init`) | ✓ | ✓ |
+| Zero-Leak secret audit (`--audit`) & EnvCloak inspect | ✓ | ✓ |
+| Local semantic search & ROI cost calculator | ✓ | ✓ |
+| IDE rule export (`--sync`, `tzero rules`) | ✓ | ✓ |
+| Live Context & Blind Upstream Proxy (`tzero proxy`) | — | ✓ |
+| Swarm Hypervisor & Multi-GPU/VRAM Scheduler (`tzero hypervisor`) | — | ✓ |
+| Autonomous Multi-Agent Swarm & Neural Cortex (`--neural`, `--swarm`, `--forge`) | — | ✓ |
+| T-Zero Agency Orchestrator (`tzero agency`, `--agency-run`) | — | ✓ |
+| Cryptographic Multi-Repo AST Federation (`--federation`) | — | ✓ |
+| Turbo Overdrive Cache Accelerator (`--turbo`) | — | ✓ |
+| Automated CI/CD, Mutation, SemVer Contracts & Merge Healer | — | ✓ |
+| Enterprise T-4 Boundary Gate & Governance Orchestrator | — | ✓ |
+| Device limit | Unlimited local | Up to 3 devices (HMAC bound) |
+
+### Pro Pricing (Base / Arbitrum USDC — ~$0.01 Gas Fee)
+
+Send **native USDC on Base or Arbitrum One** (recommended: ~\$0.01 gas, exact 1:1 USD pricing, zero slippage) — or **ETH / USDC / USDT on Ethereum Mainnet** — to the same EVM wallet address:
+
+```text
+0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5
+```
+
+| Network | Asset | Contract / Note |
+| :--- | :--- | :--- |
+| **Base (Recommended)** | Native USDC | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` (~\$0.01 fee) |
+| **Arbitrum One** | Native USDC | `0xaf88d065e77c8cC2239327C5EDb3A432268e5831` (~\$0.01 fee) |
+| **Ethereum Mainnet** | ETH / USDC / USDT | Fallback (higher L1 gas; ±3% ETH slippage tolerance) |
+
+| Plan | Exact Price | Minimum Accepted (-3%) | Duration |
+| :--- | :---: | :---: | :---: |
+| **1 Month** | \$20 USDC | \$19.40 | 30 days |
+| **2 Months** | \$40 USDC | \$38.80 | 60 days |
+| **5 Months (Best Value)** | \$80 USDC | \$77.60 | **150 days** (+1 month bonus) |
+
+```bash
+# Activate after 3+ confirmations (default chain: base)
+tzero activate <TX_HASH> --chain base
+# Or: --chain arbitrum | --chain ethereum
+
+# Stack additional time onto an active license
+tzero renew <TX_HASH> --chain base
+
+# Check active plan, days remaining & device status
+tzero status
+
+# Revert to free Core tier on this machine
+tzero deactivate
+```
+
+> **Pinning `v10.x` legacy dist-tag (maintainers):**
+> ```bash
+> npm dist-tag add tzero-mcp@10.7.4 legacy
+> ```
+
+
 <details>
 <summary>🧭 <b>Jump to Advanced & Technical Sections</b> (Architecture, Benchmarks, 21 MCP Tools, Security Proofs)</summary>
 

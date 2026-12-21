@@ -84,6 +84,20 @@ function activate(context) {
     statusBar.command = 'tzero.openMenu';
     statusBar.show();
 
+    const tierBadge = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 99);
+    tierBadge.command = 'tzero.openMenu';
+    function updateTierBadge(isPro, planLabel) {
+        if (isPro) {
+            tierBadge.text = `$(verified) TZero: Pro${planLabel ? ` (${planLabel})` : ''}`;
+            tierBadge.tooltip = 'TZeroAlgorithm Pro license active. Click to open T-Zero Command Center.';
+        } else {
+            tierBadge.text = 'TZero: Free';
+            tierBadge.tooltip = 'TZeroAlgorithm Free Core (AGPL-3.0). Run `tzero activate <TX_HASH>` or set `tzero.licenseKey` to unlock Pro.';
+        }
+        tierBadge.show();
+    }
+    updateTierBadge(Boolean((getConfig().get('licenseKey') || '').trim()), '');
+
     function updateUiTelemetry() {
         const bar = core.formatStatusBar(state.metrics, state.activeFileStats);
         statusBar.text = bar.text;
@@ -314,12 +328,51 @@ function activate(context) {
         } catch (_) {}
     });
 
+    const sponsorCmd = vscode.commands.registerCommand('tzero.sponsor', async () => {
+        await vscode.env.openExternal(vscode.Uri.parse('https://github.com/sponsors/toprakahmetaydogmus'));
+    });
+
+    const upgradeProCmd = vscode.commands.registerCommand('tzero.upgradePro', async () => {
+        const wallet = '0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5';
+        const pick = await vscode.window.showQuickPick(
+            [
+                { label: 'Copy Wallet (USDC on Base/Arbitrum ~$0.01 fee)', description: wallet, action: 'copy' },
+                { label: 'Enter TX_HASH or Manual TZERO1. License Key', description: 'Runs tzero login', action: 'login' },
+                { label: 'Email for Manual Key / Invoice', description: 'toprakahmetileq@gmail.com', action: 'email' }
+            ],
+            { placeHolder: 'TZeroAlgorithm Pro: $20/1mo · $40/2mo · $80/5mo (+1mo bonus)' }
+        );
+        if (!pick) {
+            return;
+        }
+        if (pick.action === 'copy') {
+            await vscode.env.clipboard.writeText(wallet);
+            vscode.window.showInformationMessage(`Copied wallet: ${wallet} (USDC on Base/Arbitrum or Ethereum Mainnet)`);
+        } else if (pick.action === 'email') {
+            await vscode.env.openExternal(vscode.Uri.parse('mailto:toprakahmetileq@gmail.com?subject=TZeroAlgorithm%20Pro%20License'));
+        } else if (pick.action === 'login') {
+            const cred = await vscode.window.showInputBox({
+                prompt: 'Paste your Base/Arbitrum/Ethereum TX_HASH (0x...) or manual TZERO1. license key'
+            });
+            if (cred && cred.trim()) {
+                await executeOutputCommand('Pro Activation', ['login', cred.trim()], getWorkspaceRoot());
+            }
+        }
+    });
+
+    const enterpriseCmd = vscode.commands.registerCommand('tzero.enterprise', async () => {
+        await vscode.env.openExternal(vscode.Uri.parse('mailto:toprakahmetileq@gmail.com?subject=TZeroAlgorithm%20Enterprise%20License'));
+    });
+
     const refreshMetricsCmd = vscode.commands.registerCommand('tzero.refreshMetrics', async () => {
         await refreshWorkspaceMetrics();
     });
 
     const openMenuCmd = vscode.commands.registerCommand('tzero.openMenu', async () => {
         const items = [
+            { label: '$(heart) Sponsor T-Zero (GitHub Sponsors)', command: 'tzero.sponsor' },
+            { label: '$(verified) Switch to TZeroAlgorithm Pro ($20/1mo · $40/2mo · $80/5mo)', command: 'tzero.upgradePro' },
+            { label: '$(organization) Switch to Enterprise (Special — Email)', command: 'tzero.enterprise' },
             { label: '$(star-full) ⭐ Star on GitHub (Official Repo)', command: 'tzero.star' },
             { label: '$(sync) Refresh Live AST Telemetry', command: 'tzero.refreshMetrics' },
             { label: '$(key) EnvCloak Inspect Masked Secrets (env inspect)', command: 'tzero.envInspect' },
@@ -810,6 +863,12 @@ function activate(context) {
         diagnosticCollection,
         codeLensEmitter,
         statusBar,
+        tierBadge,
+        vscode.workspace.onDidChangeConfiguration((e) => {
+            if (e.affectsConfiguration('tzero.licenseKey')) {
+                updateTierBadge(Boolean((getConfig().get('licenseKey') || '').trim()), '');
+            }
+        }),
         vscode.window.registerWebviewViewProvider('tzero.cockpitView', sidebarProvider),
         vscode.languages.registerCodeLensProvider(selector, codeLensProvider),
         vscode.window.onDidChangeActiveTextEditor((editor) => updateActiveEditorMetrics(editor)),
@@ -826,6 +885,9 @@ function activate(context) {
         refreshMetricsCmd,
         openMenuCmd,
         starCmd,
+        sponsorCmd,
+        upgradeProCmd,
+        enterpriseCmd,
         initCmd,
         compressFileCmd,
         compressSelCmd,

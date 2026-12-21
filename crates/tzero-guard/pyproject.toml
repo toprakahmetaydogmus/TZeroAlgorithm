@@ -1,0 +1,22 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "tzero-pro"
+version = "12.4.4"
+description = "TZeroAlgorithm Pro — Compiled native Ed25519 license guard & Pro extensions (proprietary binary wheel)"
+requires-python = ">=3.11"
+license = { text = "LicenseRef-Proprietary" }
+classifiers = [
+    "License :: Other/Proprietary License",
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Operating System :: OS Independent",
+]
+
+[tool.maturin]
+manifest-path = "Cargo.toml"
+module-name = "tzero_guard"
+features = ["python"]
+strip = true
