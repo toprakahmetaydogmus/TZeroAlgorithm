@@ -11510,6 +11510,11 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
         ("agency_run", "T-Zero Agency Run (--agency-run)"),
         ("agency_export", "T-Zero Agency Export (--agency-export)"),
         ("agency_readme", "T-Zero Agency README Synthesizer (--agency-readme)"),
+        ("hallucination_check", "AST Reality-Lock Hallucination Check (--hallucination-check)"),
+        ("prove_zero_hallucination", "Zero-Hallucination Proof Benchmark (--prove-zero-hallucination)"),
+        ("guard", "AST Hallucination Guard (--guard)"),
+        ("grounding_contract", "Immutable AST Grounding Contract (--grounding-contract)"),
+        ("fix", "Self-Healing AST Supervisor (--fix)"),
     ]
     for _attr, _label in _PRO_GATED_FLAGS:
         _val = getattr(args, _attr, None)
