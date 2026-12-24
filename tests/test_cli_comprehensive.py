@@ -227,11 +227,19 @@ class TestComprehensiveCLI(unittest.TestCase):
         self.assertIn("CAP-001", res.stdout)
 
     def test_cli_hallucination_check(self):
-        res_pass = self._run_cli(["--hallucination-check", "import math; x = math.sqrt(25)"])
+        from tests._pro_test_helper import with_test_pro_env
+        pro_env = with_test_pro_env()
+        res_pass = subprocess.run(
+            [sys.executable, os.path.join(ROOT_DIR, "tzero", "tzero_v3.py"), "--hallucination-check", "import math; x = math.sqrt(25)"],
+            cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace", env=pro_env,
+        )
         self.assertEqual(res_pass.returncode, 0)
         self.assertIn("REALITY-LOCK PASS", res_pass.stdout)
 
-        res_fail = self._run_cli(["--hallucination-check", "import math; x = math.non_existent_fake_method()"])
+        res_fail = subprocess.run(
+            [sys.executable, os.path.join(ROOT_DIR, "tzero", "tzero_v3.py"), "--hallucination-check", "import math; x = math.non_existent_fake_method()"],
+            cwd=ROOT_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace", env=pro_env,
+        )
         self.assertEqual(res_fail.returncode, 1)
         self.assertIn("HALLUCINATION DETECTED", res_fail.stdout)
  

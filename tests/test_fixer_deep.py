@@ -393,11 +393,13 @@ class TestGodfatherAutoCorrector(unittest.TestCase):
             fname = f.name
 
         try:
+            from tests._pro_test_helper import with_test_pro_env
             res = subprocess.run(
                 [sys.executable, "tzero/tzero_v3.py", "supervise", fname],
                 capture_output=True,
                 text=True,
-                encoding="utf-8"
+                encoding="utf-8",
+                env=with_test_pro_env(),
             )
             self.assertEqual(res.returncode, 0)
             self.assertIn("T-ZERO SELF-HEALING AST AUTO-CORRECTOR", res.stdout)
