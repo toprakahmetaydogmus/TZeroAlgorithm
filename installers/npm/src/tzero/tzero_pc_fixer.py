@@ -11344,7 +11344,7 @@ class PCFixerMcpServer:
             "name": "pc_fixer_rollback",
             "annotations": {
                 "readOnlyHint": False,
-                "destructiveHint": False,
+                "destructiveHint": True,
                 "idempotentHint": True,
                 "openWorldHint": False,
             },

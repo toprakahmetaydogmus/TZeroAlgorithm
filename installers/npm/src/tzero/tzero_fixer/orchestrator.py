@@ -104,9 +104,14 @@ class FixerOrchestrator:
             return False
 
         manifest = RollbackManifest.load(manifest_file)
+        pre_rollback_dir = os.path.join(backup_dir, f"pre_rollback_{int(time.time())}")
         restored = 0
         for orig_p, backup_p in manifest.backed_up_files.items():
             if os.path.isfile(backup_p):
+                if os.path.isfile(orig_p):
+                    os.makedirs(pre_rollback_dir, exist_ok=True)
+                    rel_f = os.path.relpath(orig_p, workspace_dir).replace(os.sep, "_")
+                    shutil.copy2(orig_p, os.path.join(pre_rollback_dir, rel_f))
                 shutil.copy2(backup_p, orig_p)
                 restored += 1
 

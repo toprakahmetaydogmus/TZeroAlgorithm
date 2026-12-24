@@ -589,7 +589,7 @@ def calculate_token_cost(token_count: int, provider_name: str) -> float:
 # i18n Translations
 TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "en": {
-        "title": "T-Zero Developer Console & Context Architect v12.4.4",
+        "title": "T-Zero Developer Console & Context Architect v12.4.5",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -626,7 +626,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "audit_btn": "🛡️ SECURITY AUDIT"
     },
     "tr": {
-        "title": "T-Zero Developer Console & Context Architect v12.4.4",
+        "title": "T-Zero Developer Console & Context Architect v12.4.5",
         "subtitle": f"Developer: {DEV_NAME} | {DEV_URL_MAIN} | {DEV_URL_BIO}",
         "overview_tab": "🏠 Overview Dashboard",
         "setup_tab": "⚡ Setup & AI Models",
@@ -6814,13 +6814,52 @@ class AutoReadmeGUI:
         links_row.pack(fill=tk.X, pady=(12, 6))
 
         import webbrowser
-        tk.Button(links_row, text="💖 Sponsor Hub", font=("Segoe UI", 9, "bold"), bg=PALETTE.get("accent_cyan", "#38bdf8"), fg="#000000", relief=tk.FLAT, cursor="hand2", command=lambda: webbrowser.open(SPONSOR_HUB_URL)).pack(side=tk.LEFT, padx=(0, 6))
-        tk.Button(links_row, text="⭐ GitHub Star", font=("Segoe UI", 9, "bold"), bg=PALETTE.get("warning", "#eab308"), fg="#000000", relief=tk.FLAT, cursor="hand2", command=lambda: webbrowser.open(REPO_URL)).pack(side=tk.LEFT, padx=4)
-        tk.Button(links_row, text="🌐 Bio & Links", font=("Segoe UI", 9, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: webbrowser.open(BIO_URL)).pack(side=tk.LEFT, padx=4)
+        def _open_pro_activation_dialog():
+            pro_win = tk.Toplevel(dialog)
+            pro_win.title("Switch to TZeroAlgorithm Pro")
+            pro_win.configure(bg=PALETTE["bg_start"])
+            pro_win.geometry("460x260")
+            body = tk.Frame(pro_win, bg=PALETTE["bg_start"], padx=16, pady=14)
+            body.pack(fill=tk.BOTH, expand=True)
+            tk.Label(body, text="Plans: $20 / 1mo · $40 / 2mo · $80 / 5mo (1mo bonus)", font=("Segoe UI", 9, "bold"), fg=PALETTE["text_main"], bg=PALETTE["bg_start"]).pack(anchor="w")
+            tk.Label(body, text="USDC on Base / Arbitrum (~$0.01 fee) or ETH/USDC/USDT on Ethereum", font=("Segoe UI", 8), fg=PALETTE["text_muted"], bg=PALETTE["bg_start"]).pack(anchor="w", pady=(2, 6))
+            addr_row = tk.Frame(body, bg=PALETTE["bg_start"])
+            addr_row.pack(fill=tk.X, pady=4)
+            tk.Label(addr_row, text=CRYPTO_ETH, font=("Consolas", 8), fg=PALETTE["text_main"], bg=PALETTE["bg_start"]).pack(side=tk.LEFT)
+            tk.Button(addr_row, text="Copy Wallet", font=("Segoe UI", 8, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: copy_addr(CRYPTO_ETH, "USDC/ETH")).pack(side=tk.RIGHT)
+            tk.Label(body, text="Paste TX_HASH (Base) or manual TZERO1. license key:", font=("Segoe UI", 8), fg=PALETTE["text_muted"], bg=PALETTE["bg_start"]).pack(anchor="w", pady=(10, 2))
+            entry = tk.Entry(body, font=("Consolas", 9), width=52)
+            entry.pack(fill=tk.X, pady=(0, 8))
+            status_lbl = tk.Label(body, text="Need an invoice or manual key? Email topra... -> toprakahmetileq@gmail.com", font=("Segoe UI", 7), fg=PALETTE["text_muted"], bg=PALETTE["bg_start"])
+            status_lbl.pack(anchor="w", pady=(0, 8))
+            def _do_activate():
+                raw_val = entry.get().strip()
+                if not raw_val:
+                    status_lbl.config(text="Please enter a TX hash or TZERO1. key.", fg=PALETTE.get("warning", "#eab308"))
+                    return
+                try:
+                    from tzero.tzero_license import login_license
+                    res = login_license(raw_val, chain="base")
+                    status_lbl.config(text=f"Pro activated! Plan: {res.get('plan')} | Expires: {res.get('expires_at')}", fg=PALETTE.get("accent_green", "#22c55e"))
+                except Exception as exc:
+                    status_lbl.config(text=str(exc)[:110], fg="#ef4444")
+            tk.Button(body, text="Activate Pro", font=("Segoe UI", 9, "bold"), bg="#10b981", fg="#000000", relief=tk.FLAT, cursor="hand2", command=_do_activate).pack(anchor="e")
+
+        tk.Button(links_row, text="💖 Sponsor", font=("Segoe UI", 9, "bold"), bg=PALETTE.get("accent_cyan", "#38bdf8"), fg="#000000", relief=tk.FLAT, cursor="hand2", command=lambda: webbrowser.open("https://github.com/sponsors/toprakahmetaydogmus")).pack(side=tk.LEFT, padx=(0, 6))
+        tk.Button(links_row, text="⚡ Switch to TZeroAlgorithm Pro", font=("Segoe UI", 9, "bold"), bg="#10b981", fg="#000000", relief=tk.FLAT, cursor="hand2", command=_open_pro_activation_dialog).pack(side=tk.LEFT, padx=4)
+        tk.Button(links_row, text="🏢 Switch to Enterprise (Special)", font=("Segoe UI", 9, "bold"), bg=PALETTE.get("card_border", "#334155"), fg=PALETTE["text_main"], relief=tk.FLAT, cursor="hand2", command=lambda: webbrowser.open("mailto:toprakahmetileq@gmail.com?subject=TZeroAlgorithm%20Enterprise%20License")).pack(side=tk.LEFT, padx=4)
 
         # Footer buttons
         footer = tk.Frame(pad, bg=PALETTE["bg_start"])
         footer.pack(fill=tk.X, pady=(12, 0))
+        tk.Label(
+            pad,
+            text="Using T-Zero commercially or want Pro features? Get a license: https://tzero-indol.vercel.app/#enterprise",
+            font=("Segoe UI", 7),
+            fg=PALETTE["text_muted"],
+            bg=PALETTE["bg_start"],
+            cursor="hand2",
+        ).pack(anchor="w", pady=(6, 0))
 
         if periodic:
             def on_dismiss_sponsor():
@@ -10707,8 +10746,14 @@ def main():
             sys.stderr.write(f"[ERROR] Failed to execute T-Zero IDE installer: {e}\n")
             sys.exit(1)
 
-    # Fast path for local-ci / ci subcommands
+    # Fast path for local-ci / ci subcommands (Pro)
     if len(sys.argv) > 1 and sys.argv[1].lower() in ("local-ci", "localci", "ci-local"):
+        from tzero.tzero_license import require_pro_mode, ProLicenseError
+        try:
+            require_pro_mode("Local CI Verification (local-ci)")
+        except ProLicenseError as exc:
+            print(str(exc), file=sys.stderr)
+            sys.exit(2)
         from tzero.tzero_ci import main as ci_main
         sys.argv.pop(1)
         sys.exit(ci_main())
@@ -10791,13 +10836,25 @@ def main():
         run_system_disk_doctor(clean=True, workspace_dir=target_dir)
         sys.exit(0)
 
-    # Fast path for T-Zero Agency (512 README Blueprints, 28 Skills, 20 Subagent Templates)
+    # Fast path for T-Zero Agency (512 README Blueprints, 28 Skills, 20 Subagent Templates) [Pro]
     if len(sys.argv) > 1 and sys.argv[1].lower() in ("agency", "--agency", "-agency"):
+        from tzero.tzero_license import require_pro_mode, ProLicenseError
+        try:
+            require_pro_mode("T-Zero Agency Multi-Agent Orchestrator")
+        except ProLicenseError as exc:
+            print(str(exc), file=sys.stderr)
+            sys.exit(2)
         from tzero.tzero_agency import run_agency_cli
         sys.exit(run_agency_cli(sys.argv[2:]))
 
-    # Fast path for Swarm Hypervisor (Gravity · Hallucination Firewall · Time-Travel AST · VRAM Scheduler)
+    # Fast path for Swarm Hypervisor (Gravity · Hallucination Firewall · Time-Travel AST · VRAM Scheduler) [Pro]
     if len(sys.argv) > 1 and sys.argv[1].lower() in ("hypervisor", "--hypervisor", "-hypervisor"):
+        from tzero.tzero_license import require_pro_mode, ProLicenseError
+        try:
+            require_pro_mode("Swarm Hypervisor & Multi-GPU/VRAM Scheduler")
+        except ProLicenseError as exc:
+            print(str(exc), file=sys.stderr)
+            sys.exit(2)
         from tzero.tzero_hypervisor import run_hypervisor_cli
         sys.exit(run_hypervisor_cli(sys.argv[2:]))
 
@@ -10810,12 +10867,145 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1].lower() in ("license", "--license", "-license"):
         sys.exit(run_license_cli(sys.argv[2:]))
 
+    # Fast path for `tzero login <TX_HASH_OR_KEY> [--chain base|arbitrum|ethereum]`
+    if len(sys.argv) > 1 and sys.argv[1].lower() == "login":
+        from tzero.tzero_license import login_license
+        _log_parser = argparse.ArgumentParser(prog="tzero login")
+        _log_parser.add_argument("credential", help="On-chain TX_HASH (0x...) or manual TZERO1. license key")
+        _log_parser.add_argument(
+            "--chain",
+            choices=["base", "arbitrum", "ethereum"],
+            default="base",
+            help="Network when activating with a TX hash (default: base)",
+        )
+        _log_args = _log_parser.parse_args(sys.argv[2:])
+        try:
+            res = login_license(_log_args.credential, chain=_log_args.chain)
+            mode = res.get("mode", f"on-chain/{_log_args.chain}")
+            print(
+                f"Pro license active ({mode})! Plan: {res.get('plan')} | "
+                f"Expires: {res.get('expires_at')} | Max devices: {res.get('max_devices')} | "
+                f"Saved: {res.get('saved_to')}"
+            )
+            sys.exit(0)
+        except Exception as exc:
+            print(f"[ERROR] {exc}", file=sys.stderr)
+            sys.exit(1)
+
+    # Fast path for `tzero pro`
+    if len(sys.argv) > 1 and sys.argv[1].lower() == "pro":
+        from tzero.tzero_license import get_pro_status_report, MANUAL_LICENSE_EMAIL
+        info = get_pro_status_report()
+        if info.get("active"):
+            print(
+                f"TZeroAlgorithm Pro [ACTIVE]\n"
+                f"  Plan: {info.get('plan')} | Days remaining: {info.get('days_remaining')}\n"
+                f"  Expires: {info.get('expires_at')} | Max devices: {info.get('max_devices')}"
+            )
+        else:
+            print(
+                f"TZeroAlgorithm Pro Pricing (Early-bird: First 20 get +30 bonus days free)\n"
+                f"  1 Month:  $20 USDC  (30 days)\n"
+                f"  2 Months: $40 USDC  (60 days)\n"
+                f"  5 Months: $80 USDC  (150 days — +1 month bonus)\n\n"
+                f"  Wallet (Base / Arbitrum USDC ~$0.01 fee, or Ethereum ETH/USDC/USDT):\n"
+                f"    {info.get('wallet')}\n\n"
+                f"  Instant activation:  tzero login <TX_HASH> --chain base\n"
+                f"  Manual key/invoice:  {MANUAL_LICENSE_EMAIL}\n"
+                f"  Enterprise (Special): mailto:{MANUAL_LICENSE_EMAIL}?subject=TZeroAlgorithm%20Enterprise%20License"
+            )
+        sys.exit(0)
+
+    # Fast path for Pro activation (`tzero activate <TX_HASH> [--chain base|arbitrum|ethereum]`)
+    if len(sys.argv) > 1 and sys.argv[1].lower() == "activate":
+        from tzero.tzero_license import activate_eth_license
+        _act_parser = argparse.ArgumentParser(prog="tzero activate")
+        _act_parser.add_argument("tx_hash", help="Transaction hash (0x...)")
+        _act_parser.add_argument(
+            "--chain",
+            choices=["base", "arbitrum", "ethereum"],
+            default="base",
+            help="Network for payment verification (default: base)",
+        )
+        _act_args = _act_parser.parse_args(sys.argv[2:])
+        try:
+            res = activate_eth_license(_act_args.tx_hash, chain=_act_args.chain, renew=False)
+            print(
+                f"Pro license activated ({_act_args.chain})! Plan: {res.get('plan')} | "
+                f"Days added: {res.get('days_added')} | Expires: {res.get('expires_at')} | "
+                f"Max devices: {res.get('max_devices')} | Saved: {res.get('saved_to')}"
+            )
+            sys.exit(0)
+        except Exception as exc:
+            print(f"[ERROR] {exc}", file=sys.stderr)
+            sys.exit(1)
+
+    # Fast path for Pro renewal stacking (`tzero renew <TX_HASH> [--chain base|arbitrum|ethereum]`)
+    if len(sys.argv) > 1 and sys.argv[1].lower() == "renew":
+        from tzero.tzero_license import activate_eth_license
+        _ren_parser = argparse.ArgumentParser(prog="tzero renew")
+        _ren_parser.add_argument("tx_hash", help="Transaction hash (0x...)")
+        _ren_parser.add_argument(
+            "--chain",
+            choices=["base", "arbitrum", "ethereum"],
+            default="base",
+            help="Network for payment verification (default: base)",
+        )
+        _ren_args = _ren_parser.parse_args(sys.argv[2:])
+        try:
+            res = activate_eth_license(_ren_args.tx_hash, chain=_ren_args.chain, renew=True)
+            print(
+                f"Pro license renewed ({_ren_args.chain}, stacked)! Plan: {res.get('plan')} | "
+                f"Days added: {res.get('days_added')} | New Expiry: {res.get('expires_at')} | "
+                f"Saved: {res.get('saved_to')}"
+            )
+            sys.exit(0)
+        except Exception as exc:
+            print(f"[ERROR] {exc}", file=sys.stderr)
+            sys.exit(1)
+
+    # Fast path for `tzero status`
+    if len(sys.argv) > 1 and sys.argv[1].lower() == "status":
+        from tzero.tzero_license import get_pro_status_report
+        info = get_pro_status_report()
+        if "--json" in sys.argv[2:]:
+            print(json.dumps(info, indent=2, ensure_ascii=False))
+        elif info.get("active"):
+            print(
+                f"TZero: Pro | Plan: {info.get('plan')} | "
+                f"Days left: {info.get('days_remaining')} | "
+                f"Expires: {info.get('expires_at')} | "
+                f"Max devices: {info.get('max_devices')}"
+            )
+        else:
+            print(
+                f"TZero: Free (AGPL-3.0 Core) | {info.get('reason')}\n"
+                f"Upgrade: $20/1mo · $40/2mo · $80/5mo (1mo bonus) — USDC on Base/Arbitrum (~$0.01 fee) -> {info.get('wallet')}\n"
+                f"Activate: tzero activate <TX_HASH> --chain base"
+            )
+        sys.exit(0)
+
+    # Fast path for `tzero deactivate`
+    if len(sys.argv) > 1 and sys.argv[1].lower() == "deactivate":
+        from tzero.tzero_license import deactivate_local_license
+        res = deactivate_local_license()
+        print("Deactivated local Pro license. Reverted to TZero: Free (AGPL-3.0 Core).")
+        if res.get("removed"):
+            print("Removed:", ", ".join(res["removed"]))
+        sys.exit(0)
+
     # Fast path for Offline SQLite Telemetry (`tzero telemetry [DIR] [--json]`)
     if len(sys.argv) > 1 and sys.argv[1].lower() in ("telemetry", "--telemetry", "-telemetry"):
         sys.exit(run_telemetry_cli(sys.argv[2:]))
 
-    # Fast path for Live Context & EnvCloak Blind Upstream Proxy (`tzero proxy [--upstream ...]`)
+    # Fast path for Live Context & EnvCloak Blind Upstream Proxy (`tzero proxy [--upstream ...]`) [Pro]
     if len(sys.argv) > 1 and sys.argv[1].lower() in ("proxy", "--proxy", "-proxy"):
+        from tzero.tzero_license import require_pro_mode, ProLicenseError
+        try:
+            require_pro_mode("Live Context & Blind Upstream Proxy")
+        except ProLicenseError as exc:
+            print(str(exc), file=sys.stderr)
+            sys.exit(2)
         res = run_proxy_cli(sys.argv[2:], block=True)
         sys.exit(int(res) if isinstance(res, int) else 0)
 
@@ -10836,6 +11026,8 @@ SUBCOMMANDS (Fast-Path):
 💖 WEB3 & KRİPTO BAĞIŞ:
     tzero sponsor  /  python tzero_v3.py sponsor
     Ethereum: 0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5
+
+Using T-Zero commercially or want Pro features? Get a license: https://tzero-indol.vercel.app/#enterprise
 """,
         formatter_class=argparse.RawTextHelpFormatter
     )
@@ -10918,7 +11110,7 @@ SUBCOMMANDS (Fast-Path):
                         default="o200k_base", help="BPE encoding for --symbol-context")
     parser.add_argument("--cache-aligned", action="store_true", help="Order context for KV-cache prefix stability (immutable static prefix before dynamic query suffix)")
     parser.add_argument("--commit-msg", action="store_true", help="Generate Conventional Commit message from local AST git diff ($0 local engine)")
-    parser.add_argument("--changelog", nargs="?", const="v12.4.4", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
+    parser.add_argument("--changelog", nargs="?", const="v12.4.5", default=None, metavar="VERSION", help="Generate release CHANGELOG markdown from git history")
     parser.add_argument("--ci", choices=["github", "gitlab", "pre-commit", "local", "all"], default=None, help="Install CI/CD workflow or run local verification suite")
     parser.add_argument("--local-ci", action="store_true", help="Run comprehensive Local CI & Pre-Push verification battery ($0 quota burn)")
     parser.add_argument("--quick-ci", action="store_true", help="Run fast Local CI smoke checks in seconds")
@@ -10987,7 +11179,7 @@ SUBCOMMANDS (Fast-Path):
     parser.add_argument("--agency-templates", action="store_true", help="List all 20 T-Zero Agency subagent templates")
     parser.add_argument("--agency-export", action="store_true", help="Export Agency skills and subagent templates to .tzero/agency/")
     parser.add_argument("--agency-run", nargs="?", const="", default=None, metavar="GOAL", help="Run task-and-structure-aware T-Zero Agency multi-agent squad")
-    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.4.4 Master Edition (engine v4.1.0)")
+    parser.add_argument("--version", "-v", action="version", version="T-Zero Context Architect v12.4.5 Master Edition (engine v4.1.0)")
 
 
     def print_master_tutorial():
@@ -11096,7 +11288,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
     def print_quickstart_guide():
         print("""
 ================================================================================
-⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.4.4 MASTER (engine v4.1.0)
+⚡ SİBER AKADEMİ — T-ZERO CONTEXT ARCHITECT & MCP v12.4.5 MASTER (engine v4.1.0)
 ================================================================================
 🎯 %95'e Varan Token Tasarrufu & Otonom Yapay Zeka Mimari Bağlam Motoru
 
@@ -11292,6 +11484,42 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
     args = parser.parse_args()
     if getattr(args, "json", False) and getattr(args, "format", "text") == "text":
         args.format = "json"
+
+    # Central mode-level Pro gating (Core AST & standard MCP stay 100% free)
+    _PRO_GATED_FLAGS = [
+        ("turbo", "Turbo Overdrive Accelerator (--turbo)"),
+        ("neural", "Neural Cortex Multi-Agent OS (--neural)"),
+        ("swarm", "Autonomous Multi-Agent Swarm (--swarm)"),
+        ("forge", "Dynamic Agent Forge (--forge)"),
+        ("federation", "Cryptographic Multi-Repo AST Federation (--federation)"),
+        ("enforce_boundaries", "Enterprise Boundary CI Gate (--enforce-boundaries)"),
+        ("orchestrate_workspace", "Workspace Governance Orchestrator (--orchestrate-workspace)"),
+        ("mutate", "AST Mutation Testing Suite (--mutate)"),
+        ("contracts", "API Contract SemVer Audit (--contracts)"),
+        ("breaking_changes", "Zero-Breaking-Changes Gate (--breaking-changes)"),
+        ("golden", "Golden AST Signature Baseline (--golden)"),
+        ("merge_heal", "Semantic 3-Way Merge Healer (--merge-heal)"),
+        ("bridge", "Polyglot Type & Schema Transpiler (--bridge)"),
+        ("bridge_reverse", "Reverse Polyglot Transpiler (--bridge-reverse)"),
+        ("budget", "Token Budget Optimizer (--budget)"),
+        ("pack", "Budget Context Packer (--pack)"),
+        ("local_ci", "Local CI Verification Gate (--local-ci)"),
+        ("quick_ci", "Quick Local CI Gate (--quick-ci)"),
+        ("ci", "CI/CD Workflow Automation (--ci)"),
+        ("ci_hook", "Automated CI Pre-Push Hook (--ci-hook)"),
+        ("agency_run", "T-Zero Agency Run (--agency-run)"),
+        ("agency_export", "T-Zero Agency Export (--agency-export)"),
+        ("agency_readme", "T-Zero Agency README Synthesizer (--agency-readme)"),
+    ]
+    for _attr, _label in _PRO_GATED_FLAGS:
+        _val = getattr(args, _attr, None)
+        if _val is not None and _val is not False:
+            from tzero.tzero_license import require_pro_mode, ProLicenseError
+            try:
+                require_pro_mode(_label)
+            except ProLicenseError as _exc:
+                print(str(_exc), file=sys.stderr)
+                sys.exit(2)
     if getattr(args, "star", False):
         from tzero.tzero_traffic import open_github_star_page
         open_github_star_page(open_browser=True)
@@ -12062,7 +12290,7 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
         if not os.path.exists(app_path):
             app_path = os.path.join(os.getcwd(), "huggingface-space", "app.py")
         print("\033[36m" + "=" * 80)
-        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.4.4)")
+        print("🤗 SİBER AKADEMİ — T-ZERO HUGGING FACE SPACE & GRADIO COCKPIT (v12.4.5)")
         print("=" * 80 + "\033[0m")
         print("🌐 Official Live Space : https://huggingface.co/spaces/toprakke4/tzero-token-reducer")
         print(f"📁 Local Application   : {app_path}")
