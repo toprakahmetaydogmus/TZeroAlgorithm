@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "tzero-pro"
-version = "12.4.4"
+version = "12.4.5"
 description = "TZeroAlgorithm Pro — Compiled native Ed25519 license guard & Pro extensions (proprietary binary wheel)"
 requires-python = ">=3.11"
 license = { text = "LicenseRef-Proprietary" }
