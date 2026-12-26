@@ -11,7 +11,6 @@ Enables sub-8ms context ingestion on repositories with 10,000+ files.
 
 import os
 import re
-import sys
 import ast
 import json
 import time
