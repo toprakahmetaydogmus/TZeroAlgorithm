@@ -584,11 +584,15 @@ PY
 # 3) Exact tokenizer-backed workspace scan (`tokenizer` field names the counter used)
 tzero --scan . --format json
 
-# 4) Regenerate the terminal SVG in assets/ from the measured scan
+# 4) One-command reproducible token diff (raw tokens, pruned tokens, savings %, tokenizer)
+tzero --token-diff . --format json                 # workspace: measured tier totals
+tzero --token-diff tzero/tzero_snapshot.py --format json   # single file (security guards included)
+
+# 5) Regenerate the terminal SVG in assets/ from the measured scan
 python -m tzero.tzero_benchmark .
 ```
 
-The benchmark uses `o200k_base` (gpt-4o profile); the November 14 report used `cl100k_base`. Both encodings are accepted by `--symbol-context --context-encoding` and `tiktoken` is an optional extra (`tzero-mcp[tokenizer]`) — without it, T-Zero falls back to a `len(text) / 3.8` character heuristic and the scan JSON reports `"tokenizer": "approx_chars_div_3.8"`.
+The benchmark uses `o200k_base` (gpt-4o profile); the November 14 report used `cl100k_base`. Both encodings are accepted by `--symbol-context --context-encoding` and `tiktoken` is an optional extra (`tzero-mcp[tokenizer]`) — without it, T-Zero falls back to a `len(text) / 3.8` character heuristic and the scan JSON reports `"tokenizer": "approx_chars_div_3.8"`. For a full list of the few explicit network-touching commands (and how to run fully offline), see [Offline Processing & Telemetry Audit](docs/OFFLINE_TELEMETRY_AUDIT.md).
 
 ### Gemini 3.8 Flash Low: targeted extraction on a real source file
 
@@ -811,6 +815,9 @@ T-Zero uses platform-native secret vaults:
 - Analyzes candidate strings using Shannon entropy:
   $$H(X) = -\sum_{i=1}^{n} P(x_i) \log_2 P(x_i)$$
 - Strings with entropy $H \ge 4.75$ combined with credential prefixes (`sk-`, `ghp_`, `AKIA`, `postgres://`) are automatically flagged and masked to prevent leakage.
+- **Multi-layer confidence scoring:** provider regex rules (OpenAI, Anthropic, Google, AWS, GitHub/GitLab, Slack, Stripe, SendGrid, Twilio, Docker, PyPI, DigitalOcean, Linear, Supabase, webhooks, PEM, JWT, DB URIs) plus context-weighted entropy (`secret`/`token`/`api_key`/`password` boost; Git SHA, SHA-256 hex, hash/mock/fixture context filtered). Findings expose `rule_id`, `severity`, `confidence` and a safe masked value (`sk-****...****abcd`) — raw secrets never enter tool output.
+- **False-positive controls:** lockfiles, compiled/minified files, coverage caches and test fixtures are skipped by default (`--include-tests` or `include_tests=True` opts in), and inline `# tzero:ignore` / `// tzero:ignore` comments whitelist intentional test keys.
+- **Security-aware AST signatures (`include_security_guards=True` default):** pruning keeps security decorators (`@login_required`, `@require_role`, `@csrf_protect`, `@rate_limit`, `@app.route`, …), early return/raise guard clauses, validation calls (`validate_*`, `verify_*`, `check_auth`, `sanitize_*`) and one-line `[SEC-HINT: env access | eval call | subprocess call | sql string formatting | crypto call]` markers for risky calls in pruned bodies. Pass `include_security_guards=False` for minimal signatures.
 - **Dependency checks:** If a Python dependency is missing, T-Zero prints an installation command for the user to review and run.
 - **Local analysis & network access:** AST pruning, Shannon entropy secret scanning, and BM25 lexical search run locally. Optional AI-assisted generation sends prompts, file paths, dependency relationships, and code excerpts only to the provider you configure or explicitly select — missing keys and remote provider errors fall back locally to the AST engine without automatic retries. Package and tokenizer downloads, optional DuckDuckGo web search, public GitHub/PyPI/npm project metrics, and hosted demos can also use the network. System repair tools can change local state when explicitly invoked. See [Privacy and network behavior](PRIVACY.md) for details.
 
