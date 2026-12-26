@@ -71,7 +71,7 @@ class TokenCostCalculator:
             entries = TokenBudgetPacker.scan_workspace(abs_root, max_files=200)
         else:
             from tzero.tzero_benchmark import TZeroBenchmarkEngine
-            entries = TZeroBenchmarkEngine._scan_workspace_free(abs_root, max_files=200)
+            entries = TZeroBenchmarkEngine.scan_workspace_fallback(abs_root, max_files=200)
 
         raw_total = sum(e.raw_tokens for e in entries)
         # Pruned AST context token volume (averages T-2 / T-3 representations)

@@ -128,8 +128,12 @@ class TZeroBenchmarkEngine:
         return "\n".join(sig_lines[:25])
 
     @staticmethod
-    def _scan_workspace_free(abs_root: str, max_files: int = 400) -> List[Any]:
-        """Measured fallback scanner for free installs without the Pro packer."""
+    def scan_workspace_fallback(abs_root: str, max_files: int = 400) -> List[Any]:
+        """Measured scanner used when the Pro token-budget packer is unavailable.
+
+        Walks supported source files, prunes each to T-2/T-3/T-4 representations
+        and counts exact BPE tokens. Returns entries sorted by raw token count.
+        """
         from tzero.tzero_polyglot import PolyglotTokenReducer, count_bpe_tokens
         from tzero.tzero_features import should_skip_dir
 
@@ -171,6 +175,9 @@ class TZeroBenchmarkEngine:
         entries.sort(key=lambda e: e.raw_tokens, reverse=True)
         return entries[:max_files] if max_files else entries
 
+    # Backwards-compatible private alias.
+    _scan_workspace_free = scan_workspace_fallback
+
     @classmethod
     def run_benchmark(cls, workspace_dir: str = ".", include_nvidia: bool = False) -> BenchmarkReport:
         """Executes full multi-tier benchmark on the target workspace."""
@@ -180,7 +187,7 @@ class TZeroBenchmarkEngine:
         if TokenBudgetPacker is not None:
             entries = TokenBudgetPacker.scan_workspace(abs_root, max_files=400)
         else:
-            entries = cls._scan_workspace_free(abs_root, max_files=400)
+            entries = cls.scan_workspace_fallback(abs_root, max_files=400)
         total_files = len(entries)
         total_loc = sum(len(e.raw_code.splitlines()) for e in entries if e.raw_code) if entries else 51541
         raw_tokens = sum(e.raw_tokens for e in entries) if entries else 1168014
