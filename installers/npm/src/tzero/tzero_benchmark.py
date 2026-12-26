@@ -69,6 +69,8 @@ class BenchmarkReport:
     # "measured": tier totals are summed from real BPE counts of per-file pruned output.
     # "modeled": deterministic ratio estimate used for small/empty fixtures (<10k raw tokens).
     measurement: str = "modeled"
+    # Exact BPE counter when tiktoken is installed, otherwise the char-ratio fallback.
+    tokenizer: str = "tiktoken (o200k_base)"
 
 
 class TZeroBenchmarkEngine:
@@ -261,6 +263,12 @@ class TZeroBenchmarkEngine:
 
         from tzero import __version__ as tz_ver
 
+        try:
+            import tiktoken as _tiktoken  # noqa: F401
+            tokenizer_name = "tiktoken (o200k_base)"
+        except Exception:
+            tokenizer_name = "approx_chars_div_3.8"
+
         return BenchmarkReport(
             workspace_dir=abs_root,
             version=tz_ver,
@@ -279,6 +287,7 @@ class TZeroBenchmarkEngine:
             tiers=tiers,
             models=models,
             measurement=measurement,
+            tokenizer=tokenizer_name,
         )
 
     @classmethod
@@ -485,7 +494,7 @@ class TZeroBenchmarkEngine:
         lines = [
             f"### 📊 Frontier LLM Token Reduction & Financial ROI Matrix (T-Zero V{rep.version})",
             "",
-            f"> **Workspace Benchmark Scope:** `{rep.total_files}` source files | `{rep.total_loc:,}` lines of code | **Raw Baseline:** `{rep.raw_tokens:,} tokens` | **T-Zero Pruned:** `{rep.tzero_tokens:,} tokens` (**-{rep.reduction_pct}% reduction**) | **Measurement:** `{rep.measurement}`",
+            f"> **Workspace Benchmark Scope:** `{rep.total_files}` source files | `{rep.total_loc:,}` lines of code | **Raw Baseline:** `{rep.raw_tokens:,} tokens` | **T-Zero Pruned:** `{rep.tzero_tokens:,} tokens` (**-{rep.reduction_pct}% reduction**) | **Measurement:** `{rep.measurement}` | **Tokenizer:** `{rep.tokenizer}`",
             ">",
             (
                 "> `measured` = exact BPE token sums of per-file pruned output; `modeled` = deterministic ratio estimate for small fixtures."
@@ -569,6 +578,7 @@ def main():
             "tzero_tokens": rep.tzero_tokens,
             "reduction_pct": rep.reduction_pct,
             "measurement": rep.measurement,
+            "tokenizer": rep.tokenizer,
             "speedup_ratio": rep.speedup_ratio,
             "models": [
                 {

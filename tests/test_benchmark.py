@@ -63,6 +63,7 @@ class BillingManager:
 
             rep = TZeroBenchmarkEngine.run_benchmark(real_dir)
             self.assertEqual(rep.measurement, "measured")
+            self.assertIn(rep.tokenizer, ("tiktoken (o200k_base)", "approx_chars_div_3.8"))
             self.assertEqual(rep.raw_tokens, expected_raw)
             self.assertEqual(rep.tzero_tokens, expected_t2)
             self.assertEqual(rep.tiers[1].token_count, expected_t2)
@@ -98,6 +99,9 @@ class BillingManager:
         md = TZeroBenchmarkEngine.export_markdown_table(rep)
         self.assertIn("Frontier LLM Token Reduction & Financial ROI Matrix", md)
         self.assertIn("Claude 3.5 Sonnet", md)
+        self.assertIn("Measurement", md)
+        self.assertIn("Tokenizer", md)
+        self.assertIn(rep.tokenizer, md)
 
         svg_out = os.path.join(self.test_dir, "test_terminal.svg")
         res_p = TZeroBenchmarkEngine.generate_animated_svg(rep, output_file=svg_out)
