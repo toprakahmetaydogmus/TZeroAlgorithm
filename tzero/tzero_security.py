@@ -362,6 +362,7 @@ class SecretFinding:
     is_entropy_anomaly: bool = False
     secret_value: str = ""
     confidence: float = 0.98
+    masked_value: str = ""
 
 
 class ZeroLeakEngine:
@@ -476,6 +477,7 @@ class ZeroLeakEngine:
                 entropy=round(calculate_shannon_entropy(block_txt), 2),
                 is_entropy_anomaly=False,
                 secret_value=block_txt,
+                masked_value=cls.mask_secret(block_txt.strip(), 4, 4),
             ))
 
         def _in_pem_block(ln: int) -> bool:
@@ -504,6 +506,7 @@ class ZeroLeakEngine:
                             entropy=round(calculate_shannon_entropy(val), 2),
                             is_entropy_anomaly=False,
                             secret_value=val,
+                            masked_value=cls.mask_secret(val),
                         ))
                         has_specific_provider_match = True
                     continue
@@ -534,6 +537,7 @@ class ZeroLeakEngine:
                         entropy=round(ent, 2),
                         is_entropy_anomaly=False,
                         secret_value=val,
+                        masked_value=cls.mask_secret(val),
                     ))
                     if rule.provider != "Generic":
                         has_specific_provider_match = True
@@ -589,9 +593,26 @@ class ZeroLeakEngine:
                             is_entropy_anomaly=True,
                             secret_value=tok,
                             confidence=confidence,
+                            masked_value=cls.mask_secret(tok),
                         ))
 
         return findings
+
+    @staticmethod
+    def mask_secret(value: str, prefix_keep: int = 3, suffix_keep: int = 4) -> str:
+        """Return a safe display form such as ``sk-****...****abcd``.
+
+        Short values (<= 2 chars) become ``****``; mid-length values keep only
+        the first and last character. The raw secret is never returned.
+        """
+        if not value:
+            return "****"
+        text = str(value)
+        if len(text) <= prefix_keep + suffix_keep + 2:
+            if len(text) <= 2:
+                return "****"
+            return f"{text[:1]}****...****{text[-1:]}"
+        return f"{text[:prefix_keep]}****...****{text[-suffix_keep:]}"
 
     @classmethod
     def mask_preview(cls, line: str, max_len: int = 70) -> str:
@@ -694,6 +715,7 @@ class ZeroLeakEngine:
                         "provider": f.provider,
                         "severity": f.severity,
                         "preview": f.preview,
+                        "masked_value": f.masked_value,
                         "entropy": f.entropy,
                         "confidence": f.confidence,
                     })
