@@ -3,8 +3,10 @@
 
 import importlib.util
 import unittest
+from unittest import mock
 
 _HAS_TIKTOKEN = importlib.util.find_spec("tiktoken") is not None
+import tzero.tzero_v3 as tzero_v3
 from tzero.tzero_v3 import (
     TemplateEngine,
     count_tokens_precise,
