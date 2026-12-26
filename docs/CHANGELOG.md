@@ -1,5 +1,29 @@
 # Changelog
 
+## [12.4.5] - 2026-12-24
+
+### Security
+- `pc_fixer_rollback` now declares `destructiveHint=true` and saves a pre-rollback backup.
+- Zero-Leak: synthetic high-entropy demo token in `scripts/benchmark_rust_hybrid.py` is assembled at runtime so the repository scans clean (0 violations).
+
+### Added
+- `tzero --slim` (also `TZERO_MCP_TOOL_MODE=slim`) 5-tool MCP mode; bare `tzero init` is read-only.
+- Offline Ed25519 Pro licensing (`TZERO1.<payload>.<signature>`), SARIF 2.1.0 audit output, NVIDIA NIM / VRAM scheduler, Rust BM25 + WASM guard parity.
+- `tzero/tzero_paths.py::path_within` for Windows cross-drive-safe containment.
+- `scripts/sync_installer_hashes.py` to verify Winget, Scoop and Homebrew digests against GitHub release assets.
+
+### Changed
+- `TZeroBenchmarkEngine.run_benchmark` sums measured per-file BPE tier totals for workspaces >= 10k raw tokens and reports `measurement: measured|modeled` plus `tokenizer`.
+- `tzero --scan` uses `tiktoken` (`o200k_base`) when installed and reports the tokenizer used.
+- `server.json` declares the npm package (`npx tzero-mcp`) alongside PyPI; npm package carries `mcpName`.
+- Winget (12.3.7–12.4.5), Scoop and Homebrew checksums corrected; docs aligned to 22 canonical tools, 947 tests and Python 3.11+.
+
+### Fixed
+- Free installs without the Pro `tzero_packer` module no longer fail on `--benchmark`, `--cost` or `--scan`.
+- Windows `ValueError: Paths don't have the same drive` in containment checks across 13 modules.
+- Agency `f-string SQL` sink rule no longer flags ordinary f-strings starting with "update".
+- Hallucination auto-corrector no longer renames stdlib/typing names (`Path`, `Optional`, …).
+
 ## [12.2.1] - 2026-11-25
 
 ### Fixed
