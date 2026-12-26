@@ -602,6 +602,21 @@ def _bind_device_hmac(subject: str, fingerprint: str) -> str:
     ).hexdigest()
 
 
+def _state_seal(state: Dict[str, Any]) -> str:
+    """Compute an HMAC-SHA256 integrity seal over guard state bound to this hardware."""
+    fp = compute_hardware_fingerprint()
+    canonical = json.dumps(
+        {
+            "last_seen_ts": int(state.get("last_seen_ts", 0) or 0),
+            "trial_started_ts": int(state.get("trial_started_ts", 0) or 0),
+            "device_hmacs": list(state.get("device_hmacs", [])),
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hmac.new(fp.encode("utf-8"), b"tzero-guard-seal-v1:" + canonical, hashlib.sha256).hexdigest()
+
+
 def _load_guard_state() -> Dict[str, Any]:
     path = _guard_state_path()
     if os.path.isfile(path):
@@ -609,7 +624,16 @@ def _load_guard_state() -> Dict[str, Any]:
             with open(path, "r", encoding="utf-8") as fh:
                 data = json.load(fh)
             if isinstance(data, dict):
-                return data
+                stored_seal = data.get("_seal")
+                if isinstance(stored_seal, str) and hmac.compare_digest(stored_seal, _state_seal(data)):
+                    return data
+                # Tampered guard_state.json: mark trial/state compromised (fail closed)
+                return {
+                    "last_seen_ts": int(time.time()),
+                    "trial_started_ts": 1,
+                    "device_hmacs": list(data.get("device_hmacs", [])),
+                    "_tampered": True,
+                }
         except (OSError, json.JSONDecodeError):
             pass
     return {"last_seen_ts": 0, "device_hmacs": []}
@@ -619,8 +643,14 @@ def _save_guard_state(state: Dict[str, Any]) -> None:
     path = _guard_state_path()
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
+        payload = {
+            "last_seen_ts": int(state.get("last_seen_ts", 0) or 0),
+            "trial_started_ts": int(state.get("trial_started_ts", 0) or 0),
+            "device_hmacs": list(state.get("device_hmacs", [])),
+        }
+        payload["_seal"] = _state_seal(payload)
         with open(path, "w", encoding="utf-8") as fh:
-            json.dump(state, fh, indent=2)
+            json.dump(payload, fh, indent=2)
     except OSError:
         pass
 
@@ -629,9 +659,16 @@ TRIAL_DAYS = 14
 
 
 def get_local_trial_status(now: Optional[float] = None) -> Dict[str, Any]:
-    """Return status of the automatic 14-day Pro trial (anti-clock-rollback protected)."""
+    """Return status of the automatic 14-day Pro trial (anti-rollback & HMAC tamper protected)."""
     now_ts = time.time() if now is None else float(now)
     state = _load_guard_state()
+    if state.get("_tampered"):
+        return {
+            "trial_active": False,
+            "trial_expired": True,
+            "days_remaining": 0,
+            "reason": "Tampered guard state detected; 14-day Pro trial revoked.",
+        }
     last_seen = float(state.get("last_seen_ts", 0) or 0)
     if last_seen > 0 and now_ts + 300.0 < last_seen:
         return {
