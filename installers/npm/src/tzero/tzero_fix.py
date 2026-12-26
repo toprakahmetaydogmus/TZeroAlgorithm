@@ -210,6 +210,8 @@ class _ASTHealerTransformer(ast.NodeTransformer):
             if (
                 func_name.startswith("_")
                 or func_name in PYTHON_BUILTIN_FUNCTIONS
+                or func_name in PATHLIB_NAMES
+                or func_name in TYPING_NAMES
             ):
                 return node
             if self.known_functions and func_name not in self.known_functions:
