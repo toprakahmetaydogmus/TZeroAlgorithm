@@ -184,15 +184,26 @@ class TZeroBenchmarkEngine:
     _scan_workspace_free = scan_workspace_fallback
 
     @classmethod
-    def run_benchmark(cls, workspace_dir: str = ".", include_nvidia: bool = False) -> BenchmarkReport:
-        """Executes full multi-tier benchmark on the target workspace."""
+    def run_benchmark(
+        cls,
+        workspace_dir: str = ".",
+        include_nvidia: bool = False,
+        max_files: Optional[int] = 400,
+    ) -> BenchmarkReport:
+        """Executes full multi-tier benchmark on the target workspace.
+
+        ``max_files`` caps the number of source files scanned (default 400,
+        None = unlimited) so large repositories stay fast and deterministic.
+        """
+        if max_files is not None and max_files < 1:
+            raise ValueError("max_files must be >= 1 or None")
         abs_root = os.path.abspath(workspace_dir)
         start_time = time.perf_counter()
 
         if TokenBudgetPacker is not None:
-            entries = TokenBudgetPacker.scan_workspace(abs_root, max_files=400)
+            entries = TokenBudgetPacker.scan_workspace(abs_root, max_files=max_files)
         else:
-            entries = cls.scan_workspace_fallback(abs_root, max_files=400)
+            entries = cls.scan_workspace_fallback(abs_root, max_files=max_files)
         total_files = len(entries)
         total_loc = sum(len(e.raw_code.splitlines()) for e in entries if e.raw_code) if entries else 51541
         raw_tokens = sum(e.raw_tokens for e in entries) if entries else 1168014
