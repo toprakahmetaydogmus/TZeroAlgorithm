@@ -177,6 +177,36 @@ class TestZeroLeakSecurityEngine(unittest.TestCase):
         self.assertIn("NPM", providers)
         self.assertIn("Perplexity", providers)
 
+    def test_git_sha_and_sha256_hex_are_not_entropy_secrets(self):
+        sha40 = "0123456789abcdef0123456789abcdef01234567"
+        sha64 = "a3f5c9e1b7d2f8a4c6e0b2d4f6a8c0e2b4d6f8a0c2e4b6d8f0a2c4e6b8d0f2a4"
+        text = f'commit = "{sha40}"\ndigest = "{sha64}"\n'
+        findings = ZeroLeakEngine.scan_text(text, check_entropy=True)
+        self.assertFalse(any(f.is_entropy_anomaly for f in findings))
+
+    def test_context_boost_raises_confidence_for_secret_named_vars(self):
+        token = "q7X9mLz2vBw4kP8jR5tY1nEaBcDeFgHiJkLmNoPqRsTuVw"
+        boosted = ZeroLeakEngine.scan_text(f'session_token = "{token}"', check_entropy=True)
+        plain = ZeroLeakEngine.scan_text(f'value = "{token}"', check_entropy=True)
+        boosted_ent = [f for f in boosted if f.is_entropy_anomaly]
+        plain_ent = [f for f in plain if f.is_entropy_anomaly]
+        self.assertTrue(boosted_ent and plain_ent)
+        self.assertGreater(boosted_ent[0].confidence, plain_ent[0].confidence)
+        self.assertEqual(boosted_ent[0].confidence, 0.9)
+
+    def test_hash_or_fixture_context_skips_entropy_anomaly(self):
+        token = "q7X9mLz2vBw4kP8jR5tY1nEaBcDeFgHiJkLmNoPqRsTuVw"
+        for line in (f'checksum = "{token}"', f'uuid = "{token}"', f'mock_name = "{token}"'):
+            findings = ZeroLeakEngine.scan_text(line, check_entropy=True)
+            self.assertFalse(any(f.is_entropy_anomaly for f in findings), line)
+
+    def test_scan_files_map_reports_confidence(self):
+        key = "sk-1234567890abcdef1234567890abcdef1234"
+        res = ZeroLeakEngine.scan_files_map({"a.py": f'API_KEY = "{key}"'})
+        self.assertTrue(res["violations"])
+        self.assertIn("confidence", res["violations"][0])
+        self.assertGreater(res["violations"][0]["confidence"], 0.9)
+
     def test_inline_tzero_ignore_allowlist(self):
         key = "sk-1234567890abcdef1234567890abcdef1234"
         plain = f'API_KEY = "{key}"'
