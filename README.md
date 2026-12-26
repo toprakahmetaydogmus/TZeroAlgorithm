@@ -551,7 +551,7 @@ We believe in radical engineering transparency:
 
 The [November 14 local benchmark report](docs/REAL_PC_BENCHMARK_REPORT.md) records a single scan of 352 files using `cl100k_base`. The full repository counted **1,790,208 tokens** and its Tier-2 AST context counted **98,461 tokens**, a **94.5% reduction** (about 95%). This compares two representations of the entire repository. Actual requests typically use a subset of files, and coding assistants may already select context, so this number does not predict per-request savings, cost savings, or task accuracy.
 
-> **Measurement note:** the November 14 Tier-2 figure came from the benchmark engine's modeled 5.5% ratio, not from summing pruned output. `python -m tzero.tzero_benchmark . --json` now sums the exact BPE tokens of each file's actual Tier-2 reduction for workspaces with at least 10,000 raw tokens and labels the result `"measurement": "measured"` (small/empty fixtures keep the modeled ratio and report `"measurement": "modeled"`). On the 2026-12-26 working tree (400-file cap, `o200k_base`) it measured **2,520,618 → 344,740 tokens (86.3% reduction)**. For a direct per-file measurement, see the reproduction commands below.
+> **Measurement note:** the November 14 Tier-2 figure came from the benchmark engine's modeled 5.5% ratio, not from summing pruned output. `python -m tzero.tzero_benchmark . --json` now sums the exact BPE tokens of each file's actual Tier-2 reduction for any non-empty workspace and labels the result `"measurement": "measured"` (only empty directories keep the modeled ratio and report `"measurement": "modeled"`). On the 2026-12-26 working tree (400-file cap, `o200k_base`) it measured **2,518,699 → 344,948 tokens (86.3% reduction)**. For a direct per-file measurement, see the reproduction commands below.
 
 <a id="reproducing-these-numbers"></a>
 ### Reproducing these numbers
@@ -562,7 +562,7 @@ cd TZeroAlgorithm && git checkout v12.4.5
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -e ".[tokenizer]"                          # exact BPE counts require tiktoken
 
-# 1) Whole-workspace benchmark (measured Tier-2 for >= 10k raw tokens; `--json` prints measurement + totals)
+# 1) Whole-workspace benchmark (measured Tier-2 for any non-empty workspace; `--json` prints measurement + tokenizer + totals)
 python -m tzero.tzero_benchmark . --json
 
 # 2) Direct per-file measurement (no modeling)

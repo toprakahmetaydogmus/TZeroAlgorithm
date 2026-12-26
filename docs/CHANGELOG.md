@@ -13,7 +13,7 @@
 - `scripts/sync_installer_hashes.py` to verify Winget, Scoop and Homebrew digests against GitHub release assets.
 
 ### Changed
-- `TZeroBenchmarkEngine.run_benchmark` sums measured per-file BPE tier totals for workspaces >= 10k raw tokens and reports `measurement: measured|modeled` plus `tokenizer`.
+- `TZeroBenchmarkEngine.run_benchmark` sums measured per-file BPE tier totals for any non-empty workspace and reports `measurement: measured|modeled` plus `tokenizer`.
 - `tzero --scan` uses `tiktoken` (`o200k_base`) when installed and reports the tokenizer used.
 - `server.json` declares the npm package (`npx tzero-mcp`) alongside PyPI; npm package carries `mcpName`.
 - Winget (12.3.7–12.4.5), Scoop and Homebrew checksums corrected; docs aligned to 22 canonical tools, 961 tests and Python 3.11+.
