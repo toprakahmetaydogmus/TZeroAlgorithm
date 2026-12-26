@@ -64,7 +64,16 @@
     "context-window",
     "ai-coding",
     "antigravity",
-    "windsurf"
+    "windsurf",
+    "code-analysis",
+    "developer-tools",
+    "rag",
+    "vector-database",
+    "security",
+    "secret-scanner",
+    "memory",
+    "documentation",
+    "context-engineering"
   ],
   "author": "Toprak Ahmet Aydoğmuş (Siber Akademi) <toprakahmetaydogmus0@gmail.com> (https://github.com/toprakahmetaydogmus)",
   "contributors": [
