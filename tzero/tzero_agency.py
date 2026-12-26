@@ -1884,7 +1884,7 @@ class AgencyProjectProfiler:
             ("unsafe yaml.load()", re.compile(r"\byaml\.load\s*\((?![^)]*Loader\s*=)")),
             ("pickle.loads()", re.compile(r"\bpickle\.loads?\s*\(")),
             ("TLS verify=False", re.compile(r"verify\s*=\s*False\b")),
-            ("f-string SQL", re.compile(r"""f['"]\s*(?:SELECT|INSERT|UPDATE|DELETE)\b""", re.IGNORECASE)),
+            ("f-string SQL", re.compile(r"""f['"]\s*(?:SELECT\b[^'"]*\bFROM\b|INSERT\s+INTO\b|UPDATE\s+\w+\s+SET\b|DELETE\s+FROM\b)""", re.IGNORECASE)),
         )
         todo_re = re.compile(r"#\s*(TODO|FIXME|HACK)\b[:\s]*(.*)", re.IGNORECASE)
 
