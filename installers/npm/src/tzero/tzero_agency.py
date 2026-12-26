@@ -2424,7 +2424,7 @@ class AgencyReadmeSynthesizer:
         if profile.has_tests:
             cmds.append(f"\n# Verify test suite\n{profile.test_command}")
 
-        code = "\n".join(cmds) if cmds else f"# Inspect workspace\nls -la"
+        code = "\n".join(cmds) if cmds else "# Inspect workspace\nls -la"
         heading = "## 🚀 1-Click Quickstart" if sty["id"] == "quickstart-1click" else "## 🚀 Quickstart"
         focus = " &bull; ".join(dom["focus_sections"])
         return f"{heading}\n\n> Focus areas for `{dom['id']}`: **{focus}**\n\n```bash\n{code}\n```"
@@ -3354,7 +3354,7 @@ class AgencyAutoHealer:
         ]
         if blocked_dirty_files:
             lines.append(
-                f"> ⚠️ Refused in-place modification on uncommitted/untracked git file(s): "
+                "> ⚠️ Refused in-place modification on uncommitted/untracked git file(s): "
                 + ", ".join(f"`{f}`" for f in blocked_dirty_files)
                 + ". Commit/stash changes or re-run with `--force`.\n"
             )
