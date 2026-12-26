@@ -23,6 +23,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
+from tzero.tzero_paths import path_within
 
 CURRENT_VERSION = "12.4.5"
 REPO_URL = "https://github.com/toprakahmetaydogmus/TZeroAlgorithm"
@@ -179,7 +180,7 @@ def _download_verified_asset(
         raise ValueError(f"Invalid asset filename: {asset_name}")
     dest_root = dest_dir.resolve()
     dest_path = (dest_root / safe_name).resolve()
-    if os.path.commonpath([str(dest_root), str(dest_path)]) != str(dest_root):
+    if not path_within(str(dest_path), str(dest_root)):
         raise ValueError("Unsafe destination path")
 
     hasher = hashlib.sha256()
