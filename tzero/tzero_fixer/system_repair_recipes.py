@@ -16,21 +16,12 @@ License: MIT (100% Free, Local Offline, Zero-Leak)
 
 from __future__ import annotations
 
-import os
-import sys
 import platform
 import subprocess
-from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Any
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Tuple
 
-from tzero.tzero_fixer.models import (
-    DiagnosticCategory,
-    DiagnosticIssue,
-    HealAction,
-    SeverityLevel,
-    SystemPlatform,
-)
+from tzero.tzero_fixer.models import SystemPlatform
 
 
 @dataclass
