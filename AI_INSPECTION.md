@@ -32,7 +32,7 @@ Run the automated installer to detect and configure Cursor, Claude Desktop, Wind
 tzero install-ide
 ```
 
-### Option 2: via Python / Pip (Python 3.10+)
+### Option 2: via Python / Pip (Python 3.11+)
 ```bash
 pip install tzero-mcp
 ```
@@ -115,9 +115,9 @@ pip install -e .
 
 ---
 
-## Complete MCP Tools Dictionary (21 Canonical Tools)
+## Complete MCP Tools Dictionary (22 Canonical Tools)
 
-When connected to an AI agent via MCP, T-Zero provides 21 deterministic tools:
+When connected to an AI agent via MCP, T-Zero provides 22 canonical deterministic tools (58 runtime tools in `--all` mode):
 
 1. **`build_project_context`**: Scans directory and produces a multi-tier AST context tree with up to 95% token reduction.
 2. **`prune_code_snippet`**: Prunes in-memory code snippets into compact AST interface signatures.
@@ -140,6 +140,7 @@ When connected to an AI agent via MCP, T-Zero provides 21 deterministic tools:
 19. **`diagnose_and_heal_system`**: Autonomous system health doctor diagnosing workspace faults.
 20. **`generate_architectural_passport`**: Creates cryptographic verification passport for the codebase.
 21. **`execute_codebase_workflow`**: Orchestrates structured multi-stage code transformations.
+22. **`search_tools`**: Dynamic progressive catalog discovery across all registered runtime MCP tools and legacy dispatch names.
 
 ---
 
@@ -177,7 +178,7 @@ print(f"Monthly savings for team: ${roi['monthly_savings_usd']:.2f}")
 
 To verify the integrity of the workspace:
 ```bash
-# 1. Run Complete Test Suite (628 tests, 100% Pass)
+# 1. Run Complete Test Suite (947 tests, 100% Pass)
 python -m unittest discover tests -v
 
 # 2. Run Workspace Lint & Syntax Audit
