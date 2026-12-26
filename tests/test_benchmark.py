@@ -75,8 +75,10 @@ class BillingManager:
             shutil.rmtree(real_dir, ignore_errors=True)
 
     def test_run_benchmark_respects_max_files_and_validates_it(self):
-        rep = TZeroBenchmarkEngine.run_benchmark(self.test_dir, max_files=1)
-        self.assertLessEqual(rep.total_files, 1)
+        tests_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tests")
+        rep = TZeroBenchmarkEngine.run_benchmark(tests_dir, max_files=2)
+        self.assertLessEqual(rep.total_files, 2)
+        self.assertGreaterEqual(rep.total_files, 1)
         with self.assertRaises(ValueError):
             TZeroBenchmarkEngine.run_benchmark(self.test_dir, max_files=0)
 
