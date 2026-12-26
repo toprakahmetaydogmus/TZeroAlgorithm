@@ -7,12 +7,22 @@
     "url": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm",
     "source": "github"
   },
+  "websiteUrl": "https://tzero-indol.vercel.app",
   "version": "12.4.5",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "tzero-mcp",
       "version": "12.4.5",
+      "transport": {
+        "type": "stdio"
+      }
+    },
+    {
+      "registryType": "npm",
+      "identifier": "tzero-mcp",
+      "version": "12.4.5",
+      "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
       }
