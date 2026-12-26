@@ -67,7 +67,7 @@ class BenchmarkReport:
     tiers: List[TierMetric] = field(default_factory=list)
     models: List[ModelBenchmarkItem] = field(default_factory=list)
     # "measured": tier totals are summed from real BPE counts of per-file pruned output.
-    # "modeled": deterministic ratio estimate used for small/empty fixtures (<10k raw tokens).
+    # "modeled": deterministic ratio estimate used only for empty directories.
     measurement: str = "modeled"
     # Exact BPE counter when tiktoken is installed, otherwise the char-ratio fallback.
     tokenizer: str = "tiktoken (o200k_base)"
@@ -213,13 +213,15 @@ class TZeroBenchmarkEngine:
         # token counts of each per-file reduction tier (T-4 signatures, T-2 smart
         # skeletons, T-3 ultra skeletons). Small/empty fixtures keep a deterministic
         # modeled ratio so tests and demos stay stable.
-        if raw_tokens >= 10000:
+        if entries:
+            # Real files were scanned: always sum the actual per-file BPE tiers.
+            # (Workspaces are capped by max_files, so this stays fast and honest.)
             tier1_tokens = max(1, sum(e.tier_tokens.get("T-4", 0) for e in entries))
             tier2_tokens = max(1, sum(e.tier_tokens.get("T-2", 0) for e in entries))
             tier3_tokens = max(1, sum(e.tier_tokens.get("T-3", 0) for e in entries))
             measurement = "measured"
         else:
-            # Fallback for small or empty test directory
+            # Empty directory: deterministic demo-size fallback (clearly labeled modeled)
             raw_tokens = 1168014
             total_files = max(total_files, 281)
             total_loc = max(total_loc, 51541)
