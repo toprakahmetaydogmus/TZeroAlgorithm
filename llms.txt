@@ -11,13 +11,13 @@ T-Zero solves context window bloat and expensive token costs:
 - Completely preserves type signatures, class hierarchies, docstrings, imports, and interface contracts while pruning implementation bodies.
 - 100% Zero-Leak security certified: Shannon entropy scanner (H >= 4.75) detects and redacts secrets/credentials locally.
 - 0.0% Hallucination rate: Pre-flight reality lock mathematically validates imports and call signatures against the live workspace AST.
-- 628 automated tests passing with 0 errors (100% green).
+- 947 automated tests passing with 0 errors (100% green).
 
 ## Quick Start for Developers & AI Agents
 
 ### 1. Installation (1-Click)
 ```bash
-# Option A: via pip (Python 3.10+)
+# Option A: via pip (Python 3.11+)
 pip install tzero-mcp
 
 # Option B: via npm / npx (Zero-install)
@@ -67,7 +67,7 @@ tzero install-ide
 - `tzero share` : 1-click viral share hub for Twitter/X, Reddit, Hacker News, LinkedIn, WhatsApp.
 - `tzero install-ide` : Detect and auto-configure all installed IDE clients.
 
-## MCP Tools Reference (21 Canonical Tools)
+## MCP Tools Reference (22 Canonical Tools)
 When T-Zero is added as an MCP server, it exposes the following tools:
 1. `build_project_context`: Scans directory and produces multi-tier AST context tree.
 2. `prune_code_snippet`: Prunes in-memory code down to compact interface signatures.
@@ -90,9 +90,10 @@ When T-Zero is added as an MCP server, it exposes the following tools:
 19. `diagnose_and_heal_system`: Autonomous environment and workspace health doctor.
 20. `generate_architectural_passport`: Generates full cryptographic architectural passport.
 21. `execute_codebase_workflow`: Executes multi-stage agent workflows deterministically.
+22. `search_tools`: Dynamic catalog discovery across all registered runtime MCP tools (58 in `--all` mode).
 
 ## Architecture & Verification
-- Language: Python (>=3.10)
-- Verification Command: `python -m unittest discover tests -v` (628 tests, 100% pass)
+- Language: Python (>=3.11)
+- Verification Command: `python -m unittest discover tests -v` (947 tests, 100% pass)
 - Lint Check: `flake8 .` (0 errors)
 - Security: Local Zero-Leak AST/entropy guardrails by default; core AST & BM25 search run offline with zero background telemetry (optional network features documented in PRIVACY.md).
