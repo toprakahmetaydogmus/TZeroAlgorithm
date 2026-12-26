@@ -11,16 +11,11 @@ Author: Toprak Ahmet Aydogmus (Siber Akademi)
 Version: 10.4.0
 """
 
-import os
-import sys
-from typing import Any, Dict, List, Optional
+from typing import Optional
 
 from .models import (
-    DiagnosticIssue,
     DiagnosticReport,
-    HealAction,
     HealReport,
-    SeverityLevel,
 )
 
 
