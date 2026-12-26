@@ -19,20 +19,18 @@ Version: 10.5.0 | 100% Free & Local Offline | Zero-Leak Certified
 
 from __future__ import annotations
 
-import os
 import re
 import shutil
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional
 
 from tzero.tzero_fixer.models import (
     DiagnosticCategory,
     DiagnosticIssue,
     HealAction,
     SeverityLevel,
-    SystemPlatform,
 )
 
 
