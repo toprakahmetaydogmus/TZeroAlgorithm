@@ -48,6 +48,7 @@ except ImportError:
     ToolAnnotations = None
 
 from typing import Dict, List, Optional, Any, Union, Tuple
+from tzero.tzero_paths import path_within
 try:
     from typing import Annotated
     from typing_extensions import TypedDict
@@ -3115,8 +3116,8 @@ def create_mcp_server():
         ws_root = os.path.realpath(".")
         tmp_root = os.path.realpath(tempfile.gettempdir())
         cand_root = os.path.realpath(os.path.abspath(project_root or "."))
-        base_root = tmp_root if os.path.commonpath([cand_root, tmp_root]) == tmp_root else ws_root
-        if os.path.commonpath([cand_root, base_root]) != base_root:
+        base_root = tmp_root if path_within(cand_root, tmp_root) else ws_root
+        if not path_within(cand_root, base_root):
             return f"❌ Access denied: project_root outside allowed workspace or temp scope ('{project_root}')."
         abs_root = cand_root
         rules_path = os.path.join(abs_root, "tzero.rules.json")
@@ -5286,7 +5287,7 @@ def create_mcp_server():
 
     # -------------------------------------------------------------------------
     # TRANSPARENT COMPATIBILITY CALL_TOOL WRAPPER
-    # Dispatches canonical tools AND all 42 legacy tool names seamlessly
+    # Dispatches canonical tools AND all legacy tool names seamlessly
     # -------------------------------------------------------------------------
     _orig_call_tool = server.call_tool
 
@@ -5577,7 +5578,7 @@ def create_mcp_server():
             return f"[BLOCKED] Symlink traversal blocked: {path}"
         real_target = os.path.realpath(joined)
         try:
-            if os.path.commonpath([ws_root, real_target]) != ws_root:
+            if not path_within(real_target, ws_root):
                 return f"[BLOCKED] Real path escapes workspace root: {path}"
         except ValueError:
             return f"[BLOCKED] Invalid workspace path: {path}"
