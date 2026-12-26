@@ -825,7 +825,6 @@ class LocalSemanticCodeSearch:
 
                     # 2. Sliding window chunking (non-Python files or Python files the AST could not parse)
                     if not indexed_ast:
-                        # 2. Sliding window chunking (for non-Python or whole file coverage)
                         chunk_size = 25
                         step = 15
                         for i in range(0, max(1, len(lines)), step):
@@ -2316,7 +2315,6 @@ class ZeroHallucinationGuard:
                                 )
                     # Validate positional argument counts
                     num_pos = len(node.args)
-                    is_method_attr_call = isinstance(node.func, ast.Attribute)
                     effective_min = sig["min_pos"]
                     effective_max = sig["max_pos"]
                     if "self" in sig["all_params"]:
