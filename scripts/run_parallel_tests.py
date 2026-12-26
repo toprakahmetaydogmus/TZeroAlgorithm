@@ -103,23 +103,63 @@ def run_target(target: str) -> Tuple[str, int, float, str]:
     return target, proc.returncode, elapsed, output
 
 
+def parse_shard(value: str) -> Tuple[int, int]:
+    """Parse an `I/N` shard spec into a zero-based (index, total) pair."""
+    import re
+
+    match = re.fullmatch(r"\s*(\d+)\s*/\s*(\d+)\s*", value or "")
+    if not match:
+        raise ValueError(f"Invalid --shard value {value!r}; expected I/N such as 1/2")
+    index, total = int(match.group(1)), int(match.group(2))
+    if total < 1 or not 1 <= index <= total:
+        raise ValueError(f"--shard index out of range: {value!r} (need 1 <= I <= N)")
+    return index - 1, total
+
+
+def parse_workers(value: str) -> int:
+    """Parse a positive --workers count."""
+    try:
+        count = int(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"Invalid --workers value {value!r}; expected a positive integer")
+    if count < 1:
+        raise ValueError("--workers must be >= 1")
+    return count
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     """Run discovered unittest targets in parallel and exit non-zero on failure."""
     raw = list(argv) if argv is not None else sys.argv[1:]
     shard_idx, shard_total = 0, 1
-    if len(raw) >= 2 and raw[0] == "--shard":
-        idx_s, tot_s = raw[1].split("/", 1)
-        shard_idx, shard_total = int(idx_s) - 1, int(tot_s)
-        raw = raw[2:]
+    requested_workers: Optional[int] = None
+    try:
+        while raw and raw[0] in ("--shard", "--workers"):
+            if len(raw) < 2:
+                raise ValueError(f"{raw[0]} requires a value")
+            if raw[0] == "--shard":
+                shard_idx, shard_total = parse_shard(raw[1])
+            else:
+                requested_workers = parse_workers(raw[1])
+            raw = raw[2:]
+    except ValueError as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        return 2
 
     raw_targets = raw if len(raw) > 0 else ["tests"]
-    items = discover_test_targets(raw_targets)
+    try:
+        items = discover_test_targets(raw_targets)
+    except FileNotFoundError as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        return 2
     if not items:
         print("No test targets discovered.", file=sys.stderr)
         return 1
 
     targets = [target for pos, (target, _) in enumerate(items) if pos % shard_total == shard_idx]
-    workers = min(len(targets), max(2, os.cpu_count() or 4))
+    if not targets:
+        print(f"Shard {shard_idx + 1}/{shard_total} has no test targets.", file=sys.stderr)
+        return 1
+    workers = min(len(targets), requested_workers or max(2, os.cpu_count() or 4))
     t0 = time.perf_counter()
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
         results = list(pool.map(run_target, targets))
