@@ -1268,7 +1268,7 @@ def create_mcp_server():
     ) -> str:
         """Calculates token reduction and economic ROI."""
         from tzero.tzero_features import TokenROICalculator
-        from tzero.tzero_v3 import CodebaseScanner, TokenReducer
+        from tzero.tzero_v3 import CodebaseScanner
 
         abs_root = os.path.abspath(project_root)
         scanner = CodebaseScanner()
