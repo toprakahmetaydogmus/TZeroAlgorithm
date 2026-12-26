@@ -112,7 +112,7 @@ import threading
 from queue import Empty, SimpleQueue
 import subprocess
 import webbrowser
-from typing import Dict, List, Any, Tuple, Optional, Set, Callable
+from typing import Dict, List, Any, Tuple, Optional, Callable
 
 try:
     from tzero.tzero_features import ArchitectureRuleEngine
@@ -260,7 +260,6 @@ if TK_AVAILABLE and siber_akademi_icon:
     except Exception:
         pass
 
-import darkdetect
 from pygments import lex
 from pygments.lexers import get_lexer_by_name
 
@@ -10158,7 +10157,6 @@ def run_demo_cli():
     import time
     from tzero.tzero_features import ZeroHallucinationGuard
     from tzero.tzero_security import ZeroLeakEngine
-    from tzero.tzero_polyglot import PolyglotTokenReducer
 
     sample_code = '''import os
 import sys
