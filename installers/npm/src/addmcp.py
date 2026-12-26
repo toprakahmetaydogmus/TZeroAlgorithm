@@ -91,6 +91,7 @@ def build_client_targets(
     app_data: Optional[Path] = None,
     local_app_data: Optional[Path] = None,
     which: Callable[[str], Optional[str]] = shutil.which,
+    cwd: Optional[Path] = None,
 ) -> List[ClientTarget]:
     """Return known per-user MCP configs and whether their client is installed."""
     home = Path(home or Path.home())
@@ -98,6 +99,7 @@ def build_client_targets(
     local_app_data = Path(
         local_app_data or os.environ.get("LOCALAPPDATA", home / "AppData/Local")
     )
+    cwd = Path(cwd or Path.cwd())
     vscode_user = app_data / "Code" / "User"
     vscode_extensions = home / ".vscode" / "extensions"
 
@@ -132,6 +134,13 @@ def build_client_targets(
                 local_app_data / "Programs" / "Microsoft VS Code" / "Code.exe",
             )
             or which("code") is not None,
+        ),
+        ClientTarget(
+            "vscode-workspace",
+            "VS Code Workspace (.vscode/mcp.json)",
+            cwd / ".vscode" / "mcp.json",
+            "servers",
+            (cwd / ".vscode").exists(),
         ),
         ClientTarget(
             "claude-desktop",
@@ -1113,7 +1122,9 @@ def run_init(argv: Optional[List[str]] = None) -> int:
         "claude-desktop": ["claude-desktop"],
         "claude-code": ["claude-code"],
         "windsurf": ["windsurf"],
-        "vscode": ["vscode"],
+        "vscode": ["vscode", "vscode-workspace"],
+        "vscode-workspace": ["vscode-workspace"],
+        "vscode-ws": ["vscode-workspace"],
         "copilot": ["vscode"],
         "cline": ["cline"],
         "roo": ["roo-code"],
@@ -1175,7 +1186,7 @@ def run_init(argv: Optional[List[str]] = None) -> int:
 
     if not selected_targets:
         print(sanitize_terminal_text(f"\033[31m[ERROR]\033[0m No matching IDE target found for: {argv}"))
-        print("Available targets: cursor, claude, windsurf, vscode, cline, roo, antigravity, gemini, all")
+        print("Available targets: cursor, claude, windsurf, vscode, vscode-workspace, cline, roo, antigravity, gemini, all")
         return 1
 
     print(sanitize_terminal_text(f"\n\033[35m[INSTALLING]\033[0m Configuring {len(selected_targets)} target(s)..."))
