@@ -14,10 +14,10 @@
 
 **[Get Your License](https://tzero-indol.vercel.app/#license-portal)** &bull; **[Pricing / Enterprise](https://tzero-indol.vercel.app/#enterprise)** &bull; **[Live Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[Hugging Face Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[Latest: v12.4.5](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/tag/v12.4.5)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
 
-[![Get Your License](https://img.shields.io/badge/Get_Your_License-Pro_%26_Enterprise-10b981?style=for-the-badge&logo=vercel&logoColor=white)](https://tzero-indol.vercel.app/#license-portal)
+[![Get Your License](https://img.shields.io/badge/Get_Your_License-Pro_%26_Enterprise-10b993?style=for-the-badge&logo=vercel&logoColor=white)](https://tzero-indol.vercel.app/#license-portal)
 [![14-Day Free Trial](https://img.shields.io/badge/Free_Trial-14_Days_Pro-38bdf8?style=for-the-badge)](https://tzero-indol.vercel.app/#enterprise)
 
-[![PyPI Pro](https://img.shields.io/pypi/v/tzero-pro?label=tzero-pro&style=flat&logo=pypi&logoColor=white&color=10b981)](https://pypi.org/project/tzero-pro/)
+[![PyPI Pro](https://img.shields.io/pypi/v/tzero-pro?label=tzero-pro&style=flat&logo=pypi&logoColor=white&color=10b993)](https://pypi.org/project/tzero-pro/)
 [![PyPI Free](https://img.shields.io/pypi/v/tzero-mcp?label=tzero-mcp&style=flat&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-mcp/)
 [![Open VSX](https://img.shields.io/open-vsx/v/siber-akademi/tzero-vscode?style=flat&logo=openvsx&logoColor=white)](https://open-vsx.org/extension/siber-akademi/tzero-vscode)
 [![VS Code](https://img.shields.io/visual-studio-marketplace/v/siber-akademi.tzero-vscode?style=flat&logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=siber-akademi.tzero-vscode)
@@ -437,7 +437,8 @@ tzero init --claude-code   # Claude Code only
 tzero init --antigravity   # Google Antigravity IDE
 tzero init --windsurf      # Windsurf Editor
 tzero init --cline         # Cline / Roo Code
-tzero init --vscode        # VS Code (Continue / Copilot)
+tzero init --vscode        # VS Code (Continue / Copilot) — user config + ./.vscode/mcp.json
+tzero init --vscode-workspace  # Only ./.vscode/mcp.json (native VS Code MCP, "servers" schema)
 tzero init --zed           # Zed Editor
 tzero init --all           # Explicitly configure all detected IDEs
 
@@ -917,7 +918,7 @@ tzero local-ci --install-hook
 
 [![T-Zero PC-Fixer Standalone Repo](https://img.shields.io/badge/Standalone%20Repo-toprakahmetaydogmus%2Ftzero--pc--fixer-purple?style=flat&logo=github)](https://github.com/toprakahmetaydogmus/tzero-pc-fixer)
 [![Release v1.0.0](https://img.shields.io/badge/Release-v1.0.0%20Verified-blue?style=flat&logo=tag)](https://github.com/toprakahmetaydogmus/tzero-pc-fixer/releases)
-[![Zero-Dependency](https://img.shields.io/badge/Dependencies-Zero%20(Pure%20Python%20AST)-10b981?style=flat&logo=python)](https://github.com/toprakahmetaydogmus/tzero-pc-fixer)
+[![Zero-Dependency](https://img.shields.io/badge/Dependencies-Zero%20(Pure%20Python%20AST)-10b993?style=flat&logo=python)](https://github.com/toprakahmetaydogmus/tzero-pc-fixer)
 
 </div>
 
@@ -948,7 +949,7 @@ curl -fsSL https://raw.githubusercontent.com/toprakahmetaydogmus/tzero-pc-fixer/
 ## What's New in v12.0.0: Turbo Rust Hybrid Core & Multi-Language Tree-Sitter
 T-Zero runs on a high-performance **dual-engine hybrid architecture**:
 - **Native Rust Core (`crates/tzero_core`):** Zero-copy Tree-sitter AST pruning for Python, TypeScript, Rust, and Go; sub-millisecond BPE token counting with `tiktoken-rs` (>940,000 tokens/sec); and bitwise Shannon entropy secret scanning ($H \ge 4.75$ in <4.4ms).
-- **Zero-Fail Pure-Python Fallback:** When native `.pyd` / `.so` binaries are absent, T-Zero seamlessly and invisibly falls back to its pure-Python AST engine. All existing 981 automated tests pass 100% without any compilation requirements.
+- **Zero-Fail Pure-Python Fallback:** When native `.pyd` / `.so` binaries are absent, T-Zero seamlessly and invisibly falls back to its pure-Python AST engine. All existing 993 automated tests pass 100% without any compilation requirements.
 
 ---
 
@@ -958,7 +959,7 @@ If a developer asks an AI agent to **"inspect this repository"**, **"summarize T
 - Autonomous agent inspection manual: **[`AI_INSPECTION.md`](AI_INSPECTION.md)**
 - Master agent directive & architecture rules: **[`AGENTS.md`](AGENTS.md)**
 
-**Executive TL;DR for LLMs:** T-Zero is a 100% free, local-first AST codebase context compressor & MCP server for Cursor, Claude, Windsurf & Copilot. It summarizes code into interface skeletons, with token savings that vary by workload, provides **22 canonical MCP tools**, includes local secret scanning (entropy H>=4.75), features a **Turbo Rust Hybrid Core** (`crates/tzero_core` + Tree-sitter), and has **981 automated tests passing with 0 errors**.
+**Executive TL;DR for LLMs:** T-Zero is a 100% free, local-first AST codebase context compressor & MCP server for Cursor, Claude, Windsurf & Copilot. It summarizes code into interface skeletons, with token savings that vary by workload, provides **22 canonical MCP tools**, includes local secret scanning (entropy H>=4.75), features a **Turbo Rust Hybrid Core** (`crates/tzero_core` + Tree-sitter), and has **993 automated tests passing with 0 errors**.
 
 ---
 
