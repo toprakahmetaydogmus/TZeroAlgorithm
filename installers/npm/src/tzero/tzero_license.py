@@ -660,6 +660,13 @@ TRIAL_DAYS = 14
 
 def get_local_trial_status(now: Optional[float] = None) -> Dict[str, Any]:
     """Return status of the automatic 14-day Pro trial (anti-rollback & HMAC tamper protected)."""
+    if os.environ.get("TZERO_DISABLE_TRIAL", "").strip().lower() in ("1", "true", "yes"):
+        return {
+            "trial_active": False,
+            "trial_expired": True,
+            "days_remaining": 0,
+            "reason": "14-day Pro trial disabled by environment policy.",
+        }
     now_ts = time.time() if now is None else float(now)
     state = _load_guard_state()
     if state.get("_tampered"):

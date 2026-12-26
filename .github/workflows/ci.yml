@@ -48,7 +48,7 @@ jobs:
         python main.py pro
         python main.py --scan .
         python main.py --audit .
-        if python main.py --enforce-rules; then echo "ERROR: Pro command --enforce-rules should require a license"; exit 1; else rc=$?; [ "$rc" -eq 2 ] || { echo "ERROR: Expected exit 2, got $rc"; exit 1; }; fi
+        if TZERO_DISABLE_TRIAL=1 python main.py --enforce-rules; then echo "ERROR: Pro command --enforce-rules should require a license"; exit 1; else rc=$?; [ "$rc" -eq 2 ] || { echo "ERROR: Expected exit 2, got $rc"; exit 1; }; fi
         python main.py --diff
         python main.py --export-agent-rules
 
