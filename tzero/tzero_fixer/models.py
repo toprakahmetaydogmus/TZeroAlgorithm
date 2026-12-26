@@ -13,10 +13,8 @@ import enum
 import json
 import os
 import sys
-import time
 from dataclasses import asdict, dataclass, field
-from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Dict, List, Optional, Union
 
 
 class SeverityLevel(enum.Enum):
