@@ -24,6 +24,7 @@ import re
 import sys
 from dataclasses import dataclass, field, asdict
 from typing import Dict, List, Optional, Tuple, Any
+from tzero.tzero_paths import path_within
 
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
     try:
@@ -264,7 +265,7 @@ class CodeHealthAnalyzer:
             if rel_fp == ".." or rel_fp.startswith(".." + os.sep) or os.path.isabs(rel_fp):
                 raise ValueError(f"Path outside allowed workspace/temp root: {file_path}")
             real_fp = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_fp)))
-            if os.path.commonpath([real_fp, base_root]) != base_root:
+            if not path_within(real_fp, base_root):
                 raise ValueError(f"Path outside allowed workspace/temp root: {file_path}")
             try:
                 with open(real_fp, "r", encoding="utf-8", errors="replace") as f:
@@ -402,7 +403,7 @@ class CodeHealthAnalyzer:
         if rel_root == ".." or rel_root.startswith(".." + os.sep) or os.path.isabs(rel_root):
             raise ValueError(f"Workspace path outside allowed scope: {workspace_root}")
         abs_root = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_root)))
-        if os.path.commonpath([abs_root, base_root]) != base_root:
+        if not path_within(abs_root, base_root):
             raise ValueError(f"Workspace path outside allowed scope: {workspace_root}")
         reports: List[FileHealthReport] = []
 
