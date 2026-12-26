@@ -22,8 +22,10 @@ class TestHybridBenchmarkParity(unittest.TestCase):
 
     def test_banner_uses_package_version(self):
         source = open(bh.__file__, encoding="utf-8").read()
-        self.assertIn("TZERO_VERSION", source)
-        self.assertIn(f"v{tzero.__version__}", source)
+        self.assertIn("from tzero import __version__ as TZERO_VERSION", source)
+        self.assertIn("v{TZERO_VERSION}", source)
+        self.assertNotIn("v12.0.0", source)
+        self.assertTrue(tzero.__version__.startswith("12."))
 
 
 if __name__ == "__main__":
