@@ -14,6 +14,7 @@ import os
 import urllib.parse
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
+from tzero.tzero_paths import path_within
 
 
 def _read_varint(raw: bytes, offset: int = 0) -> Tuple[int, int]:
@@ -344,7 +345,7 @@ class ScipIndexImporter:
         ws_root = os.path.realpath(".")
         tmp_root = os.path.realpath(tempfile.gettempdir())
         cand_path = os.path.realpath(os.path.abspath(path))
-        if os.path.commonpath([cand_path, tmp_root]) == tmp_root:
+        if path_within(cand_path, tmp_root):
             base_root = tmp_root
         else:
             base_root = ws_root
@@ -352,7 +353,7 @@ class ScipIndexImporter:
         if rel_path == ".." or rel_path.startswith(".." + os.sep) or os.path.isabs(rel_path):
             raise ValueError(f"SCIP/LSIF path outside allowed scope: {path}")
         real_path = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_path)))
-        if os.path.commonpath([real_path, base_root]) != base_root:
+        if not path_within(real_path, base_root):
             raise ValueError(f"SCIP/LSIF path outside allowed scope: {path}")
         if not os.path.isfile(real_path):
             raise FileNotFoundError(f"SCIP/LSIF index file not found: {path}")
