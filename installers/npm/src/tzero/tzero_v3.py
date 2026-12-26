@@ -11155,6 +11155,7 @@ Using T-Zero commercially or want Pro features? Get a license: https://tzero-ind
     parser.add_argument("--tutorial", "--guide", action="store_true", help="Launch interactive step-by-step master tutorial for T-Zero Neural Cortex & IDE setups")
     parser.add_argument("--benchmark", nargs="?", const=".", default=None, metavar="PATH", help="Run multi-model token reduction, latency & ROI benchmark (Claude, GPT-4o, Gemini, DeepSeek)")
     parser.add_argument("--benchmark-svg", action="store_true", help="Generate animated macOS terminal SVG recording of benchmark for README")
+    parser.add_argument("--max-files", type=int, default=None, metavar="N", help="Cap files scanned by --benchmark (default 400; 0 = unlimited)")
     parser.add_argument("--task-benchmark", action="store_true", help="Run empirical task-completion & BPE tokenizer benchmark (tiktoken)")
     parser.add_argument("--benchmark-suite", choices=["core", "adversarial"], default="core", help="Task benchmark suite selection (core or 8-task adversarial)")
     parser.add_argument("--ollama-model", default=None, metavar="MODEL", help="Optional local Ollama model tag for live prompt/completion accuracy benchmark")
@@ -12299,10 +12300,26 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
     elif getattr(args, "benchmark", None) is not None or getattr(args, "benchmark_svg", False):
         from tzero.tzero_benchmark import TZeroBenchmarkEngine
         target = args.benchmark if (args.benchmark and args.benchmark != ".") else args.dir
-        rep = TZeroBenchmarkEngine.run_benchmark(target)
+        max_files_arg = getattr(args, "max_files", None)
+        if max_files_arg is not None and max_files_arg < 0:
+            print("\033[31m[ERROR] --max-files must be >= 0 (0 = unlimited)\033[0m")
+            sys.exit(2)
+        scan_limit = 400 if max_files_arg is None else (None if max_files_arg == 0 else max_files_arg)
+        rep = TZeroBenchmarkEngine.run_benchmark(target, max_files=scan_limit)
         if getattr(args, "benchmark_svg", False):
             out_p = TZeroBenchmarkEngine.generate_animated_svg(rep)
             print(f"\033[32m[SUCCESS] Generated vector-animated macOS terminal SVG recording: {out_p}\033[0m")
+        elif getattr(args, "json", False):
+            print(json.dumps({
+                "version": rep.version,
+                "total_files": rep.total_files,
+                "raw_tokens": rep.raw_tokens,
+                "tzero_tokens": rep.tzero_tokens,
+                "reduction_pct": rep.reduction_pct,
+                "measurement": rep.measurement,
+                "tokenizer": rep.tokenizer,
+                "speedup_ratio": rep.speedup_ratio,
+            }, indent=2))
         else:
             TZeroBenchmarkEngine.render_cli(rep)
             out_p = TZeroBenchmarkEngine.generate_animated_svg(rep)
