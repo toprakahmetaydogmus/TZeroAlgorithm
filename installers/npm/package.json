@@ -1,7 +1,8 @@
 {
   "name": "tzero-mcp",
+  "mcpName": "io.github.toprakahmetaydogmus/tzero",
   "version": "12.4.5",
-  "description": "Deterministic AST Context Compressor, 95% Token Reducer & 20-Tool MCP Server for Cursor, Claude Desktop & Copilot",
+  "description": "Deterministic AST Context Compressor, 95% Token Reducer & 22-Tool MCP Server for Cursor, Claude Desktop & Copilot",
   "main": "index.js",
   "types": "index.d.ts",
   "type": "commonjs",

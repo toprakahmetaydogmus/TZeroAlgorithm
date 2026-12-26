@@ -15,7 +15,7 @@ const pkg = require("../package.json");
 const banner = `\x1b[36m
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │  ⚡ T-ZERO MCP SERVER v${pkg.version} (Model Context Protocol)                       │
-│  Enterprise AST Context Compressor, Zero-Leak Guard & 21 Canonical Tools     │
+│  Enterprise AST Context Compressor, Zero-Leak Guard & 22 Canonical Tools     │
 │                                                                              │
 │  ⭐ GitHub (119+ Stars): https://github.com/toprakahmetaydogmus/TZeroAlgorithm │
 │  🔌 Connected to:   Cursor, Claude Desktop, Antigravity, Windsurf & Cline    │

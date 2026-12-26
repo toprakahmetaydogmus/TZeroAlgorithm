@@ -1,5 +1,14 @@
 # Changelog
 
+## [12.4.5] - 2026-12-24
+
+### Fixed
+- `pc_fixer_rollback` now marks `destructiveHint=true` and saves a pre-rollback backup.
+- Sync of the bundled Python runtime with the 12.4.5 core (including `--slim` 5-tool MCP mode and read-only bare `tzero init`).
+
+### Changed
+- Open-core Pro licensing with offline Ed25519 verification, SARIF 2.1.0 audit output, and a `measurement` field in benchmark reports (`measured` for workspaces >= 10k raw tokens).
+
 ## [12.2.1] - 2026-11-25
 
 ### Fixed

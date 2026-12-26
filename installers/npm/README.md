@@ -1,6 +1,6 @@
 # tzero-mcp
 
-> **Deterministic AST Context Compressor, 85–95% Token Reducer & 21-Tool MCP Server for Cursor, Claude Desktop, Windsurf, Cline & Copilot.**
+> **Deterministic AST Context Compressor, 85–95% Token Reducer & 22-Tool MCP Server for Cursor, Claude Desktop, Windsurf, Cline & Copilot.**
 
 [![npm version](https://img.shields.io/npm/v/tzero-mcp.svg?color=cb3837&logo=npm)](https://www.npmjs.com/package/tzero-mcp)
 [![License: AGPL-3.0-only](https://img.shields.io/badge/License-AGPL--3.0--only-yellow.svg)](./LICENSE)
@@ -37,7 +37,7 @@ npx -y tzero-mcp --init all
 - **85–95% Deterministic Token Reduction:** Compresses source code into AST skeletons preserving function signatures, type annotations, and docstrings while pruning redundant logic bodies.
 - **Zero-Leak Secret Scanner:** Local Shannon Entropy ($H \ge 4.75$) scanner for API keys and credentials before LLM context ingestion.
 - **Reality-Lock Pre-Flight:** Catches hallucinations before code execution by validating imports and call hierarchies against real AST nodes.
-- **21 Canonical Developer Tools:** AST PageRank, call-chain tracer, BM25 semantic hybrid search, change blast radius analyzer, and diagnostics.
+- **22 Canonical Developer Tools:** AST PageRank, call-chain tracer, BM25 semantic hybrid search, change blast radius analyzer, and diagnostics.
 - **Local AST Parsing:** Parsing and lexical search run locally on the machine hosting T-Zero.
 
 ## Support T-Zero
