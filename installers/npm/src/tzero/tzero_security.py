@@ -240,6 +240,109 @@ SECRET_RULES: List[SecretRule] = [
         pattern=re.compile(r"""(?i)(?:api_?key|secret_?key|app_?secret|db_?pass(?:word)?|auth_?token)\s*[:=]\s*['"]([^'"]{12,})['"]"""),
         mask_tag="[ZERO_LEAK_MASKED_VALUE]"
     ),
+
+    # --- Developer Platforms & SaaS Tokens ---
+    SecretRule(
+        rule_id="SEC-GH-004",
+        provider="GitHub",
+        description="GitHub App/Server/User Token (ghs_/ghu_/ghr_...)",
+        pattern=re.compile(r"\b(gh[sur]_[a-zA-Z0-9]{36})\b"),
+        mask_tag="[ZERO_LEAK_MASKED_GITHUB_TOKEN]"
+    ),
+    SecretRule(
+        rule_id="SEC-GITLAB-001",
+        provider="GitLab",
+        description="GitLab Personal Access Token (glpat-...)",
+        pattern=re.compile(r"\b(glpat-[a-zA-Z0-9_\-]{20,})\b"),
+        mask_tag="[ZERO_LEAK_MASKED_GITLAB_TOKEN]"
+    ),
+    SecretRule(
+        rule_id="SEC-AWS-003",
+        provider="AWS",
+        description="AWS Temporary Access Key ID (ASIA...)",
+        pattern=re.compile(r"\b(ASIA[0-9A-Z]{16})\b"),
+        mask_tag="[ZERO_LEAK_MASKED_AWS_KEY]"
+    ),
+    SecretRule(
+        rule_id="SEC-AI-011",
+        provider="Google",
+        description="Google OAuth Access Token (ya29....)",
+        pattern=re.compile(r"\b(ya29\.[0-9A-Za-z_\-]{20,})\b"),
+        mask_tag="[ZERO_LEAK_MASKED_GOOGLE_OAUTH]"
+    ),
+    SecretRule(
+        rule_id="SEC-STRIPE-002",
+        provider="Stripe",
+        description="Stripe Test Secret Key (sk_test_...)",
+        pattern=re.compile(r"\b((?:sk|rk)_test_[0-9a-zA-Z]{24,})\b"),
+        severity="HIGH",
+        mask_tag="[ZERO_LEAK_MASKED_STRIPE_KEY]"
+    ),
+    SecretRule(
+        rule_id="SEC-SENDGRID-001",
+        provider="SendGrid",
+        description="SendGrid API Key (SG....)",
+        pattern=re.compile(r"\b(SG\.[A-Za-z0-9_\-]{22}\.[A-Za-z0-9_\-]{43})\b"),
+        mask_tag="[ZERO_LEAK_MASKED_SENDGRID_KEY]"
+    ),
+    SecretRule(
+        rule_id="SEC-TWILIO-001",
+        provider="Twilio",
+        description="Twilio API Key SID (SK...)",
+        pattern=re.compile(r"\b(SK[0-9a-fA-F]{32})\b"),
+        mask_tag="[ZERO_LEAK_MASKED_TWILIO_KEY]"
+    ),
+    SecretRule(
+        rule_id="SEC-DOCKER-001",
+        provider="Docker",
+        description="Docker Personal Access Token (dckr_pat_...)",
+        pattern=re.compile(r"\b(dckr_pat_[A-Za-z0-9_\-]{20,})\b"),
+        mask_tag="[ZERO_LEAK_MASKED_DOCKER_TOKEN]"
+    ),
+    SecretRule(
+        rule_id="SEC-PYPI-001",
+        provider="PyPI",
+        description="PyPI API Token (pypi-AgEI...)",
+        pattern=re.compile(r"\b(pypi-AgEIcHlwaS5vcmc[A-Za-z0-9_\-]{20,})\b"),
+        mask_tag="[ZERO_LEAK_MASKED_PYPI_TOKEN]"
+    ),
+    SecretRule(
+        rule_id="SEC-DO-001",
+        provider="DigitalOcean",
+        description="DigitalOcean API Token (dop_/doo_/dor_v1_...)",
+        pattern=re.compile(r"\b(do[por]_v1_[a-f0-9]{64})\b"),
+        mask_tag="[ZERO_LEAK_MASKED_DIGITALOCEAN_TOKEN]"
+    ),
+    SecretRule(
+        rule_id="SEC-LINEAR-001",
+        provider="Linear",
+        description="Linear API Key (lin_api_...)",
+        pattern=re.compile(r"\b(lin_api_[A-Za-z0-9]{40})\b"),
+        mask_tag="[ZERO_LEAK_MASKED_LINEAR_KEY]"
+    ),
+    SecretRule(
+        rule_id="SEC-SUPABASE-001",
+        provider="Supabase",
+        description="Supabase Personal Access Token (sbp_...)",
+        pattern=re.compile(r"\b(sbp_[a-f0-9]{40})\b"),
+        mask_tag="[ZERO_LEAK_MASKED_SUPABASE_TOKEN]"
+    ),
+    SecretRule(
+        rule_id="SEC-WEBHOOK-001",
+        provider="Webhook",
+        description="Slack Incoming Webhook URL",
+        pattern=re.compile(r"https://hooks\.slack\.com/services/[A-Za-z0-9/]{20,}"),
+        severity="HIGH",
+        mask_tag="[ZERO_LEAK_MASKED_SLACK_WEBHOOK]"
+    ),
+    SecretRule(
+        rule_id="SEC-WEBHOOK-002",
+        provider="Webhook",
+        description="Discord Webhook URL",
+        pattern=re.compile(r"https://(?:discord|discordapp)\.com/api/webhooks/\d{17,20}/[A-Za-z0-9_\-]{30,}"),
+        severity="HIGH",
+        mask_tag="[ZERO_LEAK_MASKED_DISCORD_WEBHOOK]"
+    ),
 ]
 
 
