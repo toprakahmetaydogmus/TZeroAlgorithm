@@ -28,7 +28,7 @@ SECURITY_CALL_NAMES = {"assert", "abort"}
 
 # (pattern, hint label) checked against pruned body lines. Order defines marker order.
 HINT_RULES: Tuple[Tuple[re.Pattern, str], ...] = (
-    (re.compile(r"\bos\.getenv\b|\bos\.environ\b|\bprocess\.env\b|\bDeno\.env\b"), "env access"),
+    (re.compile(r"\bos\.getenv\b|\bos\.environ\b|\bprocess\.env\b|\bDeno\.env\b|\bstd::env::var\b|\benv::var\b"), "env access"),
     (re.compile(r"\beval\s*\("), "eval call"),
     (re.compile(r"\bexec\s*\("), "exec call"),
     (re.compile(r"\bsubprocess\.|os\.system\s*\(|child_process"), "subprocess call"),
