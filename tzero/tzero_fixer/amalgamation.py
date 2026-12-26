@@ -18,11 +18,10 @@ License: MIT (100% Free, Local Offline, Zero-Leak)
 from __future__ import annotations
 
 import ast
-import os
 import re
 import sys
 from pathlib import Path
-from typing import List, Set, Tuple
+from typing import List, Tuple
 
 
 MODULE_ORDER = [
