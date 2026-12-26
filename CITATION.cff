@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use Siber Akademi T-Zero Context Architect in your research or software, please cite it as below."
+authors:
+  - family-names: "Aydoğmuş"
+    given-names: "Toprak Ahmet"
+    affiliation: "Siber Akademi"
+title: "T-Zero: Deterministic AST Context Compressor and 22-Tool (58 Runtime) Model Context Protocol Server for Autonomous AI Coding Agents"
+version: 12.4.5
+date-released: 2026-12-26
+url: "https://github.com/toprakahmetaydogmus/TZeroAlgorithm"
+repository-code: "https://github.com/toprakahmetaydogmus/TZeroAlgorithm"
+license: AGPL-3.0-only
+keywords:
+  - "context window optimization"
+  - "abstract syntax tree"
+  - "model context protocol"
+  - "token reduction"
+  - "autonomous coding agents"
+  - "zero-leak security"
