@@ -36,8 +36,8 @@ class TestClaimsConsistency(unittest.TestCase):
         notes = ROOT_DIR / "docs" / "releases" / f"v{self.version}.md"
         self.assertTrue(notes.is_file(), f"Missing {notes}")
         text = notes.read_text(encoding="utf-8")
-        self.assertIn("12.4.5", text)
-        self.assertIn("pc_fixer_rollback", text)
+        self.assertIn(self.version, text)
+        self.assertIn("Security", text)
 
     def test_server_json_declares_pypi_and_npm_packages(self):
         types = {pkg["registryType"]: pkg for pkg in self.server["packages"]}

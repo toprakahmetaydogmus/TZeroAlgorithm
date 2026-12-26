@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+
+PackageIdentifier: SiberAkademi.TZero
+PackageVersion: 12.4.6
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+  - RelativeFilePath: TZeroCLI.exe
+    PortableCommandAlias: tzero
+  - RelativeFilePath: TZeroCI.exe
+    PortableCommandAlias: tzero-ci
+  - RelativeFilePath: TZeroMCP.exe
+    PortableCommandAlias: tzero-mcp
+Commands:
+  - tzero
+  - tzero-ci
+  - tzero-mcp
+InstallerSwitches:
+  Silent: /S
+  SilentWithProgress: /S
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.6/TZero-v12.4.6-Windows-x64.zip
+    InstallerSha256: CE7857572036593CAC93AE139EFE851691F127CF4D47C474F694BCFC25E1526A
+ManifestType: installer
+ManifestVersion: 1.6.0

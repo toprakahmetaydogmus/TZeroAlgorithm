@@ -8,7 +8,7 @@ manifests.
 Usage:
     python scripts/sync_installer_hashes.py            # update manifests for pyproject version
     python scripts/sync_installer_hashes.py --check    # exit 1 if any manifest is stale
-    python scripts/sync_installer_hashes.py --version 12.4.5
+    python scripts/sync_installer_hashes.py --version 12.4.6
 """
 
 from __future__ import annotations

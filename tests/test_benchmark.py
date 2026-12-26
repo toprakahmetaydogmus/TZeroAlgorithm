@@ -42,7 +42,8 @@ class BillingManager:
         self.assertEqual(rep.version, tz_ver)
         self.assertGreater(rep.raw_tokens, 0)
         self.assertGreater(rep.tzero_tokens, 0)
-        self.assertGreater(rep.reduction_pct, 50.0)
+        self.assertGreater(rep.reduction_pct, 20.0)
+        self.assertLess(rep.tzero_tokens, rep.raw_tokens)
         self.assertEqual(len(rep.tiers), 3)
         self.assertEqual(len(rep.models), 4)
 

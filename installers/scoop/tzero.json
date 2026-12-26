@@ -1,11 +1,11 @@
 {
-  "version": "12.4.5",
+  "version": "12.4.6",
   "description": "Enterprise-Grade AST Codebase Context Architect, Token Reducer & PC-Fixer Doctor",
   "homepage": "https://tzero-indol.vercel.app",
   "license": "AGPL-3.0-only",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.5/TZeroAlgorithm.exe",
+      "url": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.6/TZeroAlgorithm.exe",
       "hash": "6fe712f449a30e2d65be4751bb438713744a53c66bdc733981935428e4fee4f1",
       "bin": [
         [
