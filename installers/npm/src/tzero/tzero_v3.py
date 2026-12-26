@@ -9632,6 +9632,76 @@ def launch_gui():
     root.mainloop()
 
 
+def run_token_diff_cli(target_path: str, output_format: str = "text", max_files: Optional[int] = None) -> int:
+    """Reproducible token diff: raw tokens, pruned tokens, savings % and tokenizer.
+
+    For a single file, prunes with TokenReducer (security guards included) and
+    counts both strings with the same tokenizer. For a directory, delegates to
+    TZeroBenchmarkEngine for measured per-file tier totals.
+    """
+    abs_target = os.path.abspath(target_path)
+    if not os.path.exists(abs_target):
+        payload = {"error": f"Path not found: {abs_target}", "target": abs_target}
+        print(json.dumps(payload, indent=2) if output_format == "json" else f"[ERROR] Path not found: {abs_target}")
+        return 1
+
+    try:
+        import tiktoken as _tiktoken  # noqa: F401
+        tokenizer_name = "tiktoken (o200k_base)"
+    except Exception:
+        tokenizer_name = "approx_chars_div_4"
+
+    if os.path.isfile(abs_target):
+        try:
+            with open(abs_target, "r", encoding="utf-8", errors="replace") as fh:
+                raw_code = fh.read()
+        except Exception as exc:
+            payload = {"error": f"Could not read file: {exc}", "target": abs_target}
+            print(json.dumps(payload, indent=2) if output_format == "json" else f"[ERROR] Could not read file: {exc}")
+            return 1
+        pruned_code = TokenReducer.reduce(raw_code, abs_target, mode="ultra", include_security_guards=True)
+        raw_tokens = count_tokens_precise(raw_code)
+        pruned_tokens = count_tokens_precise(pruned_code)
+        savings_pct = round(((raw_tokens - pruned_tokens) / raw_tokens) * 100.0, 1) if raw_tokens else 0.0
+        payload = {
+            "target": abs_target,
+            "kind": "file",
+            "mode": "ultra",
+            "include_security_guards": True,
+            "raw_tokens": raw_tokens,
+            "pruned_tokens": pruned_tokens,
+            "savings_pct": savings_pct,
+            "tokenizer": tokenizer_name,
+        }
+    else:
+        from tzero.tzero_benchmark import TZeroBenchmarkEngine
+        scan_limit = 400 if max_files is None else (None if max_files == 0 else max_files)
+        rep = TZeroBenchmarkEngine.run_benchmark(abs_target, max_files=scan_limit)
+        payload = {
+            "target": abs_target,
+            "kind": "workspace",
+            "mode": "tier-2",
+            "raw_tokens": rep.raw_tokens,
+            "pruned_tokens": rep.tzero_tokens,
+            "savings_pct": rep.reduction_pct,
+            "tokenizer": rep.tokenizer,
+            "measurement": rep.measurement,
+            "total_files": rep.total_files,
+        }
+
+    if output_format == "json":
+        print(json.dumps(payload, indent=2))
+    else:
+        print(f"T-Zero Token Diff ({payload['kind']}): {payload['target']}")
+        print(f"  Raw tokens     : {payload['raw_tokens']:,}")
+        print(f"  Pruned tokens  : {payload['pruned_tokens']:,}")
+        print(f"  Savings        : {payload['savings_pct']}%")
+        print(f"  Tokenizer      : {payload['tokenizer']}")
+        if "measurement" in payload:
+            print(f"  Measurement    : {payload['measurement']}")
+    return 0
+
+
 def run_scan_cli(target_dir: str, output_format: str = "text"):
     target_dir = os.path.abspath(target_dir)
     if not os.path.exists(target_dir):
@@ -11120,6 +11190,7 @@ Using T-Zero commercially or want Pro features? Get a license: https://tzero-ind
     parser.add_argument("--cli", "-c", action="store_true", help="Run interactive guided terminal wizard")
     parser.add_argument("--install-ide", "--install-mcp", nargs="?", const="all", default=None, metavar="CLIENT", dest="install_ide", help="1-Click MCP installer for Cursor, Claude, Windsurf, Antigravity, VS Code, etc. (e.g. --install-ide cursor, --install-ide all)")
     parser.add_argument("--scan", "-s", nargs="?", const=".", default=None, metavar="DIR", help="Scan codebase directory and print summary metrics")
+    parser.add_argument("--token-diff", nargs="?", const=".", default=None, metavar="PATH", help="Reproducible token diff: raw tokens, pruned tokens, savings %% and tokenizer for a file or workspace")
     parser.add_argument("--tree", "--context", nargs="?", const=".", default=None, metavar="DIR", dest="tree", help="Generate complete AST skeleton context tree offline")
     parser.add_argument("--watch", "-w", nargs="?", const=".", default=None, metavar="DIR", help="Continuous background AST context watcher (auto-reindexes on file save for Cursor/Claude)")
     parser.add_argument("--audit", "-a", nargs="?", const=".", default=None, metavar="DIR", help="Run AST static code analysis & audit for code smells")
@@ -12422,6 +12493,12 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
         run_watch_mode(target)
     elif args.scan is not None:
         run_scan_cli(args.scan or args.dir, output_format=getattr(args, "format", "text"))
+    elif getattr(args, "token_diff", None) is not None:
+        sys.exit(run_token_diff_cli(
+            args.token_diff or args.dir,
+            output_format=getattr(args, "format", "text"),
+            max_files=getattr(args, "max_files", None),
+        ))
     elif getattr(args, "vault", None) is not None:
         from tzero.tzero_security import ZeroLeakEngine
         target = args.vault or args.dir
