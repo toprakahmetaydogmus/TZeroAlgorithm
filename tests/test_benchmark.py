@@ -182,10 +182,13 @@ class BillingManager:
         from tzero import __version__ as tz_ver
 
         orch = JarvisOrchestrator(workspace_root=self.test_dir)
-        res = orch.run_autonomous_benchmark(target_budget=32000)
+        svg_out = os.path.join(self.test_dir, "orchestrator_bench.svg")
+        res = orch.run_autonomous_benchmark(target_budget=32000, output_svg=svg_out)
         self.assertTrue(res.get("success"))
         self.assertEqual(res.get("version"), tz_ver)
         self.assertIn("tuning", res)
+        self.assertIn(res.get("measurement"), ("measured", "modeled"))
+        self.assertTrue(os.path.isfile(res.get("svg_recording", "")))
 
 
 if __name__ == "__main__":
