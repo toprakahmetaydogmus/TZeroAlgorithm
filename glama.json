@@ -15,7 +15,11 @@
   "categories": [
     "code-analysis",
     "developer-tools",
-    "rag-systems"
+    "rag-systems",
+    "security",
+    "memory",
+    "documentation",
+    "vector-database"
   ],
   "license": "AGPL-3.0-only",
   "homepage": "https://tzero-indol.vercel.app"
