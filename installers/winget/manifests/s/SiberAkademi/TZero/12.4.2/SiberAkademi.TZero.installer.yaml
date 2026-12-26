@@ -21,6 +21,6 @@ InstallerSwitches:
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.2/TZero-v12.4.2-Windows-x64.zip
-    InstallerSha256: 9E7B56412BBE04539A58A419274C34079B56A27F1652B92BE21F728A0B5FC1CC
+    InstallerSha256: 5B55F61DB625472CEC8ED51BD5891465349250D8ED088E6465750E8DB3EBD18E
 ManifestType: installer
 ManifestVersion: 1.6.0
