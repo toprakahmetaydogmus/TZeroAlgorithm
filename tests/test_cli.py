@@ -347,6 +347,7 @@ public class PanelViewModel
             )
             data = json.loads(proc.stdout)
             self.assertEqual(data["total_files"], 2)
+            self.assertIn("tokenizer", data)
             self.assertGreater(data["raw_tokens"], 0)
             self.assertLessEqual(data["pruned_tokens"], data["raw_tokens"])
             self.assertIn("savings_pct", data)

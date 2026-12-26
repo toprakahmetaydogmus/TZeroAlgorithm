@@ -46,6 +46,53 @@ class BillingManager:
         self.assertEqual(len(rep.tiers), 3)
         self.assertEqual(len(rep.models), 4)
 
+    def test_benchmark_reports_measured_tiers_for_real_workspace(self):
+        """Workspaces >=10k raw tokens report exact summed BPE tier totals, not a ratio."""
+        from tzero.tzero_packer import TokenBudgetPacker
+
+        real_dir = tempfile.mkdtemp()
+        try:
+            body = "\n".join(f"    value_{i} = {i} * 3 + {i}" for i in range(2500))
+            with open(os.path.join(real_dir, "big_service.py"), "w", encoding="utf-8") as f:
+                f.write("def heavy_calc() -> int:\n" + body + "\n    return value_0\n")
+
+            entries = TokenBudgetPacker.scan_workspace(real_dir, max_files=400)
+            expected_raw = sum(e.raw_tokens for e in entries)
+            expected_t2 = sum(e.tier_tokens["T-2"] for e in entries)
+            self.assertGreaterEqual(expected_raw, 10000)
+
+            rep = TZeroBenchmarkEngine.run_benchmark(real_dir)
+            self.assertEqual(rep.measurement, "measured")
+            self.assertEqual(rep.raw_tokens, expected_raw)
+            self.assertEqual(rep.tzero_tokens, expected_t2)
+            self.assertEqual(rep.tiers[1].token_count, expected_t2)
+            self.assertAlmostEqual(
+                rep.reduction_pct,
+                round(((expected_raw - expected_t2) / expected_raw) * 100, 1),
+            )
+        finally:
+            shutil.rmtree(real_dir, ignore_errors=True)
+
+    def test_free_mode_fallback_scanner_measures_tiers(self):
+        """Without the Pro packer (free wheel), the benchmark still measures real tiers."""
+        from unittest import mock
+        import tzero.tzero_benchmark as bench_mod
+
+        real_dir = tempfile.mkdtemp()
+        try:
+            body = "\n".join(f"    value_{i} = {i} * 3 + {i}" for i in range(2500))
+            with open(os.path.join(real_dir, "big_service.py"), "w", encoding="utf-8") as f:
+                f.write("def heavy_calc() -> int:\n" + body + "\n    return value_0\n")
+
+            with mock.patch.object(bench_mod, "TokenBudgetPacker", None):
+                rep = bench_mod.TZeroBenchmarkEngine.run_benchmark(real_dir)
+            self.assertEqual(rep.measurement, "measured")
+            self.assertGreaterEqual(rep.raw_tokens, 10000)
+            self.assertLess(rep.tzero_tokens, rep.raw_tokens)
+            self.assertGreater(rep.reduction_pct, 50.0)
+        finally:
+            shutil.rmtree(real_dir, ignore_errors=True)
+
     def test_markdown_and_svg_generation(self):
         rep = TZeroBenchmarkEngine.run_benchmark(self.test_dir)
         md = TZeroBenchmarkEngine.export_markdown_table(rep)
