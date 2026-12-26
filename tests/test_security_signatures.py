@@ -80,6 +80,33 @@ class TestSecurityAwareSignatures(unittest.TestCase):
         self.assertIn("// [SEC-HINT: env access]", out)
         self.assertIn("// [SEC-HINT: eval call]", out)
 
+    def test_ts_and_rust_decorators_and_attributes_are_preserved(self):
+        ts_code = (
+            "@UseGuards(AuthGuard)\n@Get('/profile')\n"
+            "async getProfile(req: Request) {\n  const key = process.env.SECRET_KEY;\n  return eval(req.query.x);\n}\n"
+        )
+        ts_out = PolyglotTokenReducer.reduce_code(ts_code, "profile.controller.ts", mode="ultra")
+        self.assertIn("@UseGuards(AuthGuard)", ts_out)
+        self.assertIn("@Get('/profile')", ts_out)
+        self.assertIn("// [SEC-HINT: env access]", ts_out)
+        self.assertIn("// [SEC-HINT: eval call]", ts_out)
+
+        rust_code = (
+            "#[derive(Debug)]\n#[perm(auth)]\n"
+            "pub async fn handle(req: Request) -> Response {\n"
+            "    let key = std::env::var(\"SECRET_KEY\");\n    eval(req.body);\n}\n"
+        )
+        rust_out = PolyglotTokenReducer.reduce_code(rust_code, "handler.rs", mode="ultra")
+        self.assertIn("#[perm(auth)]", rust_out)
+        self.assertIn("// [SEC-HINT: env access]", rust_out)
+        self.assertIn("// [SEC-HINT: eval call]", rust_out)
+
+    def test_light_mode_python_keeps_security_guards(self):
+        out = PolyglotTokenReducer.reduce_code(PY_SAMPLE, "views.py", mode="light")
+        self.assertIn("@require_role(\"admin\")", out)
+        self.assertIn("return 401", out)
+        self.assertIn("# [SEC-HINT: subprocess call]", out)
+
     def test_security_decorator_keyword_detection(self):
         for dec in ("@login_required", "@require_role('x')", "@csrf_protect", "@app.route('/x')", "@rate_limit(5)"):
             self.assertTrue(is_security_decorator(dec), dec)
