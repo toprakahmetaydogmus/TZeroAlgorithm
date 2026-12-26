@@ -92,6 +92,20 @@ class TestMcpFilePathJail(unittest.TestCase):
         )))
         self.assertIn("Access denied", text)
 
+    def test_query_memory_store_rejects_outside_project_root(self):
+        outside = os.path.join(os.path.expanduser("~"), "__mcp_outside_query_root__")
+        text = tool_text(asyncio.run(self.server.call_tool(
+            "query_memory_store", {"query": "tzero", "project_root": outside}
+        )))
+        self.assertIn("Access denied", text)
+
+    def test_query_memory_store_accepts_temp_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = tool_text(asyncio.run(self.server.call_tool(
+                "query_memory_store", {"query": "tzero", "project_root": tmp}
+            )))
+            self.assertNotIn("Access denied", text)
+
     def test_memory_store_accepts_temp_scoped_root_and_store(self):
         with tempfile.TemporaryDirectory() as tmp:
             text = tool_text(asyncio.run(self.server.call_tool(

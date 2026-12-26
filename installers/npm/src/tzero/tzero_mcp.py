@@ -3590,6 +3590,8 @@ def create_mcp_server():
     ) -> str:
         """Queries semantic triples, causal reasoning graphs, and similarity clusters from memory."""
         q_mode = (query_mode or "semantic").lower().strip()
+        if not is_allowed_mcp_path(project_root or "."):
+            return f"❌ Access denied: project_root outside allowed workspace or temp scope ('{project_root}')."
         if q_mode == "causal_chain":
             return _legacy_jarvis_causal_chain_query(target_node_id=query, query_type="root_causes")
         elif q_mode == "minhash":
