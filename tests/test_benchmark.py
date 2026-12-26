@@ -74,6 +74,17 @@ class BillingManager:
         finally:
             shutil.rmtree(real_dir, ignore_errors=True)
 
+    def test_empty_directory_uses_modeled_fallback(self):
+        empty = tempfile.mkdtemp()
+        try:
+            rep = TZeroBenchmarkEngine.run_benchmark(empty)
+            self.assertEqual(rep.measurement, "modeled")
+            self.assertEqual(rep.total_files, 281)
+            md = TZeroBenchmarkEngine.export_markdown_table(rep)
+            self.assertIn("empty directories", md)
+        finally:
+            shutil.rmtree(empty, ignore_errors=True)
+
     def test_parse_max_files_flag(self):
         from tzero.tzero_benchmark import _parse_max_files
 
