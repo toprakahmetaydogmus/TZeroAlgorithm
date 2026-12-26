@@ -18,23 +18,14 @@ Version: 10.4.0 | 100% Free & Local Offline | Zero-Leak Certified
 from __future__ import annotations
 
 import json
-import os
 import sys
 import traceback
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from tzero.tzero_fixer.git_advanced_surgeon import GitAdvancedSurgeon
 from tzero.tzero_fixer.hardware_and_disk_doctor import HardwareAndDiskSurgeon
-from tzero.tzero_fixer.models import (
-    DiagnosticCategory,
-    DiagnosticIssue,
-    HealAction,
-    SeverityLevel,
-)
 from tzero.tzero_fixer.orchestrator import FixerOrchestrator
-from tzero.tzero_fixer.packaging_abi_surgeon import PackagingAbiSurgeon
-from tzero.tzero_fixer.polyglot_build_healer import PolyglotBuildHealer
 from tzero.tzero_fixer.security_zero_leak import SecurityZeroLeakDoctor
 
 
