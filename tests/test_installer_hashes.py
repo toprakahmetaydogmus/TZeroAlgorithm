@@ -65,6 +65,26 @@ class TestInstallerHashSync(unittest.TestCase):
                 notes_after = sync.sync_installer_hashes("1.2.3", digests, check_only=True)
             self.assertTrue(all(note.startswith("OK") for note in notes_after))
 
+    def test_scoop_url_is_refreshed_when_hash_matches_but_url_is_stale(self):
+        digests = {
+            "TZero-v1.2.3-Windows-x64.zip": "ab" * 32,
+            "TZeroAlgorithm.exe": "cd" * 32,
+            "tzero_mcp-1.2.3.tar.gz": "ef" * 32,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            self._make_tree(root)
+            scoop = root / "installers/scoop/tzero.json"
+            data = json.loads(scoop.read_text(encoding="utf-8"))
+            data["architecture"]["64bit"]["hash"] = "cd" * 32  # hash fresh, URL stale
+            scoop.write_text(json.dumps(data), encoding="utf-8")
+
+            with mock.patch.object(sync, "ROOT_DIR", root):
+                notes = sync.sync_installer_hashes("1.2.3", digests, check_only=False)
+            self.assertTrue(any(n.startswith("UPDATED") and "scoop" in n for n in notes))
+            updated = json.loads(scoop.read_text(encoding="utf-8"))
+            self.assertIn("/v1.2.3/TZeroAlgorithm.exe", updated["architecture"]["64bit"]["url"])
+
     def test_main_returns_1_when_check_finds_stale_entries(self):
         with mock.patch.object(sync, "fetch_release_digests", return_value={}), \
              mock.patch.object(sync, "sync_installer_hashes", return_value=["UPDATED Formula/tzero.rb"]):
