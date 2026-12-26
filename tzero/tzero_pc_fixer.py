@@ -9741,7 +9741,7 @@ class PortConflictInfo:
 
 
 @dataclass
-class DiskPartitionHealth:
+class DiskPartitionStatus:
     mount_point: str
     total_gb: float
     free_gb: float
@@ -9909,9 +9909,9 @@ class HardwareAndDiskSurgeon:
             )
 
     @classmethod
-    def check_disk_partitions_health(cls) -> List[DiskPartitionHealth]:
+    def check_disk_partitions_health(cls) -> List[DiskPartitionStatus]:
         """Inspect all available storage volumes for low disk space conditions."""
-        partitions: List[DiskPartitionHealth] = []
+        partitions: List[DiskPartitionStatus] = []
         sys_plat = SystemPlatform.current()
 
         if sys_plat == SystemPlatform.WINDOWS:
@@ -9924,7 +9924,7 @@ class HardwareAndDiskSurgeon:
                     free_gb = round(free / (1024 ** 3), 2)
                     used_pct = round(((total - free) / total) * 100, 1)
                     is_crit = (free_gb < 5.0 or used_pct > 95.0)
-                    partitions.append(DiskPartitionHealth(
+                    partitions.append(DiskPartitionStatus(
                         mount_point=d,
                         total_gb=total_gb,
                         free_gb=free_gb,
@@ -9940,7 +9940,7 @@ class HardwareAndDiskSurgeon:
                 free_gb = round(free / (1024 ** 3), 2)
                 used_pct = round(((total - free) / total) * 100, 1)
                 is_crit = (free_gb < 3.0 or used_pct > 95.0)
-                partitions.append(DiskPartitionHealth(
+                partitions.append(DiskPartitionStatus(
                     mount_point="/",
                     total_gb=total_gb,
                     free_gb=free_gb,
