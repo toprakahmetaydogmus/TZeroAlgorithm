@@ -244,6 +244,7 @@ tzero deactivate
 - **Overview & Quickstart:** [Advanced Technical Overview](#advanced-documentation) &bull; [10-Second Code Proof](#visual-proof) &bull; [Developer Quickstart](#developer-quickstart)
 - **Core Platform:** [Executive Summary & Tool Matrix](#why-t-zero) &bull; [T-Zero Agency & Swarm Hypervisor Pro](#tzero-agency) &bull; [1-Click IDE Setup](#universal-1-click-ide-setup)
 - **Capabilities & Tools:** [22 Canonical MCP Tools](#the-22-canonical-mcp-tools) &bull; [Language Support](#language-support-breakdown) &bull; [Turbo Overdrive](#turbo-overdrive-burst-accelerator) &bull; [Subagent Swarm](#autonomous-dynamic-subagent-swarm)
+- **Architecture:** [Architecture Overview](docs/ARCHITECTURE.md)
 - **Proofs & Security:** [Empirical Benchmarks](#task-completion-benchmark) &bull; [Tool Quality (TDQS)](#tdqs-certification) &bull; [Reality-Lock (0% Hallucination)](#pre-flight-reality-lock) &bull; [Security & Secret Scanner](#security-architecture)
 - **Ecosystem & Support:** [Local CI Shield](#tzero-local-ci) &bull; [PC-Fixer Doctor](#tzero-pc-fixer) &bull; [Rust Hybrid Core](#rust-hybrid-core) &bull; [Support & Donations](#support-tzero)
 
