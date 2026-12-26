@@ -625,12 +625,56 @@ def _save_guard_state(state: Dict[str, Any]) -> None:
         pass
 
 
+TRIAL_DAYS = 14
+
+
+def get_local_trial_status(now: Optional[float] = None) -> Dict[str, Any]:
+    """Return status of the automatic 14-day Pro trial (anti-clock-rollback protected)."""
+    now_ts = time.time() if now is None else float(now)
+    state = _load_guard_state()
+    last_seen = float(state.get("last_seen_ts", 0) or 0)
+    if last_seen > 0 and now_ts + 300.0 < last_seen:
+        return {
+            "trial_active": False,
+            "trial_expired": True,
+            "days_remaining": 0,
+            "reason": "Clock rollback detected; 14-day Pro trial ended.",
+        }
+
+    started_ts = float(state.get("trial_started_ts", 0) or 0)
+    if started_ts <= 0:
+        started_ts = now_ts
+        state["trial_started_ts"] = int(started_ts)
+    if now_ts > last_seen:
+        state["last_seen_ts"] = int(now_ts)
+    _save_guard_state(state)
+
+    exp_ts = started_ts + (TRIAL_DAYS * 86_400)
+    if now_ts > exp_ts:
+        return {
+            "trial_active": False,
+            "trial_expired": True,
+            "days_remaining": 0,
+            "expires_at": datetime.datetime.fromtimestamp(exp_ts, tz=datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "reason": f"Your {TRIAL_DAYS}-day free Pro trial has ended.",
+        }
+
+    remaining = max(1, int((exp_ts - now_ts + 86_399) // 86_400))
+    return {
+        "trial_active": True,
+        "trial_expired": False,
+        "days_remaining": remaining,
+        "expires_at": datetime.datetime.fromtimestamp(exp_ts, tz=datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "reason": f"14-day free Pro trial active ({remaining} day(s) remaining).",
+    }
+
+
 def check_pro_license(
     license_input: Optional[str] = None,
     public_key_hex: Optional[str] = None,
     now: Optional[float] = None,
 ) -> Dict[str, Any]:
-    """Verify whether a valid, non-expired Pro license is active on this device."""
+    """Verify whether a valid, non-expired Pro license (or active 14-day trial) is active on this device."""
     status = verify_license(
         license_input=license_input,
         public_key_hex=public_key_hex,
@@ -641,7 +685,27 @@ def check_pro_license(
 
     tier = str(status.get("tier", "community")).lower()
     if tier == "community":
-        return {**status, "pro_active": False, "days_remaining": 0}
+        trial = get_local_trial_status(now=now)
+        if trial.get("trial_active"):
+            return {
+                **status,
+                "tier": "trial",
+                "org": "14-Day Free Pro Trial",
+                "pro_active": True,
+                "trial": True,
+                "days_remaining": trial["days_remaining"],
+                "expires_at": trial["expires_at"],
+                "max_devices": 1,
+                "reason": trial["reason"],
+            }
+        return {
+            **status,
+            "pro_active": False,
+            "trial": False,
+            "trial_expired": True,
+            "days_remaining": 0,
+            "reason": trial["reason"],
+        }
 
     now_ts = time.time() if now is None else float(now)
     # Anti-clock-rollback guard
