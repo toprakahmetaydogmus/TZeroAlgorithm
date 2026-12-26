@@ -93,6 +93,7 @@ When T-Zero is added as an MCP server, it exposes the following tools:
 22. `search_tools`: Dynamic catalog discovery across all registered runtime MCP tools (58 in `--all` mode).
 
 ## Architecture & Verification
+- Architecture Overview: `docs/ARCHITECTURE.md` (module map, context reduction pipeline, measurement rules)
 - Language: Python (>=3.11)
 - Verification Command: `python -m unittest discover tests -v` (979 tests, 100% pass)
 - Lint Check: `flake8 .` (0 errors)
