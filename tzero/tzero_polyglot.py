@@ -15,6 +15,12 @@ import re
 from contextvars import ContextVar
 from typing import Any, Callable, Dict, List, Tuple, Optional
 
+from tzero.tzero_sec_ast import (
+    format_hint_comments,
+    python_guard_line_numbers,
+    security_hints,
+)
+
 
 _BPE_ENCODING_CACHE: Dict[str, Any] = {}
 _ALLOW_BPE_DOWNLOAD = ContextVar("allow_bpe_download", default=True)
@@ -288,8 +294,18 @@ class PolyglotTokenReducer:
         return "\n".join(out)
 
     @classmethod
-    def reduce_code(cls, content: str, filename: str = "", mode: str = "ultra") -> str:
-        """Prunes code content to its structural signatures based on detected language."""
+    def reduce_code(
+        cls,
+        content: str,
+        filename: str = "",
+        mode: str = "ultra",
+        include_security_guards: bool = True,
+    ) -> str:
+        """Prunes code content to its structural signatures based on detected language.
+
+        When ``include_security_guards`` is True (default), early guard clauses,
+        validation calls and ``[SEC-HINT: ...]`` markers for risky calls are kept.
+        """
         lang = cls.detect_language(filename)
         if not lang or mode == "none":
             return content
@@ -302,6 +318,9 @@ class PolyglotTokenReducer:
                 pass
 
         norm_mode = "light" if str(mode).lower() in ("light", "balanced") else "ultra"
+
+        if lang == "python":
+            return cls.reduce_python(content, norm_mode, include_security_guards=include_security_guards)
 
         dispatch = {
             "python": cls.reduce_python,
@@ -326,11 +345,24 @@ class PolyglotTokenReducer:
             return content
         reduced = reducer(content, norm_mode)
         if norm_mode == "light" and lang not in {"python", "csharp"}:
-            return cls._attach_light_doc_comments(content, reduced)
+            reduced = cls._attach_light_doc_comments(content, reduced)
+        if include_security_guards:
+            reduced = cls._append_security_hints(content, reduced, lang)
         return reduced
 
     @staticmethod
-    def reduce_python(content: str, mode: str = "ultra") -> str:
+    def _append_security_hints(original: str, reduced: str, lang: str) -> str:
+        """Append one-line security markers for risky calls found in pruned bodies."""
+        hints = security_hints(original.splitlines())
+        if not hints:
+            return reduced
+        hash_comment_langs = {"ruby", "elixir"}
+        prefix = "#" if lang in hash_comment_langs else "//"
+        comment_lines = format_hint_comments(hints, prefix=prefix)
+        return reduced + "\n" + "\n".join(comment_lines)
+
+    @staticmethod
+    def reduce_python(content: str, mode: str = "ultra", include_security_guards: bool = True) -> str:
         """Reduces Python source via ast.parse (multiline-safe) with line fallback on SyntaxError."""
         lines = content.splitlines()
         keep_docstrings = mode == "light"
@@ -345,6 +377,11 @@ class PolyglotTokenReducer:
                         pruned.append(lines[ln - 1])
                 body = getattr(fn_node, "body", [])
                 sig_start = fn_node.lineno
+                guard_lines = set(python_guard_line_numbers(fn_node)) if include_security_guards else set()
+                hints: List[str] = []
+                if include_security_guards:
+                    fn_end = getattr(fn_node, "end_lineno", len(lines)) or len(lines)
+                    hints = security_hints(lines[sig_start - 1:fn_end])
                 if body:
                     first_stmt = body[0]
                     if first_stmt.lineno == sig_start:
@@ -358,6 +395,21 @@ class PolyglotTokenReducer:
                     sig_end = getattr(fn_node, "end_lineno", sig_start)
                 for ln in range(sig_start, sig_end):
                     pruned.append(lines[ln - 1])
+                if include_security_guards and (guard_lines or hints):
+                    # Keep the signature line intact, emit early guard clauses and
+                    # one-line SEC-HINT markers, then the pruned-body ellipsis.
+                    pruned.append(lines[sig_end - 1])
+                    body_indent = indent_prefix + "    "
+                    for ln in sorted(guard_lines):
+                        if 1 <= ln <= len(lines) and not (sig_start <= ln < sig_end):
+                            pruned.append(lines[ln - 1])
+                    pruned.extend(format_hint_comments(hints, indent=body_indent))
+                    if keep_docstrings and body:
+                        doc = ast.get_docstring(fn_node)
+                        if doc:
+                            pruned.append(f'{body_indent}"""{doc.splitlines()[0]}"""')
+                    pruned.append(f"{body_indent}...")
+                    return
                 last_hdr = lines[sig_end - 1].rstrip()
                 if not last_hdr.endswith("..."):
                     pruned.append(f"{last_hdr} ..." if last_hdr.endswith(":") else f"{last_hdr}: ...")
