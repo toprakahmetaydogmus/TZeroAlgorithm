@@ -11,7 +11,7 @@ T-Zero solves context window bloat and expensive token costs:
 - Completely preserves type signatures, class hierarchies, docstrings, imports, and interface contracts while pruning implementation bodies.
 - 100% Zero-Leak security certified: Shannon entropy scanner (H >= 4.75) detects and redacts secrets/credentials locally.
 - 0.0% Hallucination rate: Pre-flight reality lock mathematically validates imports and call signatures against the live workspace AST.
-- 979 automated tests passing with 0 errors (100% green).
+- 981 automated tests passing with 0 errors (100% green).
 
 ## Quick Start for Developers & AI Agents
 
@@ -95,6 +95,6 @@ When T-Zero is added as an MCP server, it exposes the following tools:
 ## Architecture & Verification
 - Architecture Overview: `docs/ARCHITECTURE.md` (module map, context reduction pipeline, measurement rules)
 - Language: Python (>=3.11)
-- Verification Command: `python -m unittest discover tests -v` (979 tests, 100% pass)
+- Verification Command: `python -m unittest discover tests -v` (981 tests, 100% pass)
 - Lint Check: `flake8 .` (0 errors)
 - Security: Local Zero-Leak AST/entropy guardrails by default; core AST & BM25 search run offline with zero background telemetry (optional network features documented in PRIVACY.md).
