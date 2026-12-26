@@ -35,7 +35,7 @@ class TestCrossDriveContainment(unittest.TestCase):
 
             self.assertTrue(result.get("success"), result)
             self.assertNotIn("same drive", str(result.get("error", "")))
-            self.assertEqual(len(result.get("files_to_create", [])), 1)
+            self.assertEqual(len(result.get("target_files", [])), 1)
 
     def test_superdesign_iterate_still_blocks_outside_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
