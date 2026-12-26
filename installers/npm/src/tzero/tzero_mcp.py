@@ -291,12 +291,27 @@ def scan_text_for_secrets(text: str) -> List[Dict[str, Any]]:
     for f in ZeroLeakEngine.scan_text(text, check_entropy=True):
         findings.append({
             "line": f.line_no,
+            "line_number": f.line_no,
+            "rule_id": f.rule_id,
             "desc": f"{f.provider}: {f.description}",
             "preview": f.preview,
+            "masked_value": getattr(f, "masked_value", ""),
             "entropy": f.entropy,
-            "severity": f.severity
+            "severity": f.severity,
+            "confidence": getattr(f, "confidence", 0.98),
         })
     return findings
+
+
+def _format_secret_finding(leak: Dict[str, Any]) -> str:
+    """Single-line, redacted secret finding for MCP tool output."""
+    masked = leak.get("masked_value") or ""
+    suffix = f" — `{masked}`" if masked else ""
+    return (
+        f"- Line {leak.get('line')} [{leak.get('severity', 'HIGH')}] "
+        f"({leak.get('rule_id', 'SEC-LEAK')}, confidence={leak.get('confidence', 0.98)}): "
+        f"{leak.get('desc')}{suffix}"
+    )
 
 
 def create_mcp_server():
@@ -1438,7 +1453,7 @@ def create_mcp_server():
             if secret_leaks:
                 out = [f"🚨 **Zero-Leak Security Alert: Found {len(secret_leaks)} potential secret leaks in snippet!**\n"]
                 for leak in secret_leaks:
-                    out.append(f"- Line {leak['line']}: {leak['desc']}")
+                    out.append(_format_secret_finding(leak))
                 return "\n".join(out)
             return "🔒 [ZERO-LEAK PASS] No hardcoded API keys or secrets detected in code snippet."
             
@@ -1456,7 +1471,7 @@ def create_mcp_server():
             if secret_leaks:
                 out = [f"🚨 **Zero-Leak Security Alert: Found {len(secret_leaks)} leaks in `{target_file}`!**\n"]
                 for leak in secret_leaks:
-                    out.append(f"- Line {leak['line']}: {leak['desc']}")
+                    out.append(_format_secret_finding(leak))
                 return "\n".join(out)
             return f"🔒 [ZERO-LEAK PASS] File `{target_file}` is 100% clean. Zero hardcoded secrets detected."
 
@@ -1487,7 +1502,7 @@ def create_mcp_server():
                 f"- Scan Coverage: `{fully_scanned}` fully scanned, `{partially_scanned}` partial, `{skipped}` skipped, `{len(unreadable)}` unreadable\n",
             ]
             for fname, leak in all_leaks[:20]:
-                out.append(f"- `{fname}` (Line {leak['line']}): {leak['desc']}")
+                out.append(f"- `{fname}` {_format_secret_finding(leak)}")
             if unreadable:
                 out.append(f"\n⚠️ Unreadable files: {', '.join(unreadable[:10])}")
             return "\n".join(out)
@@ -3490,14 +3505,14 @@ def create_mcp_server():
             "- `project_root`: Directory to scan.\n"
             "- `content`: Optional text to scan instead of workspace files.\n"
             "Behavior:\n"
-            "- Checks high-precision patterns (provider prefixes such as `sk-`, `AKIA`, `ghp_`, PEM private keys, JWTs, database URIs) plus Shannon-entropy scoring (H >= 4.75) over local files.\n"
-            "- Read-only and idempotent; findings include file path, line number, rule id, severity and a redacted preview so raw secrets never enter the tool output.\n"
+            "- Checks high-precision patterns (provider prefixes such as `sk-`, `AKIA`, `ghp_`, `glpat-`, `AIza`, PEM private keys, JWTs, database URIs, webhooks) plus context-weighted Shannon-entropy scoring (H >= 4.75) over local files; lockfiles, Git SHAs and test fixtures are filtered by default.\n"
+            "- Read-only and idempotent; findings include file path, line number, rule id, severity, confidence score and a masked value (`sk-****...****abcd`) so raw secrets never enter the tool output. Inline `# tzero:ignore` / `// tzero:ignore` comments skip intentionally committed lines.\n"
             "- Local pattern and entropy checks only: zero network requests, no API keys or credentials required, typical latency in milliseconds.\n"
             "- Deterministic for identical workspace content; unreadable files are skipped.\n"
             "Usage Guidelines:\n"
             "- When to use: Check source or configuration for accidentally exposed credentials before sharing context with an AI model, or as a pre-commit gate.\n"
             "- When NOT to use: Use audit_code_quality for code quality and complexity checks instead. Manage Git hooks through the local CLI (`tzero --guard-install`).\n"
-            "Returns: Markdown audit report with scanned file count, status, and redacted findings (file, line, rule id, severity, entropy)."
+            "Returns: Markdown audit report with scanned file count, status, and redacted findings (file, line, rule id, severity, confidence, masked value, entropy)."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False),
     )
