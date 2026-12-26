@@ -3637,11 +3637,19 @@ def create_mcp_server():
     ) -> str:
         """Manages the lifecycle of persistent semantic memory stores and knowledge graphs."""
         op = (operation or "list").lower().strip()
+        store_label = str(store_name or "default").strip()
+        if store_label != "default" and (not re.fullmatch(r"[A-Za-z0-9_-]+", store_label) or len(store_label) > 64):
+            return (
+                f"❌ Invalid store_name '{store_name}': use 1-64 characters from [A-Za-z0-9_-] "
+                "(no path separators or '..')."
+            )
+        if not is_allowed_mcp_path(project_root or "."):
+            return f"❌ Access denied: project_root outside allowed workspace or temp scope ('{project_root}')."
         from tzero.tzero_jarvis import get_global_compressor
         from tzero import tzero_jarvis
         compressor = get_global_compressor()
         default_store_path = os.path.join(os.path.dirname(tzero_jarvis.__file__), "tzero_memory_store.json")
-        target_store_path = os.path.join(os.path.abspath(project_root), f"{store_name}.json") if store_name != "default" else default_store_path
+        target_store_path = os.path.join(os.path.abspath(project_root), f"{store_label}.json") if store_label != "default" else default_store_path
 
         if op == "list":
             code_count = compressor.codebook.size()
@@ -3670,6 +3678,8 @@ def create_mcp_server():
         elif op == "consolidate":
             return _legacy_jarvis_consolidate_memory(action="consolidate")
         elif op == "export":
+            if content and not is_allowed_mcp_path(content):
+                return f"❌ Access denied: export path outside allowed workspace or temp scope ('{content}')."
             if content.endswith(".html") or "visual" in content.lower():
                 return _legacy_jarvis_export_graph_visualization(output_path=content)
             return _legacy_jarvis_export_memory_store(action="save", file_path=content)

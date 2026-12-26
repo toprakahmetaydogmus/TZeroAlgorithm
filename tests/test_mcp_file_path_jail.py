@@ -71,6 +71,36 @@ class TestMcpFilePathJail(unittest.TestCase):
         )))
         self.assertIn("Access denied", text)
 
+    def test_memory_store_rejects_traversal_store_name(self):
+        for bad in ("../evil", "a/b", "..", "has space", "x" * 65):
+            text = tool_text(asyncio.run(self.server.call_tool(
+                "manage_memory_store", {"operation": "list", "store_name": bad}
+            )))
+            self.assertIn("Invalid store_name", text, bad)
+
+    def test_memory_store_rejects_outside_project_root(self):
+        outside = os.path.join(os.path.expanduser("~"), "__mcp_outside_root__")
+        text = tool_text(asyncio.run(self.server.call_tool(
+            "manage_memory_store", {"operation": "list", "project_root": outside}
+        )))
+        self.assertIn("Access denied", text)
+
+    def test_memory_store_export_rejects_outside_path(self):
+        outside = os.path.join(os.path.expanduser("~"), "__mcp_outside_export__.json")
+        text = tool_text(asyncio.run(self.server.call_tool(
+            "manage_memory_store", {"operation": "export", "content": outside}
+        )))
+        self.assertIn("Access denied", text)
+
+    def test_memory_store_accepts_temp_scoped_root_and_store(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = tool_text(asyncio.run(self.server.call_tool(
+                "manage_memory_store", {"operation": "list", "store_name": "team_memory", "project_root": tmp}
+            )))
+            self.assertNotIn("Access denied", text)
+            self.assertNotIn("Invalid store_name", text)
+            self.assertIn("team_memory", text)
+
 
 if __name__ == "__main__":
     unittest.main()
