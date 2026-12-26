@@ -9,23 +9,19 @@ from __future__ import annotations
 
 import ast
 import difflib
-import json
 import os
 import re
 import shutil
 import sys
 import time
-from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set
 
 from tzero.tzero_fixer.models import (
-    DiagnosticCategory,
     DiagnosticIssue,
     DiagnosticReport,
     HealAction,
     HealReport,
-    SeverityLevel,
 )
 
 class PCFixerDoctor:
