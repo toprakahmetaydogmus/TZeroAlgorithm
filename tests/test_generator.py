@@ -58,6 +58,20 @@ class TestGenerator(unittest.TestCase):
         self.assertIn("main.py", budgeted)
         self.assertIn("utils.py", budgeted)
 
+    def test_get_budgeted_snippets_uses_precise_token_counter(self):
+        selected = ["first.py", "second.py"]
+        snippets = {"first.py": "def first(): pass", "second.py": "def second(): pass"}
+
+        def fake_counter(text):
+            return 1000 if "second" in text else 5
+
+        with mock.patch.object(tzero_v3, "count_tokens_precise", side_effect=fake_counter), \
+                mock.patch.object(tzero_v3._config_mgr, "get_profile", return_value={"max_tokens_budget": 500}):
+            budgeted = get_budgeted_snippets(selected, snippets)
+
+        self.assertEqual(budgeted["first.py"], snippets["first.py"])
+        self.assertIn("Token budget limit reached", budgeted["second.py"])
+
     def test_generate_offline_context(self):
         selected = ["app.py", "db.py"]
         snippets = {

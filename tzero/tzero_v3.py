@@ -3007,7 +3007,7 @@ def get_budgeted_snippets(selected_files: List[str], file_snippets: Dict[str, st
     
     for f in selected_files:
         snippet = file_snippets.get(f, "")
-        tokens = len(snippet) // 4
+        tokens = count_tokens_precise(snippet)
         if total_tokens + tokens <= token_limit:
             budgeted[f] = snippet
             total_tokens += tokens
