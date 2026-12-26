@@ -73,6 +73,11 @@ class BenchmarkReport:
     tokenizer: str = "tiktoken (o200k_base)"
 
 
+def latency_phrase(ratio: float) -> str:
+    """Human-readable latency comparison; avoids saying '0.8x faster'."""
+    return f"{ratio}x faster" if ratio >= 1.0 else f"{ratio}x of baseline latency"
+
+
 class TZeroBenchmarkEngine:
     """Enterprise AST Context & Multi-Model Benchmark Engine."""
 
@@ -319,7 +324,7 @@ class TZeroBenchmarkEngine:
         print(f"{c_cyan}│{c_reset}   • Raw Baseline Context : {c_red}{rep.raw_tokens:,} tokens{c_reset} (full raw codebase injection){' ' * (width - 72)}{c_cyan}│{c_reset}")
         print(f"{c_cyan}│{c_reset}   • T-Zero Tier-2 Context: {c_green}{rep.tzero_tokens:,} tokens{c_reset} (Smart AST Signatures & Skeletons, {rep.measurement}){' ' * max(1, width - 68 - len(rep.measurement))}{c_cyan}│{c_reset}")
         print(f"{c_cyan}│{c_reset}   • Net Reduction Volume : {c_bold}{c_green}-{rep.tokens_saved:,} tokens (-{rep.reduction_pct}%){c_reset}{' ' * (width - 49 - len(str(rep.tokens_saved)) - len(str(rep.reduction_pct)))}{c_cyan}│{c_reset}")
-        print(f"{c_cyan}│{c_reset}   • Latency Acceleration : {c_magenta}{rep.speedup_ratio}x Faster{c_reset} ({rep.raw_latency_ms:.0f}ms -> {rep.tzero_latency_ms:.1f}ms TTFT){' ' * (width - 66)}{c_cyan}│{c_reset}")
+        print(f"{c_cyan}│{c_reset}   • Latency Comparison   : {c_magenta}{latency_phrase(rep.speedup_ratio)}{c_reset} ({rep.raw_latency_ms:.0f}ms baseline -> {rep.tzero_latency_ms:.1f}ms scan){' ' * max(1, width - 66 - len(latency_phrase(rep.speedup_ratio)))}{c_cyan}│{c_reset}")
         print(f"{c_cyan}│{c_reset}   • Reality-Lock Accuracy: {c_green}0.0% Hallucinations{c_reset} (vs 18.4% baseline without AST){' ' * (width - 73)}{c_cyan}│{c_reset}")
         print(f"{c_cyan}│{c_reset}   • Zero-Leak Compliance : {c_green}100% Zero-Leak Guard{c_reset} (0 plaintext secrets found){' ' * (width - 69)}{c_cyan}│{c_reset}")
         print(f"{c_cyan}├{'─' * (width - 2)}┤{c_reset}")
@@ -478,7 +483,7 @@ class TZeroBenchmarkEngine:
       <text x="400" y="424" fill="#38bdf8" font-size="13" font-weight="700">✓ 0.0% Hallucinations</text>
       <text x="575" y="424" fill="#94a3b8" font-size="12">(Reality-Lock AST Grounded)</text>
 
-      <text x="760" y="424" fill="#fbbf24" font-size="13" font-weight="700">⚡ {rep.speedup_ratio}x Faster</text>
+      <text x="760" y="424" fill="#fbbf24" font-size="13" font-weight="700">⚡ {latency_phrase(rep.speedup_ratio)}</text>
     </g>
 
     <!-- Bottom Footer (Step 5) -->
@@ -515,12 +520,12 @@ class TZeroBenchmarkEngine:
 
         for m in rep.models:
             lines.append(
-                f"| **{m.name}** | `${m.input_rate_per_m:.2f}` | `${m.raw_cost_per_query:.3f}` | **`${m.tzero_cost_per_query:.3f}`** | **`-{rep.reduction_pct}%`** | **`+${m.monthly_team_savings:,.2f}/mo`** | **`{m.speedup_factor}x` faster** |"
+                f"| **{m.name}** | `${m.input_rate_per_m:.2f}` | `${m.raw_cost_per_query:.3f}` | **`${m.tzero_cost_per_query:.3f}`** | **`-{rep.reduction_pct}%`** | **`+${m.monthly_team_savings:,.2f}/mo`** | **`{m.speedup_factor}x` {('faster' if m.speedup_factor >= 1.0 else 'of baseline')}** |"
             )
 
         lines.extend([
             "",
-            f"- ⚡ **Time-to-First-Token (TTFT):** Accelerated from `{rep.raw_latency_ms:.0f} ms` down to `{rep.tzero_latency_ms:.1f} ms` (**{rep.speedup_ratio}x faster response**).",
+            f"- ⚡ **Latency:** Baseline `{rep.raw_latency_ms:.0f} ms` vs local scan `{rep.tzero_latency_ms:.1f} ms` (**{latency_phrase(rep.speedup_ratio)}**; baseline constant, scan measured).",
             "- 🛡️ **Zero-Leak Security Compliance:** **100% Zero-Leak** (0 plaintext credentials or high-entropy tokens exposed).",
             "- 🎯 **Pre-Flight Reality-Lock Guard:** **0.0% Hallucinations** (all imports, class members, and call-signatures are mathematically validated against the workspace AST graph).",
             "- 💰 **Team Benchmark Standard:** Evaluated based on a 10-developer engineering team issuing 25 AI queries/day each across 22 working days (`5,500 queries/month`)."

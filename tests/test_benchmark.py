@@ -74,6 +74,20 @@ class BillingManager:
         finally:
             shutil.rmtree(real_dir, ignore_errors=True)
 
+    def test_latency_phrase_never_claims_slower_run_is_faster(self):
+        from tzero.tzero_benchmark import latency_phrase
+
+        self.assertEqual(latency_phrase(2.5), "2.5x faster")
+        self.assertEqual(latency_phrase(1.0), "1.0x faster")
+        self.assertEqual(latency_phrase(0.8), "0.8x of baseline latency")
+
+    def test_markdown_reports_slow_scan_honestly(self):
+        rep = TZeroBenchmarkEngine.run_benchmark(self.test_dir)
+        rep.speedup_ratio = 0.75
+        md = TZeroBenchmarkEngine.export_markdown_table(rep)
+        self.assertIn("0.75x of baseline latency", md)
+        self.assertNotIn("0.75x faster", md)
+
     def test_free_mode_fallback_scanner_measures_tiers(self):
         """Without the Pro packer (free wheel), the benchmark still measures real tiers."""
         from unittest import mock
