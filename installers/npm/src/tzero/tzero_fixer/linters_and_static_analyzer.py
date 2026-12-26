@@ -20,7 +20,7 @@ import difflib
 import re
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, List, Set
 
 from .models import (
     DiagnosticCategory,
