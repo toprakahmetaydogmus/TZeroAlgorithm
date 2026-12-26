@@ -1021,6 +1021,19 @@ Help us reach our **500 Stars Milestone**! Share T-Zero with your network in one
 <a href="https://www.tensorblock.co/mcp/servers/github-toprakahmetaydogmus-tzeroalgorithm-bcabf281"><img src="https://mcp-index.tensorblock.co/v1/servers/github-toprakahmetaydogmus-tzeroalgorithm-bcabf281/badge.svg" alt="T-Zero on TensorBlock MCP Index"></a>
 <a href="https://glama.ai/mcp/servers/toprakahmetaydogmus/TZeroAlgorithm"><img src="https://img.shields.io/badge/Glama%20MCP-TDQS%205.0%2F5.0-8b5cf6?style=flat" alt="T-Zero on Glama MCP"></a>
 
+### MCP Directory Categories
+
+Glama's "Best <category> MCP servers" indexes rank servers by relevance, continuity and adoption. T-Zero declares the following categories in [`glama.json`](glama.json):
+
+| Glama category | Why T-Zero fits | Primary tools |
+| :--- | :--- | :--- |
+| **Code Analysis** | Local AST parsing, symbol graphs, blast-radius and architecture rules | `build_project_context`, `analyze_change_impact`, `analyze_code_dependencies`, `enforce_architecture_rules` |
+| **Developer Tools** | 22 canonical MCP tools plus CLI, VS Code extension and GitHub Action | `execute_codebase_workflow`, `build_ast_snapshot`, `estimate_token_cost` |
+| **RAG & Vector Database** | Offline BM25 + TF-IDF hybrid code search with zero embedding API cost | `search_codebase`, `build_ast_snapshot` |
+| **Documentation** | Deterministic architecture passports, Mermaid blueprints and repo maps | `generate_architecture_blueprint`, `generate_architectural_passport` |
+| **Security** | Shannon-entropy secret scanner with 5–6 char prefix cloaking | `verify_security_guard`, `audit_code_quality` |
+| **Memory** | Persistent local semantic memory triplets for multi-turn agents | `query_memory_store`, `manage_memory_store` |
+
 ---
 
 ## Star History
