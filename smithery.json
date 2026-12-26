@@ -3,7 +3,7 @@
   "name": "tzero-mcp",
   "version": "12.4.5",
   "displayName": "T-Zero AST Context Engine & MCP Server",
-  "description": "High-performance AST codebase context engine and MCP server suite for Claude, Cursor, and AI agents. Reduces prompt context tokens by up to 94.9% with deterministic AST signature pruning and 100% Zero-Leak security.",
+  "description": "High-performance AST codebase context engine and MCP server suite for Claude, Cursor, and AI agents. Reduces prompt context tokens by up to 94.5% with deterministic AST signature pruning and 100% Zero-Leak security.",
   "repository": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm",
   "startCommand": {
     "type": "stdio",
