@@ -412,8 +412,9 @@ class ZeroLeakEngine:
                 # Candidate secrets must be single compact tokens without whitespace, slashes, or URL schemas
                 candidate_tokens = re.findall(r"""['"]([A-Za-z0-9+/=_\-]{28,})['"]""", line)
                 for tok in candidate_tokens:
-                    # Filter out URLs, file paths, and common non-secrets
-                    if any(prefix in tok for prefix in ("http:", "https:", "/", "\\", "@", ".com", ".org", ".net")):
+                    # Reject absolute paths and URL fragments but keep base64 secrets
+                    # whose alphabet legitimately contains '/' (e.g. random 32-byte keys).
+                    if tok.startswith("/") or "//" in tok:
                         continue
                     # Ignore SRI cryptographic package hashes and data URIs (e.g. package-lock.json integrity hashes)
                     if tok.startswith(("sha512-", "sha384-", "sha256-", "md5-", "urn:", "data:")):

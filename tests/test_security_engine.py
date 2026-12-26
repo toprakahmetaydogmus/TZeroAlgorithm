@@ -119,6 +119,17 @@ class TestZeroLeakSecurityEngine(unittest.TestCase):
         self.assertGreaterEqual(len(findings), 1)
         self.assertTrue(any(f.is_entropy_anomaly for f in findings))
 
+    def test_entropy_detection_accepts_base64_slash_tokens(self):
+        # Base64 alphabet includes '/', so random 32-byte keys often contain it.
+        sample = 'custom_secret = "q7X9mLz2vBw4kP8jR5tY1nEa/BcDe/FgHiJkLmNoPqRsTuVw=="'
+        findings = ZeroLeakEngine.scan_text(sample, check_entropy=True)
+        self.assertTrue(any(f.is_entropy_anomaly for f in findings))
+
+    def test_entropy_detection_skips_absolute_paths(self):
+        sample = 'bundle = "/usr/local/share/SomeMixedCase/ResourcePath/Assets/index"'
+        findings = ZeroLeakEngine.scan_text(sample, check_entropy=True)
+        self.assertFalse(any(f.is_entropy_anomaly for f in findings))
+
     def test_sanitize_text(self):
         raw = 'my_key = "sk-1234567890abcdef1234567890abcdef1234"\ndb = "postgres://root:secret@localhost/db"'
         sanitized = ZeroLeakEngine.sanitize_text(raw)
