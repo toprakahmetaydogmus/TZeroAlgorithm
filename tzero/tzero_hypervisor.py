@@ -27,6 +27,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+from tzero.tzero_paths import path_within
 
 try:
     from tzero.tzero_rust_bridge import get_bridge
@@ -628,7 +629,7 @@ class TimeTravelAstStore:
                 merged.append(path)
                 if write_to_disk and self.root_dir:
                     target_p = (self.root_dir / path).resolve()
-                    if os.path.commonpath([str(self.root_dir), str(target_p)]) == str(self.root_dir):
+                    if path_within(str(target_p), str(self.root_dir)):
                         target_p.parent.mkdir(parents=True, exist_ok=True)
                         target_p.write_text(src, encoding="utf-8")
 
