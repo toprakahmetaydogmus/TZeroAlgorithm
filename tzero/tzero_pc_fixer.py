@@ -33,7 +33,6 @@ import argparse
 import ast
 import difflib
 import enum
-import glob
 import hashlib
 import json
 import os
@@ -50,14 +49,10 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import (
     Any,
-    Callable,
     Dict,
-    Iterator,
     List,
     NamedTuple,
     Optional,
-    Pattern,
-    Sequence,
     Set,
     Tuple,
     Union,
