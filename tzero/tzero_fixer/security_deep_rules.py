@@ -9,7 +9,7 @@ Author: Toprak Ahmet Aydogmus (Siber Akademi)
 Version: 10.4.0
 """
 
-from typing import Dict, List, NamedTuple
+from typing import List, NamedTuple
 
 
 class DetailedSecurityRule(NamedTuple):
