@@ -177,6 +177,32 @@ class TestZeroLeakSecurityEngine(unittest.TestCase):
         self.assertIn("NPM", providers)
         self.assertIn("Perplexity", providers)
 
+    def test_extended_provider_rules(self):
+        samples = {
+            "GitLab": 'GITLAB = "glpat-AbCdEfGhIjKlMnOpQrStUvWx"',
+            "GitHub": 'GH = "ghs_1234567890abcdefghijklmnopqrstuvwxyz"',
+            "AWS": 'AWS = "ASIA1234567890ABCDEF"',
+            "Google": 'GOOG = "ya29.a0AfH6SMBxYz1234567890abcdefghijklmnop"',
+            "Stripe": 'STRIPE = "sk_test_1234567890abcdefghijklmnop"',
+            "SendGrid": 'SG = "SG.' + "a" * 22 + "." + "Q" * 43 + '"',
+            "Twilio": 'TW = "SK' + '0123456789abcdef0123456789abcdef"',
+            "Docker": 'DOCKER = "dckr_pat_AbCdEfGhIjKlMnOpQrStUvWx"',
+            "PyPI": 'PYPI = "pypi-AgEIcHlwaS5vcmcAbCdEfGhIjKlMnOpQrStUvWxYz012345"',
+            "DigitalOcean": 'DO = "dop_v1_' + "a" * 64 + '"',
+            "Linear": 'LIN = "lin_api_' + "a" * 40 + '"',
+            "Supabase": 'SUPA = "sbp_' + "a" * 40 + '"',
+            "Webhook": 'SLACK = "https://hooks.slack.com/services/' + 'T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX"',
+        }
+        for provider, sample in samples.items():
+            findings = ZeroLeakEngine.scan_text(sample, check_entropy=False)
+            self.assertIn(provider, [f.provider for f in findings], provider)
+
+    def test_discord_webhook_requires_snowflake_id(self):
+        real = 'DISCORD = "https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ab"'
+        fake = 'DISCORD = "https://discord.com/api/webhooks/123/abc"'
+        self.assertIn("Webhook", [f.provider for f in ZeroLeakEngine.scan_text(real, check_entropy=False)])
+        self.assertNotIn("Webhook", [f.provider for f in ZeroLeakEngine.scan_text(fake, check_entropy=False)])
+
 
 if __name__ == "__main__":
     unittest.main()
