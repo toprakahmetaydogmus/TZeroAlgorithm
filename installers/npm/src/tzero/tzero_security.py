@@ -361,6 +361,7 @@ class SecretFinding:
     entropy: float = 0.0
     is_entropy_anomaly: bool = False
     secret_value: str = ""
+    confidence: float = 0.98
 
 
 class ZeroLeakEngine:
@@ -371,6 +372,15 @@ class ZeroLeakEngine:
     # Inline allowlist: append `# tzero:ignore` (or `// tzero:ignore`, `/* tzero:ignore */`)
     # to a line to skip it during scanning.
     INLINE_IGNORE_RE = re.compile(r"(?:#|//|/\*)\s*tzero:ignore\b", re.IGNORECASE)
+    # Context heuristics used to score unlabeled high-entropy tokens.
+    CONTEXT_BOOST_KEYWORDS = (
+        "secret", "token", "api_key", "apikey", "password", "passwd", "private_key", "auth",
+    )
+    CONTEXT_DOWNGRADE_KEYWORDS = (
+        "sha256", "sha1", "md5", "checksum", "integrity", "commit", "uuid", "etag",
+        "hash", "fixture", "mock", "dummy", "example",
+    )
+    HEX_SHA_RE = re.compile(r"^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$")
     _PEM_BEGIN_RE = re.compile(r"-----BEGIN (?:[A-Z0-9 ]{1,32} )?PRIVATE KEY-----")
     _PEM_END_RE = re.compile(r"-----END (?:[A-Z0-9 ]{1,32} )?PRIVATE KEY-----")
 
@@ -517,6 +527,9 @@ class ZeroLeakEngine:
 
             # 2. Shannon Entropy Scanner for Unmatched Candidate Tokens
             if check_entropy and not stripped.startswith(("#", "//", "*", "/*")):
+                lower_line = line.lower()
+                has_boost = any(kw in lower_line for kw in cls.CONTEXT_BOOST_KEYWORDS)
+                has_downgrade = any(kw in lower_line for kw in cls.CONTEXT_DOWNGRADE_KEYWORDS)
                 # Candidate secrets must be single compact tokens without whitespace, slashes, or URL schemas
                 candidate_tokens = re.findall(r"""['"]([A-Za-z0-9+/=_\-]{28,})['"]""", line)
                 for tok in candidate_tokens:
@@ -527,7 +540,10 @@ class ZeroLeakEngine:
                     # Ignore SRI cryptographic package hashes and data URIs (e.g. package-lock.json integrity hashes)
                     if tok.startswith(("sha512-", "sha384-", "sha256-", "md5-", "urn:", "data:")):
                         continue
-                    if any(kw in line.lower() for kw in ('"integrity"', '"resolved"', '"hash"', 'sha512-', 'sha256-')):
+                    if any(kw in lower_line for kw in ('"integrity"', '"resolved"', '"hash"', 'sha512-', 'sha256-')):
+                        continue
+                    # Git commit SHAs (40 hex) and SHA-256 digests (64 hex) are checksums, not credentials.
+                    if cls.HEX_SHA_RE.match(tok) and not has_boost:
                         continue
                     if cls.is_placeholder(tok) or tok.lower() in COMMON_ENTROPY_WHITELIST:
                         continue
@@ -535,20 +551,32 @@ class ZeroLeakEngine:
                         continue
 
                     ent = calculate_shannon_entropy(tok)
-                    if ent >= cls.MIN_ENTROPY_THRESHOLD and len(tok) >= cls.MIN_ENTROPY_LENGTH:
-                        already_reported = any(f.line_no == lineno for f in findings)
-                        if not already_reported:
-                            findings.append(SecretFinding(
-                                rule_id="SEC-ENTROPY-001",
-                                provider="EntropyAnomaly",
-                                description=f"High-Entropy Secret Candidate (Shannon H={ent:.2f} >= {cls.MIN_ENTROPY_THRESHOLD})",
-                                severity="HIGH",
-                                line_no=lineno,
-                                preview=cls.mask_preview(line),
-                                entropy=round(ent, 2),
-                                is_entropy_anomaly=True,
-                                secret_value=tok,
-                            ))
+                    if ent < cls.MIN_ENTROPY_THRESHOLD or len(tok) < cls.MIN_ENTROPY_LENGTH:
+                        continue
+                    # Context downgrade (hash/fixture/mock/commit...): ignore unless a secret-ish
+                    # identifier is also present on the same line.
+                    if has_downgrade and not has_boost:
+                        continue
+                    if has_boost and has_downgrade:
+                        confidence = 0.6
+                    elif has_boost:
+                        confidence = 0.9
+                    else:
+                        confidence = 0.65
+                    already_reported = any(f.line_no == lineno for f in findings)
+                    if not already_reported:
+                        findings.append(SecretFinding(
+                            rule_id="SEC-ENTROPY-001",
+                            provider="EntropyAnomaly",
+                            description=f"High-Entropy Secret Candidate (Shannon H={ent:.2f} >= {cls.MIN_ENTROPY_THRESHOLD})",
+                            severity="HIGH",
+                            line_no=lineno,
+                            preview=cls.mask_preview(line),
+                            entropy=round(ent, 2),
+                            is_entropy_anomaly=True,
+                            secret_value=tok,
+                            confidence=confidence,
+                        ))
 
         return findings
 
@@ -653,7 +681,8 @@ class ZeroLeakEngine:
                         "provider": f.provider,
                         "severity": f.severity,
                         "preview": f.preview,
-                        "entropy": f.entropy
+                        "entropy": f.entropy,
+                        "confidence": f.confidence,
                     })
 
         return {
