@@ -178,6 +178,22 @@ async def _safe_report_progress(
         pass
 
 
+def is_allowed_mcp_path(path: str) -> bool:
+    """True when ``path`` resolves inside the MCP workspace (cwd) or the system temp dir.
+
+    Read-oriented MCP tools use this to keep a prompt from pointing file_path at
+    arbitrary host files (for example ~/.ssh or ~/.aws/credentials).
+    """
+    import tempfile
+
+    if not path:
+        return False
+    ws_root = os.path.realpath(".")
+    tmp_root = os.path.realpath(tempfile.gettempdir())
+    cand = os.path.realpath(os.path.abspath(path))
+    return path_within(cand, ws_root) or path_within(cand, tmp_root)
+
+
 def get_file_imports(file_path: str) -> List[str]:
     """Helper to extract imported module dependencies across Python, TypeScript, Go, Rust, Java, C#, and C++."""
     if not os.path.isfile(file_path):
@@ -4263,6 +4279,8 @@ def create_mcp_server():
     ) -> str:
         """Transpiles Python @dataclass and Pydantic models into TypeScript, Rust, or Go schemas."""
         from tzero.tzero_bridge import PolyglotTypeBridge
+        if not is_allowed_mcp_path(file_path):
+            return f"❌ Access denied: file_path outside allowed workspace or temp scope ('{file_path}')."
         if not os.path.exists(file_path):
             return f"❌ Error: File not found at path '{file_path}'"
         out = PolyglotTypeBridge.transpile_file(file_path, target_lang=target_lang)
@@ -4383,6 +4401,8 @@ def create_mcp_server():
     ) -> str:
         """Generates an ultra-dense AST architectural passport for prompt-ready LLM context grounding."""
         from tzero.tzero_explain import ArchitecturalPassportGenerator
+        if not is_allowed_mcp_path(file_path):
+            return f"❌ Access denied: file_path outside allowed workspace or temp scope ('{file_path}')."
         if not os.path.exists(file_path):
             return f"❌ Error: File not found at '{file_path}'"
         passport = ArchitecturalPassportGenerator.explain_file(file_path)
