@@ -1,5 +1,22 @@
 # Changelog
 
+## [12.4.6] - 2026-12-26
+
+### Added
+- Security-aware signature extraction (`include_security_guards=True`): keeps decorators, early return/raise guards, validation calls and `[SEC-HINT: ...]` markers for env/eval/exec/subprocess/SQL/crypto calls.
+- 14 new secret detection rules (GitLab, GitHub App/server/user, AWS `ASIA`, Google OAuth, Stripe test, SendGrid, Twilio, Docker, PyPI, DigitalOcean, Linear, Supabase, Slack/Discord webhooks).
+- Multi-layer entropy scoring with context heuristics, confidence score, masked values (`sk-****...****abcd`), Git SHA/SHA-256 hex filters, `tzero:ignore` inline allowlist and lockfile/fixture exclusions (`--include-tests`).
+- `tzero --token-diff PATH --format json` reproducible token diff; `--benchmark --json`; `--max-files N`; `tzero init --vscode-workspace` for native `.vscode/mcp.json`.
+- `tzero/tzero_paths.py::path_within` cross-drive-safe containment; MCP path confinement for passport/transpile/memory tools.
+- `scripts/sync_installer_hashes.py`, MCP Registry `server.json` npm entry, npm `mcpName`, `docs/ARCHITECTURE.md`, `docs/OFFLINE_TELEMETRY_AUDIT.md`.
+
+### Changed
+- Benchmark reports measured per-file BPE tiers for any non-empty workspace, plus `measurement` and `tokenizer`; cost CLI measures T-2 headline; audit JSON/text includes Zero-Leak findings.
+- `--scan` uses tiktoken when installed and reports the tokenizer; single-file targets supported.
+
+### Fixed
+- Windows cross-drive containment errors across 13 modules; free-install benchmark/cost/scan without Pro packer; `DiskPartitionHealth` shadowing; agency f-string SQL false positive; hallucination auto-corrector renaming stdlib names; duplicate Python search-index chunks.
+
 ## [12.4.5] - 2026-12-24
 
 ### Security
