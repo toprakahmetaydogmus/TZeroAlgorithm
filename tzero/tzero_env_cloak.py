@@ -33,6 +33,7 @@ import sys
 import urllib.parse
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
+from tzero.tzero_paths import path_within
 
 POLICY_FILENAME = ".tzero.env_policy.json"
 VALID_ENV_MODES = ("deny", "ask", "cloaked")
@@ -279,7 +280,7 @@ def _resolve_workspace_file(target_path: str | Path, workspace_dir: str = ".") -
     cand = str(target_path or ".env")
     resolved = os.path.realpath(cand if os.path.isabs(cand) else os.path.join(ws_root, cand))
     try:
-        inside = os.path.commonpath([ws_root, resolved]) == ws_root
+        inside = path_within(resolved, ws_root)
     except ValueError:
         inside = False
     if not inside:
