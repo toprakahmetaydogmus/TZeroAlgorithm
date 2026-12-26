@@ -17,11 +17,10 @@ import ast
 import difflib
 import os
 import re
-import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, List, Set
 
 from .models import (
     DiagnosticCategory,
