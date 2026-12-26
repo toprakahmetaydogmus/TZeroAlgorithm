@@ -30,6 +30,11 @@ class TestPathWithin(unittest.TestCase):
         with mock.patch("os.path.commonpath", side_effect=ValueError("different drives")):
             self.assertFalse(path_within("/a/b/c.py", "/a/b"))
 
+    def test_empty_inputs_are_never_contained(self):
+        self.assertFalse(path_within("", "/tmp"))
+        self.assertFalse(path_within("/tmp/a.py", ""))
+        self.assertFalse(path_within("", ""))
+
     def test_traversal_segments_are_resolved(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = os.path.join(tmp, "ws")
