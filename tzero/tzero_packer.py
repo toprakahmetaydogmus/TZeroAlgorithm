@@ -22,14 +22,13 @@ import ast
 import io
 import os
 import re
-import math
 import hashlib
 import struct
 from dataclasses import dataclass, field
-from typing import Dict, List, Tuple, Optional, Any, Set
+from typing import Dict, List, Tuple, Optional, Set
 
 from tzero.tzero_polyglot import PolyglotTokenReducer
-from tzero.tzero_features import should_skip_dir, get_ignore_patterns
+from tzero.tzero_features import should_skip_dir
 
 
 def _record_packer_telemetry(
