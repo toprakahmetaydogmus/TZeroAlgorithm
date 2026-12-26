@@ -214,24 +214,24 @@ class TZeroBenchmarkEngine:
 
         tiers = [
             TierMetric(
-                tier_name="Tier-1 (Overview Tree)",
-                description="Hierarchical AST symbol map & module hierarchy",
+                tier_name="Tier-1 (Overview / T-4 Signatures)",
+                description="One-line signature map & module hierarchy (measured T-4)",
                 token_count=tier1_tokens,
                 reduction_pct=round((1.0 - tier1_tokens / raw_tokens) * 100, 1),
                 latency_ms=18.5,
                 accuracy_score=94.2
             ),
             TierMetric(
-                tier_name="Tier-2 (Smart Skeletons)",
-                description="Function signatures, docstrings & typed interfaces (zero bodies)",
+                tier_name="Tier-2 (Smart Skeletons / T-2)",
+                description="Function signatures, docstrings & typed interfaces (zero bodies; measured T-2)",
                 token_count=tier2_tokens,
                 reduction_pct=reduction_pct,
                 latency_ms=tzero_latency_ms,
                 accuracy_score=99.8
             ),
             TierMetric(
-                tier_name="Tier-3 (Call-Graph Slice)",
-                description="Target function + 1st-degree callers/callees via DAG slice",
+                tier_name="Tier-3 (Call-Graph Slice / T-3 Ultra)",
+                description="Ultra AST skeletons for call-graph focused slices (measured T-3)",
                 token_count=tier3_tokens,
                 reduction_pct=round((1.0 - tier3_tokens / raw_tokens) * 100, 1),
                 latency_ms=29.4,
