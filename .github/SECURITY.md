@@ -11,10 +11,10 @@ We provide security updates and patches for the following versions:
 
 | Version | Supported          | Security Status |
 | ------- | ------------------ | --------------- |
-| 11.12.x | :white_check_mark: | Active (Current release) |
-| 11.11.x | :white_check_mark: | Supported       |
-| 11.10.x | :white_check_mark: | Supported       |
-| < 11.0  | :x:                | End of Life     |
+| 12.4.x  | :white_check_mark: | Active (Current release) |
+| 12.3.x  | :white_check_mark: | Supported       |
+| 12.0–12.2 | :white_check_mark: | Supported (upgrade recommended) |
+| < 12.0  | :x:                | End of Life     |
 
 ---
 
@@ -24,7 +24,7 @@ T-Zero is intentionally designed to be **safe by construction**:
 
 1. **Local & Offline Execution:**
    - 100% of AST parsing, type signature extraction, and token reduction runs on your local CPU.
-   - Zero telemetry, zero usage tracking, zero external cloud dependencies.
+   - Zero network telemetry, zero usage tracking, zero external cloud dependencies (an optional local SQLite savings ledger is stored under `.tzero/telemetry.db`; disable it with `TZERO_TELEMETRY=0`).
 2. **Built-in Shannon Entropy Secret Scrubber:**
    - Evaluates token entropy ($H \ge 4.75$) alongside high-precision regular expressions to identify API keys, private keys, JWTs, and database passwords.
    - Hardcoded secrets are scrubbed and replaced before context is emitted to LLM tools.
