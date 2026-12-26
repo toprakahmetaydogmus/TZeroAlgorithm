@@ -27,6 +27,7 @@ from typing import Dict, Any
 
 from tzero.tzero_polyglot import PolyglotTokenReducer
 from tzero.tzero_jarvis.causal_graph import CausalTemporalGraph
+from tzero.tzero_paths import path_within
 
 DASHBOARD_PORT = 8421
 _DASHBOARD_CSRF_TOKEN = secrets.token_urlsafe(24)
@@ -1764,7 +1765,7 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
         if rel == ".." or rel.startswith(".." + os.sep) or os.path.isabs(rel):
             raise ValueError(f"Access denied: path outside allowed workspace or temp scope ({candidate})")
         real_target = os.path.realpath(os.path.normpath(os.path.join(base_root, rel)))
-        if os.path.commonpath([real_target, base_root]) != base_root:
+        if not path_within(real_target, base_root):
             raise ValueError(f"Access denied: path outside allowed workspace or temp scope ({candidate})")
         return real_target
     """Handles static UI and JSON-RPC API endpoints for T-Zero Dashboard."""
@@ -2149,7 +2150,7 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
                 base_root = tmp_root if (raw_debt == tmp_root or raw_debt.startswith(tmp_root + os.sep)) else ws_root
                 rel_debt = os.path.relpath(raw_debt, base_root)
                 target_p = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_debt)))
-                if os.path.commonpath([target_p, base_root]) != base_root:
+                if not path_within(target_p, base_root):
                     raise ValueError("Access denied: debt path outside allowed root")
                 from tzero.tzero_debt import CodeHealthAnalyzer
                 if os.path.isfile(target_p):
@@ -2260,7 +2261,7 @@ class DashboardRequestHandler(http.server.BaseHTTPRequestHandler):
                     base_root = tmp_root if (resolved_scip == tmp_root or resolved_scip.startswith(tmp_root + os.sep)) else ws_root
                     rel_scip = os.path.relpath(resolved_scip, base_root)
                     scip_path = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_scip)))
-                    if os.path.commonpath([scip_path, base_root]) != base_root:
+                    if not path_within(scip_path, base_root):
                         raise ValueError("Access denied: SCIP path outside allowed root")
                     if not os.path.isfile(scip_path):
                         resp = {"success": False, "error": f"SCIP/LSIF index file not found: {raw_scip}"}
