@@ -25,6 +25,13 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+# Matches f-strings that build SQL (SELECT ... FROM, INSERT INTO, UPDATE ... SET, DELETE FROM).
+# Plain strings such as f"update a file with 2 hunks" must not be flagged as SQL sinks.
+FSTRING_SQL_RE = re.compile(
+    r"""f['"]\s*(?:SELECT\b[^'"]*\bFROM\b|INSERT\s+INTO\b|UPDATE\s+\w+\s+SET\b|DELETE\s+FROM\b)""",
+    re.IGNORECASE,
+)
+
 IGNORED_DIRS = {
     ".git", ".hg", ".svn", ".venv", "venv", "env", "__pycache__", "node_modules",
     "dist", "build", "target", ".pytest_cache", ".mypy_cache", ".ruff_cache",
@@ -1884,7 +1891,7 @@ class AgencyProjectProfiler:
             ("unsafe yaml.load()", re.compile(r"\byaml\.load\s*\((?![^)]*Loader\s*=)")),
             ("pickle.loads()", re.compile(r"\bpickle\.loads?\s*\(")),
             ("TLS verify=False", re.compile(r"verify\s*=\s*False\b")),
-            ("f-string SQL", re.compile(r"""f['"]\s*(?:SELECT\b[^'"]*\bFROM\b|INSERT\s+INTO\b|UPDATE\s+\w+\s+SET\b|DELETE\s+FROM\b)""", re.IGNORECASE)),
+            ("f-string SQL", FSTRING_SQL_RE),
         )
         todo_re = re.compile(r"#\s*(TODO|FIXME|HACK)\b[:\s]*(.*)", re.IGNORECASE)
 
