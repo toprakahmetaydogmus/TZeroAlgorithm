@@ -3,7 +3,7 @@
 
 ## Temel Komutlar ve Testler
 
-- **Tüm Testleri Çalıştırma (947 Test, 100% Pass):**
+- **Tüm Testleri Çalıştırma (961 Test, 100% Pass):**
   ```powershell
   python -m unittest discover tests -v
   ```
