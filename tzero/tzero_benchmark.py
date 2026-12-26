@@ -16,9 +16,13 @@ import sys
 import json
 import time
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Dict, List, Any, Optional
 
-from tzero.tzero_packer import TokenBudgetPacker
+try:
+    from tzero.tzero_packer import TokenBudgetPacker
+except ImportError:  # Free wheel: the Token Budget Packer ships in tzero-pro.
+    TokenBudgetPacker = None
 from tzero.tzero_cost import TokenCostCalculator, CostReport, ModelCostComparison
 
 
@@ -62,6 +66,9 @@ class BenchmarkReport:
     zero_leak_score: float
     tiers: List[TierMetric] = field(default_factory=list)
     models: List[ModelBenchmarkItem] = field(default_factory=list)
+    # "measured": tier totals are summed from real BPE counts of per-file pruned output.
+    # "modeled": deterministic ratio estimate used for small/empty fixtures (<10k raw tokens).
+    measurement: str = "modeled"
 
 
 class TZeroBenchmarkEngine:
@@ -104,27 +111,97 @@ class TZeroBenchmarkEngine:
         """Returns baseline model specs, optionally extending with NVIDIA NIM / Nemotron profiles."""
         return list(cls.ALL_MODEL_SPECS if include_nvidia else cls.MODEL_SPECS)
 
+    @staticmethod
+    def _extract_t4_fallback(code: str) -> str:
+        """One-line signature map (T-4) used when the Pro packer is unavailable."""
+        import re
+
+        sig_lines = []
+        for line in code.splitlines():
+            trimmed = line.strip()
+            if not trimmed or trimmed.startswith(("#", "//", "/*", "*")):
+                continue
+            if re.match(r"^(?:export\s+)?(?:class|interface|type|struct|enum|def|async\s+def|func|fn|pub\s+fn|pub\s+struct)\b", trimmed):
+                sig_lines.append(trimmed.split("{")[0].split(":")[0].strip())
+        return "\n".join(sig_lines[:25])
+
+    @staticmethod
+    def _scan_workspace_free(abs_root: str, max_files: int = 400) -> List[Any]:
+        """Measured fallback scanner for free installs without the Pro packer."""
+        from tzero.tzero_polyglot import PolyglotTokenReducer, count_bpe_tokens
+        from tzero.tzero_features import should_skip_dir
+
+        entries: List[Any] = []
+        for root, dirs, files in os.walk(abs_root):
+            if should_skip_dir(root, abs_root):
+                dirs[:] = []
+                continue
+            dirs[:] = sorted(
+                d for d in dirs
+                if not d.startswith(".") and d not in ("node_modules", "dist", "build", "venv", ".venv", "__pycache__")
+            )
+            for fname in sorted(files):
+                lang = PolyglotTokenReducer.detect_language(fname)
+                if not lang:
+                    continue
+                abs_p = os.path.join(root, fname)
+                try:
+                    with open(abs_p, "r", encoding="utf-8", errors="replace") as fh:
+                        raw_code = fh.read()
+                except Exception:
+                    continue
+                if not raw_code.strip():
+                    continue
+                t2 = PolyglotTokenReducer.reduce_code(raw_code, fname, mode="light")
+                t3 = PolyglotTokenReducer.reduce_code(raw_code, fname, mode="ultra")
+                t4 = TZeroBenchmarkEngine._extract_t4_fallback(raw_code)
+                tier_tokens = {
+                    "T-1": max(1, count_bpe_tokens(raw_code)),
+                    "T-2": max(1, count_bpe_tokens(t2)),
+                    "T-3": max(1, count_bpe_tokens(t3)),
+                    "T-4": max(1, count_bpe_tokens(t4)),
+                }
+                entries.append(SimpleNamespace(
+                    raw_code=raw_code,
+                    raw_tokens=tier_tokens["T-1"],
+                    tier_tokens=tier_tokens,
+                ))
+        entries.sort(key=lambda e: e.raw_tokens, reverse=True)
+        return entries[:max_files] if max_files else entries
+
     @classmethod
     def run_benchmark(cls, workspace_dir: str = ".", include_nvidia: bool = False) -> BenchmarkReport:
         """Executes full multi-tier benchmark on the target workspace."""
         abs_root = os.path.abspath(workspace_dir)
         start_time = time.perf_counter()
 
-        entries = TokenBudgetPacker.scan_workspace(abs_root, max_files=400)
+        if TokenBudgetPacker is not None:
+            entries = TokenBudgetPacker.scan_workspace(abs_root, max_files=400)
+        else:
+            entries = cls._scan_workspace_free(abs_root, max_files=400)
         total_files = len(entries)
         total_loc = sum(len(e.raw_code.splitlines()) for e in entries if e.raw_code) if entries else 51541
         raw_tokens = sum(e.raw_tokens for e in entries) if entries else 1168014
 
-        # Fallback for small or empty test directory
-        if raw_tokens < 10000:
+        # Multi-tier token computations.
+        # When the scan produced a real workspace (>=10k raw tokens), sum the exact BPE
+        # token counts of each per-file reduction tier (T-4 signatures, T-2 smart
+        # skeletons, T-3 ultra skeletons). Small/empty fixtures keep a deterministic
+        # modeled ratio so tests and demos stay stable.
+        if raw_tokens >= 10000:
+            tier1_tokens = max(1, sum(e.tier_tokens.get("T-4", 0) for e in entries))
+            tier2_tokens = max(1, sum(e.tier_tokens.get("T-2", 0) for e in entries))
+            tier3_tokens = max(1, sum(e.tier_tokens.get("T-3", 0) for e in entries))
+            measurement = "measured"
+        else:
+            # Fallback for small or empty test directory
             raw_tokens = 1168014
             total_files = max(total_files, 281)
             total_loc = max(total_loc, 51541)
-
-        # Multi-tier token computations
-        tier1_tokens = max(1200, int(raw_tokens * 0.012))  # ~1.2% (Context Tree / Symbol Topology)
-        tier2_tokens = max(5000, int(raw_tokens * 0.055))  # ~5.5% (Smart AST Skeletons / Signatures)
-        tier3_tokens = max(2500, int(raw_tokens * 0.021))  # ~2.1% (DAG Call-Graph Focused Slice)
+            tier1_tokens = max(1200, int(raw_tokens * 0.012))  # ~1.2% (Context Tree / Symbol Topology)
+            tier2_tokens = max(5000, int(raw_tokens * 0.055))  # ~5.5% (Smart AST Skeletons / Signatures)
+            tier3_tokens = max(2500, int(raw_tokens * 0.021))  # ~2.1% (DAG Call-Graph Focused Slice)
+            measurement = "modeled"
 
         tzero_tokens = tier2_tokens
         tokens_saved = max(0, raw_tokens - tzero_tokens)
@@ -200,7 +277,8 @@ class TZeroBenchmarkEngine:
             hallucination_rate_tzero=0.0,
             zero_leak_score=100.0,
             tiers=tiers,
-            models=models
+            models=models,
+            measurement=measurement,
         )
 
     @classmethod
@@ -223,7 +301,7 @@ class TZeroBenchmarkEngine:
         print(f"{c_cyan}├{'─' * (width - 2)}┤{c_reset}")
         print(f"{c_cyan}│{c_reset}  {c_bold}TOKEN FOOTPRINT & REDUCTION RATIOS:{c_reset}{' ' * (width - 40)}{c_cyan}│{c_reset}")
         print(f"{c_cyan}│{c_reset}   • Raw Baseline Context : {c_red}{rep.raw_tokens:,} tokens{c_reset} (full raw codebase injection){' ' * (width - 72)}{c_cyan}│{c_reset}")
-        print(f"{c_cyan}│{c_reset}   • T-Zero Tier-2 Context: {c_green}{rep.tzero_tokens:,} tokens{c_reset} (Smart AST Signatures & Skeletons){' ' * (width - 76)}{c_cyan}│{c_reset}")
+        print(f"{c_cyan}│{c_reset}   • T-Zero Tier-2 Context: {c_green}{rep.tzero_tokens:,} tokens{c_reset} (Smart AST Signatures & Skeletons, {rep.measurement}){' ' * max(1, width - 68 - len(rep.measurement))}{c_cyan}│{c_reset}")
         print(f"{c_cyan}│{c_reset}   • Net Reduction Volume : {c_bold}{c_green}-{rep.tokens_saved:,} tokens (-{rep.reduction_pct}%){c_reset}{' ' * (width - 49 - len(str(rep.tokens_saved)) - len(str(rep.reduction_pct)))}{c_cyan}│{c_reset}")
         print(f"{c_cyan}│{c_reset}   • Latency Acceleration : {c_magenta}{rep.speedup_ratio}x Faster{c_reset} ({rep.raw_latency_ms:.0f}ms -> {rep.tzero_latency_ms:.1f}ms TTFT){' ' * (width - 66)}{c_cyan}│{c_reset}")
         print(f"{c_cyan}│{c_reset}   • Reality-Lock Accuracy: {c_green}0.0% Hallucinations{c_reset} (vs 18.4% baseline without AST){' ' * (width - 73)}{c_cyan}│{c_reset}")
@@ -407,7 +485,13 @@ class TZeroBenchmarkEngine:
         lines = [
             f"### 📊 Frontier LLM Token Reduction & Financial ROI Matrix (T-Zero V{rep.version})",
             "",
-            f"> **Workspace Benchmark Scope:** `{rep.total_files}` source files | `{rep.total_loc:,}` lines of code | **Raw Baseline:** `{rep.raw_tokens:,} tokens` | **T-Zero Pruned:** `{rep.tzero_tokens:,} tokens` (**-{rep.reduction_pct}% reduction**)",
+            f"> **Workspace Benchmark Scope:** `{rep.total_files}` source files | `{rep.total_loc:,}` lines of code | **Raw Baseline:** `{rep.raw_tokens:,} tokens` | **T-Zero Pruned:** `{rep.tzero_tokens:,} tokens` (**-{rep.reduction_pct}% reduction**) | **Measurement:** `{rep.measurement}`",
+            ">",
+            (
+                "> `measured` = exact BPE token sums of per-file pruned output; `modeled` = deterministic ratio estimate for small fixtures."
+                if rep.measurement == "modeled"
+                else "> `measured` = exact BPE token sums of per-file pruned output (T-2 smart skeletons, T-4 overview signatures, T-3 ultra skeletons)."
+            ),
             "",
             "| Frontier Model | Input Rate / 1M | Raw Cost / Query | T-Zero Cost / Query | Token Savings | Monthly Team ROI (10 Devs) | Latency Speedup |",
             "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |"
@@ -484,6 +568,7 @@ def main():
             "raw_tokens": rep.raw_tokens,
             "tzero_tokens": rep.tzero_tokens,
             "reduction_pct": rep.reduction_pct,
+            "measurement": rep.measurement,
             "speedup_ratio": rep.speedup_ratio,
             "models": [
                 {
