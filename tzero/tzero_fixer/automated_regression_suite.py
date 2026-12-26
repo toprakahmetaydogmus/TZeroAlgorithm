@@ -20,22 +20,13 @@ License: MIT (100% Free, Local Offline, Zero-Leak)
 from __future__ import annotations
 
 import ast
-import os
-import sys
-import tempfile
-from typing import Dict, List, Optional, Tuple, Any, Callable
+from typing import List, Optional
 from dataclasses import dataclass, field
 
-from tzero.tzero_fixer.models import (
-    DiagnosticCategory,
-    DiagnosticIssue,
-    HealAction,
-    SeverityLevel,
-)
+from tzero.tzero_fixer.models import DiagnosticCategory
 from tzero.tzero_fixer.ast_syntax_healer import ASTSyntaxHealer
 from tzero.tzero_fixer.ast_type_modernizer import ASTTypeModernizer
 from tzero.tzero_fixer.code_smells_healer import CodeSmellsHealer
-from tzero.tzero_fixer.import_graph_healer import ImportGraphHealer
 from tzero.tzero_fixer.security_zero_leak import SecurityZeroLeakDoctor
 from tzero.tzero_fixer.polyglot_config_healer import PolyglotConfigHealer
 from tzero.tzero_fixer.polyglot_linters import (
