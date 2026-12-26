@@ -15,7 +15,10 @@ import json
 from dataclasses import dataclass, field
 from typing import Dict, List, Any, Optional
 
-from tzero.tzero_packer import TokenBudgetPacker
+try:
+    from tzero.tzero_packer import TokenBudgetPacker
+except ImportError:  # Free wheel: the Token Budget Packer ships in tzero-pro.
+    TokenBudgetPacker = None
 
 
 @dataclass
@@ -64,7 +67,11 @@ class TokenCostCalculator:
     def calculate_cost(cls, workspace_dir: str = ".") -> CostReport:
         """Computes comprehensive cost and token reduction metrics for the workspace."""
         abs_root = os.path.abspath(workspace_dir)
-        entries = TokenBudgetPacker.scan_workspace(abs_root, max_files=200)
+        if TokenBudgetPacker is not None:
+            entries = TokenBudgetPacker.scan_workspace(abs_root, max_files=200)
+        else:
+            from tzero.tzero_benchmark import TZeroBenchmarkEngine
+            entries = TZeroBenchmarkEngine._scan_workspace_free(abs_root, max_files=200)
 
         raw_total = sum(e.raw_tokens for e in entries)
         # Pruned AST context token volume (averages T-2 / T-3 representations)
