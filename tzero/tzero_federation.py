@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Optional
 from tzero.tzero_features import should_skip_dir, should_skip_file
 from tzero.tzero_polyglot import PolyglotTokenReducer, count_bpe_tokens
 from tzero.tzero_security import ZeroLeakEngine
+from tzero.tzero_paths import path_within
 
 
 SCHEMA_VERSION = "1.0"
@@ -245,7 +246,7 @@ class FederationSyncEngine:
             safe_scip = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_scip)))
             if rel_scip == ".." or rel_scip.startswith(".." + os.sep) or os.path.isabs(rel_scip):
                 safe_scip = ""
-            elif os.path.commonpath([safe_scip, base_root]) != base_root:
+            elif not path_within(safe_scip, base_root):
                 safe_scip = ""
             if safe_scip and os.path.isfile(safe_scip):
                 try:
