@@ -22,6 +22,7 @@ import sys
 import time
 from dataclasses import dataclass, asdict
 from typing import Dict, List, Optional, Tuple, Any
+from tzero.tzero_paths import path_within
 
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
     try:
@@ -74,7 +75,7 @@ class ASTTokenBudgetOptimizer:
         if rel_ws == ".." or rel_ws.startswith(".." + os.sep) or os.path.isabs(rel_ws):
             raise ValueError(f"Workspace path outside allowed scope: {workspace_root}")
         abs_root = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_ws)))
-        if os.path.commonpath([abs_root, base_root]) != base_root:
+        if not path_within(abs_root, base_root):
             raise ValueError(f"Workspace path outside allowed scope: {workspace_root}")
         total_chars = 0
         file_count = 0
