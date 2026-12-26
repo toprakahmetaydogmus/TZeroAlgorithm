@@ -1765,7 +1765,7 @@ class TokenReducer:
     """Extracts functional headers, classes, and annotations while pruning internals across all languages."""
 
     @staticmethod
-    def reduce(code: str, file_path: str, mode: str = "ultra") -> str:
+    def reduce(code: str, file_path: str, mode: str = "ultra", include_security_guards: bool = True) -> str:
         if mode.lower() == "none":
             return code
             
@@ -1790,13 +1790,16 @@ class TokenReducer:
                     pass
         
         if ext == ".py":
-            return TokenReducer._reduce_python(code, mode)
+            return TokenReducer._reduce_python(code, mode, include_security_guards=include_security_guards)
         elif ext in (".js", ".ts", ".jsx", ".tsx", ".cjs", ".mjs"):
-            return PolyglotSignatureExtractor.reduce_typescript_javascript(code, mode)
+            reduced = PolyglotSignatureExtractor.reduce_typescript_javascript(code, mode)
+            return TokenReducer._append_security_hints(code, reduced, "//") if include_security_guards else reduced
         elif ext == ".go":
-            return PolyglotSignatureExtractor.reduce_go(code, mode)
+            reduced = PolyglotSignatureExtractor.reduce_go(code, mode)
+            return TokenReducer._append_security_hints(code, reduced, "//") if include_security_guards else reduced
         elif ext == ".rs":
-            return PolyglotSignatureExtractor.reduce_rust(code, mode)
+            reduced = PolyglotSignatureExtractor.reduce_rust(code, mode)
+            return TokenReducer._append_security_hints(code, reduced, "//") if include_security_guards else reduced
         elif ext == ".cs":
             from tzero.tzero_polyglot import PolyglotTokenReducer
             return PolyglotTokenReducer.reduce_code(code, filename=file_path, mode=mode)
@@ -1830,7 +1833,16 @@ class TokenReducer:
         return TokenReducer._default_trim(code)
 
     @staticmethod
-    def reduce_content(file_path: str, code: str, mode: str = "ultra") -> Tuple[str, float]:
+    def _append_security_hints(original: str, reduced: str, comment_prefix: str = "//") -> str:
+        """Append one-line SEC-HINT markers for risky calls found in pruned bodies."""
+        from tzero.tzero_sec_ast import format_hint_comments, security_hints
+        hints = security_hints(original.splitlines())
+        if not hints:
+            return reduced
+        return reduced + "\n" + "\n".join(format_hint_comments(hints, prefix=comment_prefix))
+
+    @staticmethod
+    def reduce_content(file_path: str, code: str, mode: str = "ultra", include_security_guards: bool = True) -> Tuple[str, float]:
         f_lower = file_path.lower()
         if f_lower.endswith((".sql", ".yaml", ".yml", ".tf", ".hcl")) or "dockerfile" in f_lower:
             try:
@@ -1844,13 +1856,13 @@ class TokenReducer:
                 return SmartMicroPatcher.compress_diff(code)
             except Exception:
                 pass
-        reduced = TokenReducer.reduce(code, file_path, mode)
+        reduced = TokenReducer.reduce(code, file_path, mode, include_security_guards=include_security_guards)
         orig_len = max(len(code), 1)
         savings = max(0.0, ((orig_len - len(reduced)) / orig_len) * 100.0)
         return reduced, round(savings, 2)
 
     @staticmethod
-    def _reduce_python(code: str, mode: str) -> str:
+    def _reduce_python(code: str, mode: str, include_security_guards: bool = True) -> str:
         mode_clean = mode.lower()
         if mode_clean in ("ultra", "balanced", "adaptive", "contract"):
             try:
@@ -1858,8 +1870,10 @@ class TokenReducer:
             except (SyntaxError, ValueError):
                 pass
             else:
+                from tzero.tzero_sec_ast import format_hint_comments, python_guard_line_numbers, security_hints
                 lines = code.splitlines()
                 preserved_lines = set()
+                injected_after: Dict[int, List[str]] = {}
 
                 for node in ast.walk(tree):
                     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
@@ -1875,6 +1889,20 @@ class TokenReducer:
                             )
                         end_line = max(node.lineno, body_start - 1)
                         preserved_lines.update(range(start_line, end_line + 1))
+
+                        # Security-aware extraction: keep early guard clauses and
+                        # summarize risky body calls as [SEC-HINT: ...] markers.
+                        if include_security_guards and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                            guard_lines = [ln for ln in python_guard_line_numbers(node) if ln > end_line]
+                            preserved_lines.update(guard_lines)
+                            fn_end = getattr(node, "end_lineno", len(lines)) or len(lines)
+                            hints = security_hints(lines[node.lineno - 1:fn_end])
+                            if hints:
+                                base_indent = re.match(r"\s*", lines[node.lineno - 1]).group(0)
+                                anchor = max(guard_lines) if guard_lines else end_line
+                                injected_after.setdefault(anchor, []).extend(
+                                    format_hint_comments(hints, indent=base_indent + "    ", prefix="#")
+                                )
 
                         # If ClassDef: preserve dataclass/Pydantic/TypedDict/Enum fields and class attributes!
                         if isinstance(node, ast.ClassDef):
@@ -1910,10 +1938,13 @@ class TokenReducer:
                             end_line = getattr(node, "end_lineno", node.lineno) or node.lineno
                             preserved_lines.update(range(start_line, end_line + 1))
 
-                return "\n".join(
-                    line for line_number, line in enumerate(lines, start=1)
-                    if line_number in preserved_lines
-                )
+                output_lines: List[str] = []
+                for line_number, line in enumerate(lines, start=1):
+                    if line_number in preserved_lines:
+                        output_lines.append(line)
+                    if line_number in injected_after:
+                        output_lines.extend(injected_after[line_number])
+                return "\n".join(output_lines)
 
         lines = code.splitlines()
         reduced = []
