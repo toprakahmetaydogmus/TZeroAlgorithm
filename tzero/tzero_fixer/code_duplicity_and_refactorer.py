@@ -17,15 +17,13 @@ from __future__ import annotations
 
 import ast
 import hashlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Tuple
 
 from tzero.tzero_fixer.models import (
     DiagnosticCategory,
     DiagnosticIssue,
-    DiffHunk,
-    HealAction,
     SeverityLevel,
 )
 
