@@ -1489,6 +1489,119 @@ def compute_metrics(x):
         </a>
         <span class="support-subtext">Same EVM wallet on Base, Arbitrum &amp; Ethereum: <code>0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5</code> &rarr; <code>toprakahmetileq@gmail.com</code></span>
       </div>
+
+      <!-- License Portal: Activate by TX Hash / Email + Save .tzerolic + Verify Key -->
+      <div id="license-portal" style="margin-top: 20px; padding: 18px; border-radius: 14px; background: rgba(9, 9, 11, 0.72); border: 1px solid rgba(255, 255, 255, 0.12);">
+        <h4 style="margin: 0 0 6px; font-size: 1rem; color: #fafafa;">License Portal — Activate, Verify &amp; Save <code>.tzerolic</code></h4>
+        <p style="margin: 0 0 12px; font-size: 0.84rem; color: #a1a1aa;">Bind your license to your email, verify any <code>TZERO1.</code> key locally in your browser, or download <code>.tzerolic</code> straight to your PC.</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;">
+          <div style="padding: 12px; border-radius: 10px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.08);">
+            <div style="font-size: 0.82rem; font-weight: 600; color: #34d399; margin-bottom: 8px;">1) Activate Paid TX Hash</div>
+            <input id="tz-portal-email" type="email" placeholder="buyer@company.com (optional email binding)" style="width:100%; margin-bottom:8px; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:#09090b; color:#fafafa; font-size:0.82rem;">
+            <input id="tz-portal-tx" type="text" placeholder="0x... transaction hash" style="width:100%; margin-bottom:8px; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:#09090b; color:#fafafa; font-family:monospace; font-size:0.8rem;">
+            <select id="tz-portal-chain" style="width:100%; margin-bottom:8px; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:#09090b; color:#fafafa; font-size:0.82rem;">
+              <option value="base">Base (USDC — ~$0.01 gas, recommended)</option>
+              <option value="arbitrum">Arbitrum One (USDC — ~$0.01 gas)</option>
+              <option value="ethereum">Ethereum Mainnet (ETH / USDC / USDT)</option>
+            </select>
+            <button type="button" id="tz-portal-activate-btn" class="btn btn-send-crypto" style="width:100%; cursor:pointer;">Verify Payment &amp; Issue Key</button>
+            <div id="tz-portal-activate-out" style="margin-top:8px; font-size:0.78rem; color:#cbd5e1; word-break:break-all;"></div>
+            <div id="tz-portal-save-row" style="display:none; gap:8px; margin-top:8px;">
+              <button type="button" id="tz-portal-copy-btn" class="btn btn-outline-sm" style="cursor:pointer;">Copy Key</button>
+              <button type="button" id="tz-portal-dl-btn" class="btn btn-outline-sm" style="cursor:pointer;">Download .tzerolic</button>
+            </div>
+          </div>
+
+          <div style="padding: 12px; border-radius: 10px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.08);">
+            <div style="font-size: 0.82rem; font-weight: 600; color: #38bdf8; margin-bottom: 8px;">2) Check Existing License Key</div>
+            <textarea id="tz-portal-key" rows="4" placeholder="Paste TZERO1.<payload>.<sig>" style="width:100%; margin-bottom:8px; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.14); background:#09090b; color:#fafafa; font-family:monospace; font-size:0.78rem; resize:vertical;"></textarea>
+            <button type="button" id="tz-portal-check-btn" class="btn btn-wallet-link" style="width:100%; cursor:pointer;">Inspect Key Details</button>
+            <div id="tz-portal-check-out" style="margin-top:8px; font-size:0.78rem; color:#cbd5e1; line-height:1.45;"></div>
+          </div>
+        </div>
+      </div>
+      <script>
+      (function () {
+        var issuedToken = "";
+        var actBtn = document.getElementById("tz-portal-activate-btn");
+        var actOut = document.getElementById("tz-portal-activate-out");
+        var saveRow = document.getElementById("tz-portal-save-row");
+        var copyBtn = document.getElementById("tz-portal-copy-btn");
+        var dlBtn = document.getElementById("tz-portal-dl-btn");
+        var chkBtn = document.getElementById("tz-portal-check-btn");
+        var chkOut = document.getElementById("tz-portal-check-out");
+
+        if (actBtn) {
+          actBtn.addEventListener("click", async function () {
+            var txHash = (document.getElementById("tz-portal-tx").value || "").trim();
+            var chain = document.getElementById("tz-portal-chain").value || "base";
+            var subject = (document.getElementById("tz-portal-email").value || "").trim();
+            if (!/^0x[0-9a-fA-F]{64}$/.test(txHash)) {
+              actOut.textContent = "Please enter a valid 0x transaction hash (66 chars).";
+              return;
+            }
+            actOut.textContent = "Verifying on " + chain + "...";
+            saveRow.style.display = "none";
+            try {
+              var res = await fetch("/api/verify-eth", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ txHash: txHash, chain: chain, subject: subject || undefined })
+              });
+              var data = await res.json();
+              if (!res.ok || !data.token) {
+                actOut.textContent = data.error || "Verification failed.";
+                return;
+              }
+              issuedToken = data.token;
+              actOut.textContent = "Active! Plan: " + data.plan + " · Expires: " + data.expires_at;
+              saveRow.style.display = "flex";
+            } catch (e) {
+              actOut.textContent = "Network error while verifying transaction.";
+            }
+          });
+        }
+        if (copyBtn) {
+          copyBtn.addEventListener("click", function () {
+            if (issuedToken && navigator.clipboard) {
+              navigator.clipboard.writeText(issuedToken).catch(function () {});
+              copyBtn.textContent = "Copied";
+              setTimeout(function () { copyBtn.textContent = "Copy Key"; }, 1500);
+            }
+          });
+        }
+        if (dlBtn) {
+          dlBtn.addEventListener("click", function () {
+            if (!issuedToken) return;
+            var blob = new Blob(["# TZeroAlgorithm Pro License\n" + issuedToken + "\n"], { type: "text/plain" });
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = ".tzerolic";
+            a.click();
+          });
+        }
+        if (chkBtn) {
+          chkBtn.addEventListener("click", function () {
+            var raw = (document.getElementById("tz-portal-key").value || "").trim();
+            var parts = raw.split(".");
+            if (parts.length !== 3 || parts[0] !== "TZERO1") {
+              chkOut.textContent = "Invalid format. Expected TZERO1.<payload>.<sig>.";
+              return;
+            }
+            try {
+              var b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+              b64 += "=".repeat((4 - (b64.length % 4)) % 4);
+              var p = JSON.parse(atob(b64));
+              var expMs = typeof p.exp === "number" ? p.exp * 1000 : Date.parse(p.expires_at || "");
+              var daysLeft = isFinite(expMs) ? Math.max(0, Math.ceil((expMs - Date.now()) / 86400000)) : "?";
+              chkOut.textContent = "Plan: " + (p.plan || p.tier) + " · Email/Sub: " + (p.sub || p.org || "n/a") + " · Days left: " + daysLeft + " · Max devices: " + (p.maxDevices || p.seats || 3);
+            } catch (e) {
+              chkOut.textContent = "Could not decode license payload.";
+            }
+          });
+        }
+      })();
+      </script>
     </div>
   </section>
 
