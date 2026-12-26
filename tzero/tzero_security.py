@@ -381,6 +381,19 @@ class ZeroLeakEngine:
         "hash", "fixture", "mock", "dummy", "example",
     )
     HEX_SHA_RE = re.compile(r"^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$")
+    # Workspace scanning exclusions (lockfiles, compiled output, fixtures).
+    LOCKFILES = {
+        "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml",
+        "cargo.lock", "poetry.lock", "uv.lock", "pipfile.lock", "go.sum",
+        "gemfile.lock", "composer.lock", "bun.lockb",
+    }
+    COMPILED_SUFFIXES = (".min.js", ".min.css", ".map", ".pyc", ".pyo", ".d.ts")
+    TEST_DIR_NAMES = {"tests", "test", "fixtures", "__mocks__", "__snapshots__", "spec", "specs"}
+    TEST_FILE_SUFFIXES = (".test.js", ".test.ts", ".test.tsx", ".test.py", ".spec.js", ".spec.ts", ".spec.tsx", ".spec.py")
+    DEFAULT_IGNORED_DIRS = {
+        "__pycache__", "venv", ".venv", "node_modules", "dist", "build", ".git",
+        "coverage", ".pytest_cache", ".mypy_cache", ".ruff_cache", "target", "out",
+    }
     _PEM_BEGIN_RE = re.compile(r"-----BEGIN (?:[A-Z0-9 ]{1,32} )?PRIVATE KEY-----")
     _PEM_END_RE = re.compile(r"-----END (?:[A-Z0-9 ]{1,32} )?PRIVATE KEY-----")
 
@@ -695,15 +708,31 @@ class ZeroLeakEngine:
         }
 
     @classmethod
-    def scan_workspace(cls, workspace_dir: str = ".", exclude_tests: bool = True) -> dict:
-        """Scans a workspace directory for any hardcoded secrets and returns violations dict."""
+    def scan_workspace(
+        cls,
+        workspace_dir: str = ".",
+        exclude_tests: bool = True,
+        include_tests: Optional[bool] = None,
+    ) -> dict:
+        """Scans a workspace directory for any hardcoded secrets and returns violations dict.
+
+        Lockfiles, compiled/minified outputs and coverage caches are skipped by
+        default. Test directories and ``*.test.*`` / ``*.spec.*`` files are
+        excluded unless ``include_tests=True`` or ``exclude_tests=False``.
+        """
+        include = (not exclude_tests) if include_tests is None else bool(include_tests)
         files_map = {}
-        ignored_dirs = {"__pycache__", "venv", ".venv", "node_modules", "dist", "build", ".git"}
-        if exclude_tests:
-            ignored_dirs.update({"tests", "test", "fixtures"})
+        ignored_dirs = set(cls.DEFAULT_IGNORED_DIRS)
+        if not include:
+            ignored_dirs.update(cls.TEST_DIR_NAMES)
         for root, dirs, files in os.walk(workspace_dir):
             dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ignored_dirs]
             for f in files:
+                fl = f.lower()
+                if fl in cls.LOCKFILES or fl.endswith(cls.COMPILED_SUFFIXES):
+                    continue
+                if not include and fl.endswith(cls.TEST_FILE_SUFFIXES):
+                    continue
                 if f.endswith((".py", ".js", ".ts", ".json", ".yaml", ".yml", ".env.example", ".sh", ".toml", ".txt")):
                     fp = os.path.join(root, f)
                     try:
@@ -827,9 +856,14 @@ class ZeroLeakEngine:
         }
 
     @classmethod
-    def scan_to_sarif(cls, root_dir: str, exclude_tests: bool = True) -> Dict[str, Any]:
+    def scan_to_sarif(
+        cls,
+        root_dir: str,
+        exclude_tests: bool = True,
+        include_tests: Optional[bool] = None,
+    ) -> Dict[str, Any]:
         """Scan a workspace directory and return a SARIF 2.1.0 JSON report."""
-        scan_result = cls.scan_workspace(root_dir, exclude_tests=exclude_tests)
+        scan_result = cls.scan_workspace(root_dir, exclude_tests=exclude_tests, include_tests=include_tests)
         return cls.to_sarif(scan_result.get("violations", []), base_dir=root_dir)
 
     @classmethod
