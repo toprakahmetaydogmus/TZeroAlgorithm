@@ -15,17 +15,13 @@ License: MIT (100% Free, Local Offline, Zero-Leak)
 
 from __future__ import annotations
 
-import json
-import os
 import re
-from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Set, Tuple
 
 from tzero.tzero_fixer.models import (
     DiagnosticCategory,
     DiagnosticIssue,
-    DiffHunk,
     HealAction,
     SeverityLevel,
 )
