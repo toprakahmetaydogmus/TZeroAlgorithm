@@ -9721,7 +9721,7 @@ def _merge_sarif_runs(sarif_doc: Dict[str, Any], target_dir: str, rule_defs: Dic
             sarif_results.append(entry)
 
 
-def run_audit_cli(target_dir: str, output_format: str = "text"):
+def run_audit_cli(target_dir: str, output_format: str = "text", include_tests: bool = False):
     target_path = os.path.abspath(target_dir)
     is_single_file = os.path.isfile(target_path)
     scan_root = os.path.dirname(target_path) or "." if is_single_file else target_path
@@ -9761,6 +9761,30 @@ def run_audit_cli(target_dir: str, output_format: str = "text"):
                     rel_path = os.path.relpath(full_path, scan_root).replace("\\", "/")
                     _audit_single_py(full_path, rel_path)
 
+    if output_format in ("json", "text"):
+        # Merge Zero-Leak secret findings (AST-only output never contained them).
+        try:
+            from tzero.tzero_security import ZeroLeakEngine
+            if is_single_file:
+                zl_scan = ZeroLeakEngine.scan_files_map(
+                    {single_file_rel or os.path.basename(target_path): single_file_code or ""}
+                )
+            else:
+                zl_scan = ZeroLeakEngine.scan_workspace(scan_root, include_tests=include_tests)
+            for v in (zl_scan.get("violations", []) if isinstance(zl_scan, dict) else []):
+                rel_v = str(v.get("file", ""))
+                if rel_v and os.path.isabs(rel_v):
+                    rel_v = os.path.relpath(rel_v, scan_root).replace("\\", "/")
+                all_issues.append((rel_v, {
+                    "severity": v.get("severity", "HIGH"),
+                    "line": v.get("line", 0),
+                    "msg": f"[T-001 Zero-Leak] {v.get('type') or v.get('description', '')}".strip(),
+                    "ref": v.get("rule_id") or "SEC-LEAK",
+                    "confidence": v.get("confidence", 0.98),
+                }))
+        except Exception:
+            pass
+
     if output_format == "json":
         report = {
             "audited_files": py_files,
@@ -9771,7 +9795,8 @@ def run_audit_cli(target_dir: str, output_format: str = "text"):
                     "line": issue.get("line", 0),
                     "severity": issue.get("severity", "INFO"),
                     "message": issue.get("msg") or issue.get("message", ""),
-                    "rule": issue.get("ref", "AST-Audit")
+                    "rule": issue.get("ref", "AST-Audit"),
+                    "confidence": issue.get("confidence"),
                 }
                 for file_rel, issue in all_issues
             ]
@@ -9824,11 +9849,11 @@ def run_audit_cli(target_dir: str, output_format: str = "text"):
                     except Exception:
                         merged_via_to_sarif = False
             elif callable(scan_to_sarif_fn):
-                _merge_sarif_runs(scan_to_sarif_fn(scan_root), scan_root, rule_defs, sarif_results)
+                _merge_sarif_runs(scan_to_sarif_fn(scan_root, include_tests=include_tests), scan_root, rule_defs, sarif_results)
                 merged_via_to_sarif = True
                 violations = []
             else:
-                zl_scan = ZeroLeakEngine.scan_workspace(scan_root, exclude_tests=True)
+                zl_scan = ZeroLeakEngine.scan_workspace(scan_root, include_tests=include_tests)
                 violations = zl_scan.get("violations", []) if isinstance(zl_scan, dict) else []
                 merged_via_to_sarif = False
                 if callable(to_sarif_fn):
@@ -11160,6 +11185,7 @@ Using T-Zero commercially or want Pro features? Get a license: https://tzero-ind
     parser.add_argument("--benchmark", nargs="?", const=".", default=None, metavar="PATH", help="Run multi-model token reduction, latency & ROI benchmark (Claude, GPT-4o, Gemini, DeepSeek)")
     parser.add_argument("--benchmark-svg", action="store_true", help="Generate animated macOS terminal SVG recording of benchmark for README")
     parser.add_argument("--max-files", type=int, default=None, metavar="N", help="Cap files scanned by --benchmark (default 400; 0 = unlimited)")
+    parser.add_argument("--include-tests", action="store_true", help="Include test directories/fixtures in --audit secret scanning")
     parser.add_argument("--task-benchmark", action="store_true", help="Run empirical task-completion & BPE tokenizer benchmark (tiktoken)")
     parser.add_argument("--benchmark-suite", choices=["core", "adversarial"], default="core", help="Task benchmark suite selection (core or 8-task adversarial)")
     parser.add_argument("--ollama-model", default=None, metavar="MODEL", help="Optional local Ollama model tag for live prompt/completion accuracy benchmark")
@@ -12518,7 +12544,11 @@ If this open-source tool helped you, please consider giving us a ⭐ on GitHub:
             cli_args.append("--json")
         sys.exit(run_agency_cli(cli_args))
     elif args.audit is not None:
-        run_audit_cli(args.audit or args.dir, output_format=getattr(args, "format", "text"))
+        run_audit_cli(
+            args.audit or args.dir,
+            output_format=getattr(args, "format", "text"),
+            include_tests=getattr(args, "include_tests", False),
+        )
     elif args.export_agents is not None:
         run_export_cli(args.dir, "agents", args.export_agents)
     elif args.export_arch is not None:
