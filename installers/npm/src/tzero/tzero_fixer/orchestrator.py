@@ -18,26 +18,22 @@ Author: Toprak Ahmet Aydogmus (Siber Akademi)
 Version: 10.5.0
 """
 
-import json
 import os
 import shutil
 import sys
 import time
 import uuid
-from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import List, Optional, Set
 
 from .ast_syntax_healer import ASTSyntaxHealer
 from .code_smells_healer import CodeSmellsHealer
 from .git_advanced_surgeon import GitAdvancedSurgeon
-from .hardware_and_disk_doctor import HardwareAndDiskSurgeon
 from .import_graph_healer import ImportGraphHealer
 from .models import (
     DiagnosticCategory,
     DiagnosticIssue,
     DiagnosticReport,
-    EnvironmentSnapshot,
     HealAction,
     HealReport,
     RollbackManifest,
