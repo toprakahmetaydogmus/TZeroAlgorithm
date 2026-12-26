@@ -209,10 +209,10 @@ class TZeroBenchmarkEngine:
         raw_tokens = sum(e.raw_tokens for e in entries) if entries else 1168014
 
         # Multi-tier token computations.
-        # When the scan produced a real workspace (>=10k raw tokens), sum the exact BPE
-        # token counts of each per-file reduction tier (T-4 signatures, T-2 smart
-        # skeletons, T-3 ultra skeletons). Small/empty fixtures keep a deterministic
-        # modeled ratio so tests and demos stay stable.
+        # When the scan produced any real source files, sum the exact BPE token
+        # counts of each per-file reduction tier (T-4 signatures, T-2 smart
+        # skeletons, T-3 ultra skeletons). Only empty directories keep a
+        # deterministic modeled ratio so demo output stays stable.
         if entries:
             # Real files were scanned: always sum the actual per-file BPE tiers.
             # (Workspaces are capped by max_files, so this stays fast and honest.)
@@ -522,7 +522,7 @@ class TZeroBenchmarkEngine:
             f"> **Workspace Benchmark Scope:** `{rep.total_files}` source files | `{rep.total_loc:,}` lines of code | **Raw Baseline:** `{rep.raw_tokens:,} tokens` | **T-Zero Pruned:** `{rep.tzero_tokens:,} tokens` (**-{rep.reduction_pct}% reduction**) | **Measurement:** `{rep.measurement}` | **Tokenizer:** `{rep.tokenizer}`",
             ">",
             (
-                "> `measured` = exact BPE token sums of per-file pruned output; `modeled` = deterministic ratio estimate for small fixtures."
+                "> `measured` = exact BPE token sums of per-file pruned output; `modeled` = deterministic ratio estimate for empty directories."
                 if rep.measurement == "modeled"
                 else "> `measured` = exact BPE token sums of per-file pruned output (T-2 smart skeletons, T-4 overview signatures, T-3 ultra skeletons)."
             ),
