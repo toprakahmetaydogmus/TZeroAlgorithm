@@ -25,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Union
+from tzero.tzero_paths import path_within
 
 
 def _truthy_env(name: str) -> bool:
@@ -35,7 +36,7 @@ def _is_under_dir(path: str, parent: str) -> bool:
     try:
         p = os.path.realpath(path)
         d = os.path.realpath(parent)
-        return os.path.commonpath([p, d]) == d
+        return path_within(p, d)
     except (ValueError, OSError):
         return False
 
@@ -1842,7 +1843,7 @@ class AgentKernelSandbox:
         for p in all_paths:
             abs_p = os.path.abspath(str(p))
             try:
-                if os.path.commonpath([self.workspace_dir, abs_p]) != self.workspace_dir:
+                if not path_within(abs_p, self.workspace_dir):
                     return {
                         "allowed": False,
                         "reason": f"Blocked path outside workspace sandbox: {p}",
