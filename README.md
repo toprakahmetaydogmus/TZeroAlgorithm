@@ -578,6 +578,9 @@ PY
 
 # 3) Exact tokenizer-backed workspace scan (`tokenizer` field names the counter used)
 tzero --scan . --format json
+
+# 4) Regenerate the terminal SVG in assets/ from the measured scan
+python -m tzero.tzero_benchmark .
 ```
 
 The benchmark uses `o200k_base` (gpt-4o profile); the November 14 report used `cl100k_base`. Both encodings are accepted by `--symbol-context --context-encoding` and `tiktoken` is an optional extra (`tzero-mcp[tokenizer]`) — without it, T-Zero falls back to a `len(text) / 3.8` character heuristic and the scan JSON reports `"tokenizer": "approx_chars_div_3.8"`.
