@@ -16,6 +16,7 @@ include SECURITY-REVIEW.md
 recursive-include docs/releases *.md
 include AGENTS.md
 include docs/README.tr.md
+include docs/ARCHITECTURE.md
 include docs/README.ja.md
 include docs/README.zh.md
 include docs/CITATION.cff
