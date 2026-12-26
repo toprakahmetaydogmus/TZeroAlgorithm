@@ -24,13 +24,13 @@ class TestToolDescriptions(unittest.TestCase):
 
     def test_verify_security_guard_documents_detection_and_redaction(self):
         desc = self.tools["verify_security_guard"].description
-        for needle in ("Shannon", "redacted", "network", "Parameters:", "When to use:", "When NOT to use:", "Returns:"):
+        for needle in ("Shannon", "redacted", "masked", "tzero:ignore", "Parameters:", "When to use:", "When NOT to use:", "Returns:"):
             self.assertIn(needle, desc)
-        self.assertGreater(len(desc), 1200)
+        self.assertGreater(len(desc), 800)
 
     def test_search_tools_documents_mode_aware_catalog(self):
         desc = self.tools["search_tools"].description
-        for needle in ("tool-surface mode", "limit", "Deterministic", "When NOT to use:"):
+        for needle in ("tool-surface mode", "limit", "deterministic", "When NOT to use:"):
             self.assertIn(needle, desc)
 
     def test_every_canonical_tool_has_annotations_and_structured_description(self):

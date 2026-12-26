@@ -314,6 +314,33 @@ def _format_secret_finding(leak: Dict[str, Any]) -> str:
     )
 
 
+def _format_token_cost_report(token_count: int, source_desc: str) -> str:
+    """Render the per-provider token cost table shared by estimate_token_cost paths."""
+    tokens = max(0, int(token_count))
+    out = [
+        "# 💰 T-Zero Token & API Cost Estimation\n",
+        f"- **Target Source:** {source_desc}",
+        f"- **Calculated Token Volume:** **{tokens:,} tokens**\n",
+        "| AI Provider | Rate per 1M Tokens | Estimated Cost (USD) |",
+        "|:------------|:-------------------|:---------------------|",
+    ]
+    providers = [
+        ("OpenAI (GPT-4o)", "OpenAI"),
+        ("Anthropic (Claude 3.7 Sonnet)", "Anthropic"),
+        ("Groq (Llama-3.3-70B)", "Groq"),
+        ("NVIDIA NIM (DeepSeek / Nemotron)", "NVIDIA NIM"),
+        ("Ollama (Local Private)", "Ollama (Local)"),
+    ]
+    for display_name, prov_key in providers:
+        rate = PROVIDER_COST_PER_MILLION.get(prov_key, 0.0)
+        cost = calculate_token_cost(tokens, prov_key)
+        rate_str = f"${rate:.2f}" if rate > 0 else "FREE ($0.00)"
+        cost_str = f"${cost:.4f}" if cost > 0 else "$0.0000"
+        out.append(f"| {display_name} | {rate_str} | **{cost_str}** |")
+    out.append("\n> [TIP] Running with `reduction_mode='ultra'` typically reduces token costs by **80% to 95%**.")
+    return "\n".join(out)
+
+
 def create_mcp_server():
     """Initializes and registers all T-Zero tools and prompts on the MCP server instance."""
     if ServerClass is None:
@@ -1076,31 +1103,7 @@ def create_mcp_server():
             source_desc = f"Context tree from `{abs_root}` ({len(files)} files, mode={reduction_mode})"
 
         tokens = count_tokens_precise(target_text)
-        out = [
-            f"# 💰 T-Zero Token & API Cost Estimation\n",
-            f"- **Target Source:** {source_desc}",
-            f"- **Calculated Token Volume:** **{tokens:,} tokens**\n",
-            "| AI Provider | Rate per 1M Tokens | Estimated Cost (USD) |",
-            "|:------------|:-------------------|:---------------------|"
-        ]
-
-        providers = [
-            ("OpenAI (GPT-4o)", "OpenAI"),
-            ("Anthropic (Claude 3.7 Sonnet)", "Anthropic"),
-            ("Groq (Llama-3.3-70B)", "Groq"),
-            ("NVIDIA NIM (DeepSeek / Nemotron)", "NVIDIA NIM"),
-            ("Ollama (Local Private)", "Ollama (Local)"),
-        ]
-
-        for display_name, prov_key in providers:
-            rate = PROVIDER_COST_PER_MILLION.get(prov_key, 0.0)
-            cost = calculate_token_cost(tokens, prov_key)
-            rate_str = f"${rate:.2f}" if rate > 0 else "FREE ($0.00)"
-            cost_str = f"${cost:.4f}" if cost > 0 else "$0.0000"
-            out.append(f"| {display_name} | {rate_str} | **{cost_str}** |")
-
-        out.append("\n> [TIP] Running with `reduction_mode='ultra'` typically reduces token costs by **80% to 95%**.")
-        return "\n".join(out)
+        return _format_token_cost_report(tokens, source_desc)
 
     # -------------------------------------------------------------------------
     # TOOL 9: analyze_change_impact
@@ -3005,40 +3008,29 @@ def create_mcp_server():
         name="build_project_context",
         title="Build Hierarchical AST Codebase Context Tree",
         description=(
-            "Returns repository-wide context or a selected context view without persisting an index; distinguishing from 'build_ast_snapshot' which writes a cache and 'generate_architectural_passport' which analyzes one Python file.\n"
+            "Returns repository-wide context or a selected context view without persisting an index, distinguishing from 'build_ast_snapshot' which writes a cache and 'generate_architectural_passport' which analyzes one Python file.\n"
             "\n"
             "Parameters:\n"
-            "- `project_root`: File system directory path; accepts relative or absolute paths, resolving symlinks and automatically skipping .git, node_modules, venv, and binary artifacts.\n"
-            "- `context_type`: Structural format selector: 'tree' emits full 4-tier AST architecture; 'repo_map' builds compact PageRank-ranked symbol table; 'skeleton' outputs target file implementation with 1st-degree callers/callees; 'zero_waste_prompt' formats prompt-ready AST prefix; 'incremental_diff' isolates git diff context.\n"
-            "- `focus_file`: Relative or absolute file path to anchor 1st-degree dependency skeletons when context_type is 'skeleton' or 'incremental_diff'; ignored when context_type is 'tree'.\n"
-            "- `reduction_mode`: AST pruning depth: 'ultra' preserves type signatures, classes, methods, and docstrings while removing function bodies (80-95% compression); 'balanced' retains control-flow branch headers; 'none' includes raw source code without pruning.\n"
-            "- `max_tokens`: Soft token ceiling (1,000 to 128,000); tree generation prioritizes core architectural layers and truncates leaf utility modules first if budget binds.\n"
-            "- `include_file_contents`: Set True to append AST-pruned source bodies; set False for pure directory and class hierarchy outlines with lowest token footprint.\n"
+            "- `project_root` accepts relative or absolute paths. `focus_file` applies only to 'skeleton' and 'incremental_diff'; `reduction_mode` and `include_file_contents` affect only 'tree'; `max_tokens` caps 'tree' and 'repo_map' and marks lower-priority modules truncated first; unknown `context_type` values fall back to 'tree'.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: Strictly read-only; reads filesystem AST without modifying files, caches, or disk state.\n"
-            "- Idempotency: Deterministic; identical workspace revisions yield bit-for-bit identical context payloads.\n"
-            "- Privacy & Network: 100% offline local processing; zero cloud API calls, telemetry, or external network egress.\n"
-            "- Performance & Resources: Executes in <500ms for 500 files consuming <50MB RAM; thread-safe with zero rate limits.\n"
-            "- Auth: Zero authentication, API keys, or cloud credentials required.\n"
-            "- Return Structure: Emits complete Markdown document with '# Repository Architecture', '# Module Dependencies', and token telemetry; no pagination required.\n"
-            "- Error Handling: Returns non-crashing warning document with troubleshooting steps if path is empty or contains no supported language source files.\n"
+            "- Non-existent directories return an error string and directories with no analyzable files return a warning instead of raising.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Ingest codebase architecture, symbol tables, focus file skeletons, or zero-waste prompt context at the start of an agent session or major refactor to save 80-95% context tokens.\n"
-            "- When NOT to use: Do not use for stripping implementation bodies from an in-memory code string or diff patch (use 'prune_code_snippet' instead); do not use for targeted keyword or semantic identifier lookup across code (use 'search_codebase' instead).\n"
+            "When to use: Ingest architecture, symbol tables, or a focus-file skeleton at the start of a session or major refactor.\n"
+            "When NOT to use: To strip bodies from an in-memory string or diff use 'prune_code_snippet' instead; for keyword or symbol lookup use 'search_codebase' instead.\n"
             "\n"
-            "Returns: Structured Markdown document featuring '# Repository Architecture (T-1)', '# Module Dependencies (T-2)', '# AST Signatures (T-3)', '# Architectural Rules (T-4)', and quantitative token savings metrics.\n"
+            "Returns: Markdown document with architecture, module dependencies, AST signatures, and token metrics."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def build_project_context(
-        project_root: Annotated[str, Field(default=".", description="Target repository root path to scan (default: current working directory).")] = ".",
-        context_type: Annotated[str, Field(default="tree", description="Context generation mode: 'tree' for hierarchical multi-tier AST tree, 'repo_map' for compact symbol index, 'skeleton' for focus-file implementation with 1st-degree caller/callee skeletons, 'zero_waste_prompt' for agent prompt prefix with pruned AST, 'incremental_diff' for git diff context.")] = "tree",
-        focus_file: Annotated[str, Field(default="", description="Optional path to a focus file when context_type is 'skeleton' or 'incremental_diff'.")] = "",
-        reduction_mode: Annotated[str, Field(default="ultra", description="AST reduction level: 'ultra' for signatures & docstrings (80-95% reduction), 'balanced' for signatures + control headers, 'none' for verbatim source.")] = "ultra",
-        max_tokens: Annotated[int, Field(default=64000, description="Upper token budget threshold for returned context.")] = 64000,
-        include_file_contents: Annotated[bool, Field(default=True, description="When True, includes AST-reduced file bodies; when False, emits directory hierarchy only.")] = True
+        project_root: Annotated[str, Field(default=".", description="Directory to scan; relative paths resolve from the server working directory. Symlinks are resolved; .git, node_modules, venv, and binary artifacts are skipped.")] = ".",
+        context_type: Annotated[str, Field(default="tree", description="Payload shape to build: 'tree' (4-tier AST outline), 'repo_map' (ranked symbol index), 'skeleton' (focus file with 1st-degree neighbors), 'zero_waste_prompt' (prompt prefix), or 'incremental_diff' (git diff); unknown values fall back to 'tree'.", json_schema_extra={"enum": ["tree", "repo_map", "skeleton", "zero_waste_prompt", "incremental_diff"]})] = "tree",
+        focus_file: Annotated[str, Field(default="", description="Target file for 'skeleton' (default 'app.py') or diff ref for 'incremental_diff' (default 'HEAD~1'); ignored by other modes.")] = "",
+        reduction_mode: Annotated[str, Field(default="ultra", description="Pruning depth for the 'tree' mode: 'ultra' keeps signatures and docstrings, 'balanced' adds control-flow headers, 'none' keeps verbatim source.", json_schema_extra={"enum": ["ultra", "balanced", "none"]})] = "ultra",
+        max_tokens: Annotated[int, Field(default=64000, description="Soft token ceiling for 'tree' and 'repo_map'; 'tree' keeps high-PageRank and recent files first and marks truncated modules.")] = 64000,
+        include_file_contents: Annotated[bool, Field(default=True, description="For 'tree': when False, emits only the directory and class outline (no file bodies).")] = True
     ) -> str:
         """Builds a token-optimized AST context payload for LLM prompts across hierarchy tiers."""
         c_type = (context_type or "tree").lower().strip()
@@ -3071,32 +3063,26 @@ def create_mcp_server():
         name="prune_code_snippet",
         title="Prune In-Memory Code Snippet to AST Signatures",
         description=(
-            "Prunes implementation bodies from in-memory code snippets, API schemas, or unified diff streams while preserving AST interfaces, type annotations, and function signatures, distinguishing from 'build_project_context' and 'audit_code_quality' by stripping function bodies in memory rather than scanning repository file trees or auditing code quality.\n"
+            "Prunes implementation bodies from in-memory code, schemas, or unified diffs to AST signatures, distinguishing from 'build_project_context' (disk trees) and 'audit_code_quality' (quality checks).\n"
             "\n"
             "Parameters:\n"
-            "- `code` (str, required): Raw source code, schema definition (JSON/YAML), or unified diff text to compress.\n"
-            "- `file_name_or_lang` (str, optional, default='snippet.py'): File name or language extension (e.g. 'service.ts', '.go', '.rs', 'schema.json') to select appropriate AST parser.\n"
-            "- `reduction_mode` (str, optional, default='ultra'): AST reduction level: 'ultra' for signatures only, 'balanced' for signatures + control structures, 'micro_patch' for surgical unified diff pruning.\n"
+            "- `file_name_or_lang` selects the parser; a `.diff`/`.patch` extension or diff-shaped `code` routes to diff pruning regardless of `reduction_mode`. Empty `code` returns a warning.\n"
             "\n"
             "Behavior:\n"
-            "- Read-only: Processes in-memory text buffers without touching disk files.\n"
-            "- Idempotent: Deterministic AST reduction for identical code inputs.\n"
-            "- 100% Offline: Local AST and regex parsers for Python, TypeScript, Go, Rust, Java, C#, C++, SQL, JSON, YAML.\n"
-            "- Auth & Rate Limits: Zero authentication or credentials required; execution latency <10ms.\n"
-            "- Error Handling: Gracefully falls back to regex line pruning if parser encounters malformed syntax.\n"
+            "- Security-aware pruning keeps decorators, early guard clauses, validation calls, and `[SEC-HINT: ...]` markers for risky calls; malformed input falls back to line-based extraction.\n"
+            "- Does not read files from disk; no credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Compress raw code strings, function definitions, SQL queries, or diff patches before embedding them in an LLM prompt to achieve 80-95% token savings.\n"
-            "- When NOT to use: Do not use for scanning full repository files or building hierarchical project context from disk (use 'build_project_context' instead); do not use for detecting code duplication across modules (use 'audit_code_quality' instead).\n"
+            "When to use: Compress a code string, schema, or patch before adding it to an LLM prompt.\n"
+            "When NOT to use: For multi-file context from disk use 'build_project_context' instead; for duplicate detection use 'audit_code_quality' instead.\n"
             "\n"
-            "Returns: Compact code snippet retaining only structural signatures, interfaces, and docstrings."
+            "Returns: Markdown block with token counts and the pruned code snippet."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def prune_code_snippet(
-        code: Annotated[str, Field(description="Raw source code, schema definition (JSON/YAML), or unified diff text to compress.")],
-        file_name_or_lang: Annotated[str, Field(default="snippet.py", description="File name or language extension (e.g. 'service.ts', '.go', '.rs', 'schema.json') to select appropriate AST parser.")] = "snippet.py",
-        reduction_mode: Annotated[str, Field(default="ultra", description="AST reduction level: 'ultra' for signatures only, 'balanced' for signatures + control structures, 'micro_patch' for surgical unified diff pruning.")] = "ultra"
+        code: Annotated[str, Field(description="Source code, schema (JSON/YAML), or unified diff text held in memory; blank input returns a warning.")],
+        file_name_or_lang: Annotated[str, Field(default="snippet.py", description="File name or extension selecting the parser; a .diff/.patch extension or diff-shaped code routes to micro-patch pruning.")] = "snippet.py",
+        reduction_mode: Annotated[str, Field(default="ultra", description="'ultra' keeps signatures and docstrings, 'balanced' keeps control headers, 'micro_patch' prunes unified diffs.", json_schema_extra={"enum": ["ultra", "balanced", "micro_patch"]})] = "ultra"
     ) -> str:
         """Prunes implementation bodies from in-memory code snippets or diff streams."""
         fn = (file_name_or_lang or "").lower()
@@ -3111,36 +3097,27 @@ def create_mcp_server():
         name="manage_architecture_rules",
         title="Manage Architectural Boundary and Layer Rules",
         description=(
-            "Manages the persistent lifecycle of architectural boundary rules and tier constraints in tzero.rules.json, distinguishing from 'enforce_architecture_rules' and 'generate_architecture_blueprint' by configuring layer definitions on disk rather than evaluating codebase compliance or generating visual diagrams.\n"
+            "Manages the boundary rules stored in `tzero.rules.json`, distinguishing from 'enforce_architecture_rules' (compliance checks) and 'generate_architecture_blueprint' (diagrams).\n"
             "\n"
             "Parameters:\n"
-            "- `action`: Rule lifecycle operation: 'query' inspects active boundary definitions; 'update' creates or overwrites rule configurations; 'delete' removes a specified rule; 'reset' restores enterprise-default 4-tier rules.\n"
-            "- `project_root`: Directory path containing or intended to hold tzero.rules.json; defaults to current working directory.\n"
-            "- `rule_name`: Specific rule identifier or layer name (e.g. 'presentation', 'domain', 'persistence', 'forbidden_imports') to target during 'update' or 'delete'.\n"
-            "- `rule_definition`: Valid JSON string or Markdown specification defining layer constraints, allowed imports, or forbidden cross-tier dependencies when action is 'update'.\n"
+            "- `rule_name` and `rule_definition` apply to 'update'/'delete'; with empty `rule_name`, a JSON object `rule_definition` is merged. `project_root` must resolve inside the workspace or system temp scope; unknown `action` values return guidance.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: State-modifying; writes and updates tzero.rules.json on disk when action is 'update', 'delete', or 'reset'; read-only when action is 'query'.\n"
-            "- Idempotency: Idempotent for identical rule definitions and queries; resets restore canonical default JSON.\n"
-            "- Privacy & Network: 100% offline local filesystem storage; zero cloud synchronization or external dependencies.\n"
-            "- Performance & Resources: Executes in <20ms; atomic file writing prevents file corruption during concurrent operations.\n"
-            "- Auth: Zero authentication or cloud credentials required.\n"
-            "- Return Structure: Emits JSON or Markdown status confirmation of updated, deleted, or queried boundary configurations.\n"
-            "- Error Handling: Validates JSON syntax before writing to disk; emits clear error diagnostics on malformed JSON without modifying existing rules.\n"
+            "- 'update', 'delete', and 'reset' write `tzero.rules.json` (an existing file is backed up to `.tzero-bak` first); when the file is missing or malformed they start from the built-in defaults. 'query' emits the guardrail blueprint only.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Configure, inspect, update, reset, or remove architectural layer definitions and dependency constraints (e.g. preventing presentation layer from importing persistence layer).\n"
-            "- When NOT to use: Do not use for validating whether existing codebase files violate these rules (use 'enforce_architecture_rules' instead); do not use for rendering Mermaid architecture diagrams (use 'generate_architecture_blueprint' instead).\n"
+            "When to use: Inspect, change, or reset layer boundaries before enforcing them.\n"
+            "When NOT to use: To check code against the rules use 'enforce_architecture_rules' instead; for diagrams use 'generate_architecture_blueprint' instead.\n"
             "\n"
-            "Returns: JSON or Markdown status report detailing active or updated architectural rules and confirmation of modified file path.\n"
+            "Returns: Status confirmation for writes or the current guardrail blueprint for queries."
         ),
         annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False)
     )
     def manage_architecture_rules(
-        action: Annotated[str, Field(default="query", description="Rule lifecycle action: 'query' to inspect active rules, 'update' to add or modify rules, 'delete' to remove a rule, 'reset' to restore defaults.")] = "query",
-        project_root: Annotated[str, Field(default=".", description="Target repository root where tzero.rules.json is located (default: current directory).")] = ".",
-        rule_name: Annotated[str, Field(default="", description="Name or identifier of the rule to update or delete when action is 'update' or 'delete'.")] = "",
-        rule_definition: Annotated[str, Field(default="", description="JSON string or markdown specification of the rule to set when action is 'update'.")] = ""
+        action: Annotated[str, Field(default="query", description="'query' returns the workspace guardrail blueprint; 'update', 'delete', and 'reset' write tzero.rules.json (existing file copied to .tzero-bak first). Unknown actions return an error.", json_schema_extra={"enum": ["query", "update", "delete", "reset"]})] = "query",
+        project_root: Annotated[str, Field(default=".", description="Directory containing or receiving tzero.rules.json; must resolve inside the workspace or system temp scope.")] = ".",
+        rule_name: Annotated[str, Field(default="", description="Top-level key to set or remove for 'update'/'delete'; when empty on 'update' a JSON object rule_definition is merged. Ignored by 'query' and 'reset'.")] = "",
+        rule_definition: Annotated[str, Field(default="", description="JSON or text value stored under rule_name for 'update', or extra guidance appended in 'query' mode. Invalid JSON is stored as text.")] = ""
     ) -> str:
         """Manages the complete lifecycle of architectural layer boundary rules."""
         import tempfile
@@ -3229,32 +3206,25 @@ def create_mcp_server():
         name="enforce_architecture_rules",
         title="Enforce Workspace Architectural Layer Rules",
         description=(
-            "Validates codebase import graphs against architectural boundary rules defined in tzero.rules.json, distinguishing from 'manage_architecture_rules' and 'analyze_code_dependencies' by enforcing layer isolation compliance rather than configuring boundary definitions or tracing raw symbol calls.\n"
+            "Validates Python imports against architectural boundary rules, distinguishing from 'manage_architecture_rules' (edits rules) and 'analyze_code_dependencies' (raw dependency graphs).\n"
             "\n"
             "Parameters:\n"
-            "- `project_root`: Repository root directory to inspect; scans all source files against configured architectural rules.\n"
-            "- `strict_mode`: When True, treats any forbidden cross-layer import or circular dependency as a critical violation; when False, reports infractions as non-fatal warnings for exploratory audits.\n"
+            "- `strict_mode`=False relabels violations as `ARCH WARNING (strict_mode=False)` in the returned report; `project_root` is the repository root scanned for Python imports.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: Strictly read-only; parses import statements across the workspace without altering any files or configurations.\n"
-            "- Idempotency: Deterministic; identical codebase revisions produce identical violation reports.\n"
-            "- Privacy & Network: 100% offline local AST parsing; zero cloud telemetry or external network calls.\n"
-            "- Performance & Resources: Completes in <300ms for 1,000 modules using <40MB RAM; thread-safe with zero rate limits.\n"
-            "- Auth: Zero authentication or cloud credentials required.\n"
-            "- Return Structure: Emits structured Markdown compliance audit listing passed layers, detected boundary violations, and exact offending source lines.\n"
-            "- Error Handling: If tzero.rules.json is missing, applies enterprise standard layer boundaries (presentation -> domain -> persistence) and warns the user.\n"
+            "- If `tzero.rules.json` is missing or unreadable, evaluation silently falls back to the built-in default boundary rules; unparseable files are skipped.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Run in CI/CD pipelines, pre-commit hooks, or before merging pull requests to prevent architectural erosion, circular imports, and unauthorized layer coupling.\n"
-            "- When NOT to use: Do not use for defining, editing, or deleting architectural boundary rules (use 'manage_architecture_rules' instead); do not use for extracting raw caller/callee trees (use 'analyze_code_dependencies' instead).\n"
+            "When to use: Gate merges or CI runs against layer boundaries and circular imports.\n"
+            "When NOT to use: To define or edit rules use 'manage_architecture_rules' instead; for caller/callee trees use 'analyze_code_dependencies' instead.\n"
             "\n"
-            "Returns: Detailed compliance audit report listing passed layer boundaries, identified architectural violations, and remediation guidance.\n"
+            "Returns: Markdown compliance report with pass status and each boundary violation."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def enforce_architecture_rules(
-        project_root: Annotated[str, Field(default=".", description="Root directory of the repository to validate (default: current directory).")] = ".",
-        strict_mode: Annotated[bool, Field(default=True, description="When True, fails on any boundary infraction; when False, warns without raising errors.")] = True
+        project_root: Annotated[str, Field(default=".", description="Repository root whose Python modules are scanned against tzero.rules.json.")] = ".",
+        strict_mode: Annotated[bool, Field(default=True, description="When False, violations are relabelled as ARCH WARNING in the report; the tool returns a report either way.")] = True
     ) -> str:
         """Enforces architectural boundary rules and layer isolation constraints across workspace AST."""
         report = _legacy_enforce_architecture_boundaries(project_root=project_root)
@@ -3269,32 +3239,26 @@ def create_mcp_server():
         name="generate_architecture_blueprint",
         title="Generate System Architecture Blueprint Document",
         description=(
-            "Generates a complete system architectural specification (ARCHITECTURE.md) with auto-generated Mermaid component topology diagrams, layer boundaries, and module hierarchies, distinguishing from 'enforce_architecture_rules' and 'analyze_code_dependencies' by producing comprehensive system architecture documentation rather than verifying boundary rules or tracing call chains.\n"
+            "Generates an ARCHITECTURE.md specification with Mermaid component diagrams and module hierarchy, distinguishing from 'enforce_architecture_rules' (rule checks) and 'analyze_code_dependencies' (call graphs).\n"
             "\n"
             "Parameters:\n"
-            "- `project_root` (str, optional, default='.'): Root directory of the repository to analyze (default: current directory).\n"
-            "- `use_ai` (bool, optional, default=False): When True, uses configured AI provider to synthesize deep narrative; when False (default), runs 100% offline AST analysis.\n"
-            "- `model` (str, optional, default=''): Optional model identifier override when use_ai is True.\n"
+            "- `model` is used only when `use_ai` is True; a non-existent `project_root` returns an error message.\n"
             "\n"
             "Behavior:\n"
-            "- Read-only: Returns formatted Markdown text without writing files to disk.\n"
-            "- Idempotent: Deterministic AST topology diagram generation when use_ai=False.\n"
-            "- 100% Offline by default: Runs local AST analysis; optionally uses configured AI model when use_ai=True.\n"
-            "- Auth & Rate Limits: Zero credentials required for default offline mode; completes in <1s.\n"
-            "- Error Handling: Falls back to offline AST structural mapping if remote AI model synthesis is unreachable.\n"
+            "- Markdown text is returned to the caller and not written to disk; if the AI provider is unconfigured or unreachable, generation falls back to the local AST result.\n"
+            "- No credentials or API key required for the default path.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Create or update system architecture documentation and visual Mermaid flow diagrams for onboarding or RFC review.\n"
-            "- When NOT to use: Do not use for checking rule compliance against defined boundaries (use 'enforce_architecture_rules' instead); do not use for raw dependency listings or call chain traces (use 'analyze_code_dependencies' instead).\n"
+            "When to use: Produce architecture documentation or Mermaid topology diagrams for onboarding or review.\n"
+            "When NOT to use: For boundary compliance use 'enforce_architecture_rules' instead; for raw dependency listings or call chains use 'analyze_code_dependencies' instead.\n"
             "\n"
-            "Returns: Comprehensive Markdown document with live Mermaid diagrams, layer classifications, and component interfaces."
+            "Returns: Markdown architecture document with Mermaid diagrams, layers, and component interfaces."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def generate_architecture_blueprint(
-        project_root: Annotated[str, Field(default=".", description="Root directory of the repository to analyze (default: current directory).")] = ".",
-        use_ai: Annotated[bool, Field(default=False, description="When True, uses configured AI provider to synthesize deep narrative; when False (default), runs 100% offline AST analysis.")] = False,
-        model: Annotated[str, Field(default="", description="Optional model identifier override when use_ai is True.")] = ""
+        project_root: Annotated[str, Field(default=".", description="Repository root directory to analyze; a non-existent path returns an error message.")] = ".",
+        use_ai: Annotated[bool, Field(default=False, description="When True, requests narrative synthesis from the configured AI provider; when False, runs deterministic local AST analysis.")] = False,
+        model: Annotated[str, Field(default="", description="Optional model identifier override used only when use_ai is True.")] = ""
     ) -> str:
         """Generates a complete ARCHITECTURE.md document with live Mermaid component diagrams."""
         return _legacy_generate_architecture_blueprint(project_root=project_root, use_ai=use_ai, model=model)
@@ -3306,36 +3270,27 @@ def create_mcp_server():
         name="analyze_code_dependencies",
         title="Analyze Codebase Module Dependency Graph",
         description=(
-            "Analyzes module import graphs, symbol call chains, PageRank graph centrality, and dead code across polyglot source files, distinguishing from 'analyze_change_impact' and 'enforce_architecture_rules' by performing global dependency structure mapping rather than calculating change blast radius or verifying layer boundaries.\n"
+            "Analyzes module import graphs, call chains, PageRank centrality, or dead code across polyglot sources, distinguishing from 'analyze_change_impact' (blast radius) and 'enforce_architecture_rules' (layer compliance).\n"
             "\n"
             "Parameters:\n"
-            "- `analysis_type`: Structural analysis mode: 'dependencies' builds full inbound/outbound module import graph; 'call_chain' traces deep upstream callers and downstream callees; 'pagerank' computes architectural centrality rankings; 'dead_code' detects unreferenced functions and classes.\n"
-            "- `project_root`: Repository root directory path to scan and construct the dependency graph from.\n"
-            "- `target_symbol`: Specific function, method, or class name to trace when analysis_type is 'call_chain'; ignored for other modes.\n"
-            "- `file_path`: Optional file path to scope module dependency analysis to a single file rather than the entire repository.\n"
+            "- `project_root` is the repository root scanned; `target_symbol` applies only to 'call_chain' (defaults to `main`); `file_path` applies only to 'dependencies'; other `analysis_type` values ignore both.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: Strictly read-only; inspects source syntax trees without modifying, moving, or deleting files.\n"
-            "- Idempotency: Deterministic; returns identical graph structures and rankings for the same codebase state.\n"
-            "- Privacy & Network: 100% offline local parsing for Python, TypeScript, JavaScript, Go, Rust, Java, C#, C++; zero network calls.\n"
-            "- Performance & Resources: Analyzes 1,000 files in <600ms consuming <60MB RAM; thread-safe.\n"
-            "- Auth: Zero authentication or cloud credentials required.\n"
-            "- Return Structure: Emits structured Markdown report detailing adjacency lists, Mermaid call diagrams, PageRank scores, or dead-code candidates.\n"
-            "- Error Handling: Returns clean warning notices if target_symbol is not found in the AST index or if specified file path is missing.\n"
+            "- A non-existent `file_path` returns an error message and an unknown `target_symbol` yields a not-found report; files that fail to parse are skipped.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Inspect inbound dependents, outbound dependencies, deep symbol call sequences, module importance ranks, or dead code prior to major refactoring.\n"
-            "- When NOT to use: Do not use for calculating the blast radius score of modifying a specific function (use 'analyze_change_impact' instead); do not use for verifying compliance with layer boundary rules (use 'enforce_architecture_rules' instead).\n"
+            "When to use: Inspect dependents, imports, call sequences, or module importance before a refactor.\n"
+            "When NOT to use: To score the risk of modifying one symbol use 'analyze_change_impact' instead; to validate boundary rules use 'enforce_architecture_rules' instead.\n"
             "\n"
-            "Returns: Markdown report detailing import graphs, call chains, centrality rankings, or detected dead code.\n"
+            "Returns: Markdown report with the requested graph, call chain, ranking, or dead-code candidates."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def analyze_code_dependencies(
-        analysis_type: Annotated[str, Field(default="dependencies", description="Type of structural analysis: 'dependencies' for module import/export graph, 'call_chain' for deep caller/callee execution trace, 'pagerank' for architectural backbone centrality, 'dead_code' for unreferenced symbols.")] = "dependencies",
-        project_root: Annotated[str, Field(default=".", description="Root directory of the repository to scan (default: current directory).")] = ".",
-        target_symbol: Annotated[str, Field(default="", description="Target class or function name when analysis_type is 'call_chain'.")] = "",
-        file_path: Annotated[str, Field(default="", description="Optional path to a specific file to analyze.")] = ""
+        analysis_type: Annotated[str, Field(default="dependencies", description="'dependencies' (module import graph), 'call_chain' (callers/callees around target_symbol), 'pagerank' (centrality ranking), or 'dead_code' (unreferenced symbols).", json_schema_extra={"enum": ["dependencies", "call_chain", "pagerank", "dead_code"]})] = "dependencies",
+        project_root: Annotated[str, Field(default=".", description="Repository root directory to scan.")] = ".",
+        target_symbol: Annotated[str, Field(default="", description="Symbol to trace for 'call_chain' (defaults to 'main'); ignored by other modes.")] = "",
+        file_path: Annotated[str, Field(default="", description="Restricts the 'dependencies' analysis to one file; ignored by other modes.")] = ""
     ) -> str:
         """Analyzes structural dependencies, call chains, and module centrality across codebase."""
         a_type = (analysis_type or "dependencies").lower().strip()
@@ -3356,32 +3311,26 @@ def create_mcp_server():
         name="analyze_change_impact",
         title="Analyze Symbol Modification Blast Radius",
         description=(
-            "Calculates change blast radius score (0-100) and identifies downstream dependents before modifying or deleting a target function, class, or module, distinguishing from 'analyze_code_dependencies' and 'audit_code_quality' by calculating targeted refactoring risk scores rather than mapping overall import graphs or profiling code complexity.\n"
+            "Scores the blast radius (0-100) and lists downstream dependents of changing a target symbol, distinguishing from 'analyze_code_dependencies' (whole-repo graphs) and 'audit_code_quality' (code smells).\n"
             "\n"
             "Parameters:\n"
-            "- `target_symbol` (str, required): Name of the function, class, or method being modified or refactored.\n"
-            "- `project_root` (str, optional, default='.'): Root directory of the repository (default: current directory).\n"
-            "- `file_path` (str, optional, default=''): Optional file path where the target symbol is defined.\n"
+            "- `target_symbol` is the symbol scored; `file_path` is only echoed as a focus hint and the reference scan always covers `project_root`.\n"
             "\n"
             "Behavior:\n"
-            "- Read-only: Scans workspace AST and dependency graphs; does not alter files.\n"
-            "- Idempotent: Deterministic blast radius scoring for identical repository states.\n"
-            "- 100% Offline: Local AST caller/callee traversal without remote API calls.\n"
-            "- Auth & Rate Limits: Zero authentication or API keys required; completes in <300ms.\n"
-            "- Error Handling: Returns 0 blast radius and not-found notice if the target symbol does not exist in AST index.\n"
+            "- A `target_symbol` absent from the AST index yields a 0 score with a not-found notice instead of an error.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Run prior to editing a core interface, signature, or shared utility to gauge how many downstream files and tests will be impacted.\n"
-            "- When NOT to use: Do not use for general whole-repository dependency mapping or PageRank centrality (use 'analyze_code_dependencies' instead); do not use for auditing static code complexity and code smells (use 'audit_code_quality' instead).\n"
+            "When to use: Before editing a shared interface or utility, to see impacted files and tests.\n"
+            "When NOT to use: For whole-repository dependency graphs or centrality use 'analyze_code_dependencies' instead; for quality audits use 'audit_code_quality' instead.\n"
             "\n"
-            "Returns: Markdown report with quantitative blast radius score (0-100), risk tier (LOW/MEDIUM/HIGH/CRITICAL), affected downstream modules, and test recommendations."
+            "Returns: Markdown blast-radius report with risk tier, affected modules, and test suggestions."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def analyze_change_impact(
-        target_symbol: Annotated[str, Field(description="Name of the function, class, or method being modified or refactored.")],
-        project_root: Annotated[str, Field(default=".", description="Root directory of the repository (default: current directory).")] = ".",
-        file_path: Annotated[str, Field(default="", description="Optional file path where the target symbol is defined.")] = ""
+        target_symbol: Annotated[str, Field(description="Function, class, or method name whose modification risk is scored.")],
+        project_root: Annotated[str, Field(default=".", description="Repository root scanned for callers and references.")] = ".",
+        file_path: Annotated[str, Field(default="", description="Optional focus hint echoed in the report header; analysis still covers project_root.")] = ""
     ) -> str:
         """Calculates blast radius score and downstream dependents before modifying a target symbol."""
         res = _legacy_analyze_change_impact(target_symbol=target_symbol, project_root=project_root)
@@ -3396,34 +3345,25 @@ def create_mcp_server():
         name="search_codebase",
         title="Search Codebase via Local Hybrid Lexical Index",
         description=(
-            "Executes private local hybrid search combining BM25 keyword matching and TF-IDF semantic scoring across repository code, distinguishing from 'query_memory_store' and 'build_project_context' by indexing source code identifiers and docstrings rather than querying agent episodic memory or generating context trees.\n"
+            "Runs local BM25 + TF-IDF hybrid search over code identifiers and docstrings, distinguishing from 'query_memory_store' (agent memory) and 'build_project_context' (context trees).\n"
             "\n"
             "Parameters:\n"
-            "- `query`: Free-text search phrase, function name, class identifier, or concept description to search across the codebase.\n"
-            "- `project_root`: Directory path of the repository to index and search; defaults to current working directory.\n"
-            "- `top_k`: Maximum count of ranked results to return (integer between 1 and 20; defaults to 5).\n"
+            "- `project_root` is indexed on each call; `top_k` bounds the ranked list; an empty or unmatched `query` returns an empty-result notice.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: Strictly read-only; queries local files without altering code or persisting external indices on disk.\n"
-            "- Idempotency: Deterministic; identical queries against the same codebase state produce identical rankings.\n"
-            "- Privacy & Network: 100% offline local CPU execution; zero remote embedding APIs, cloud billing, or network egress.\n"
-            "- Performance & Resources: Sub-millisecond query latency (<15ms) across 1,000 files with <35MB RAM footprint; thread-safe.\n"
-            "- Auth: Zero authentication, API keys, or cloud credentials required.\n"
-            "- Return Structure: Emits ranked Markdown list with file paths, matching line ranges, relevance scores, and code snippet extracts.\n"
-            "- Error Handling: Returns clean empty-match notice with suggested query terms if no relevant tokens or symbols match.\n"
+            "- No index is persisted on disk and no credentials or API key are required; the native Rust BM25 index is used when available and the local Python index otherwise.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Quickly locate functions, classes, definitions, or architectural concepts in a repository using natural language or symbol names at zero cost.\n"
-            "- When NOT to use: Do not use for querying persistent agent semantic memory or causal decision graphs (use 'query_memory_store' instead); do not use for building full hierarchical context trees (use 'build_project_context' instead).\n"
+            "When to use: Locate functions, classes, or concepts anywhere in a repository by name or intent.\n"
+            "When NOT to use: To search stored agent memory use 'query_memory_store' instead; to build a full context tree use 'build_project_context' instead.\n"
             "\n"
-            "Returns: Ranked list of matching code snippets with file paths, line ranges, relevance scores, and matched symbol definitions.\n"
+            "Returns: Ranked Markdown snippets with file paths, line ranges, scores, and matched symbols."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def search_codebase(
-        query: Annotated[str, Field(description="Search term or natural language description of the code to locate.")],
-        project_root: Annotated[str, Field(default=".", description="Root directory of the repository to search (default: current directory).")] = ".",
-        top_k: Annotated[int, Field(default=5, description="Maximum number of ranked results to return (default: 5).")] = 5
+        query: Annotated[str, Field(description="Natural-language phrase, symbol name, or concept to search for.")],
+        project_root: Annotated[str, Field(default=".", description="Directory indexed on the fly for this query.")] = ".",
+        top_k: Annotated[int, Field(default=5, description="Maximum ranked matches returned; larger values are bounded by available candidates.")] = 5
     ) -> str:
         """Performs private local hybrid BM25 and semantic search across repository code."""
         return _legacy_search_codebase_semantic(query=query, project_root=project_root, top_k=top_k)
@@ -3435,34 +3375,26 @@ def create_mcp_server():
         name="audit_code_quality",
         title="Audit Codebase Quality and Static Code Smells",
         description=(
-            "Performs AST static code smell analysis, cyclomatic complexity profiling, copy-paste duplicate detection, and hallucination validation, distinguishing from 'verify_security_guard' and 'analyze_code_dependencies' by scanning code maintainability and complexity rather than checking for credential leaks or analyzing module dependencies.\n"
+            "Audits Python code for complexity smells, copy-paste duplicity, hallucinated imports/calls, or TODO debt markers, distinguishing from 'verify_security_guard' (secrets) and 'analyze_code_dependencies' (dependency graphs).\n"
             "\n"
             "Parameters:\n"
-            "- `project_root`: Root directory of the repository to audit; scans supported source files recursively.\n"
-            "- `check_type`: Audit scope selector: 'all' performs full comprehensive audit; 'smells' profiles cyclomatic complexity, method length (>30 lines), and argument counts (>5); 'duplicity' detects copy-pasted blocks (6+ identical lines); 'hallucinations' validates import existence and function call signatures against repository AST.\n"
-            "- `file_path`: Optional path to scope audit to a single source file rather than scanning the full workspace.\n"
+            "- `check_type` selects the audit; `file_path` restricts the audit or points 'hallucinations' at one file. A non-existent `project_root` returns an error string.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: Strictly read-only; parses syntax trees without modifying or deleting files.\n"
-            "- Idempotency: Deterministic; returns identical diagnostic findings for the same codebase state.\n"
-            "- Privacy & Network: 100% offline local AST parsing; zero external linter dependencies or network requests.\n"
-            "- Performance & Resources: Audits 1,000 files in <500ms using <50MB RAM; thread-safe with zero rate limits.\n"
-            "- Auth: Zero authentication or cloud credentials required.\n"
-            "- Return Structure: Emits diagnostic Markdown report categorized by severity (T-001 to T-004) with exact file line numbers and remediation suggestions.\n"
-            "- Error Handling: Skips unparseable binary files gracefully and continues auditing remaining source files.\n"
+            "- `check_type` values are the schema enum: 'all' or 'smells' run the full AST audit, 'duplicity' finds 6+ identical-line blocks, 'hallucinations' validates the target file, and 'debt' reports TODO/FIXME/HACK/XXX/TEMP metrics. The full audit also reports hardcoded-secret patterns and boundary violations; unreadable or unparseable files are skipped.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Run before submitting PRs, merging branches, or refactoring code to detect complex methods, missing docstrings, duplicate code blocks, or invalid hallucinated imports.\n"
-            "- When NOT to use: Do not use for detecting hardcoded secrets (use 'verify_security_guard' instead); do not use for mapping whole-repository module dependencies (use 'analyze_code_dependencies' instead).\n"
+            "When to use: Before a pull request, merge, or refactor to surface complex methods, missing docstrings, duplicates, phantom symbols, or debt.\n"
+            "When NOT to use: For credential exposure use 'verify_security_guard' instead; for module dependency graphs use 'analyze_code_dependencies' instead.\n"
             "\n"
-            "Returns: Comprehensive diagnostic report with severity ratings (T-001 to T-004), exact file line references, and remediation guidance.\n"
+            "Returns: Markdown diagnostic report with severity, file:line references, and remediation notes."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def audit_code_quality(
-        project_root: Annotated[str, Field(default=".", description="Root directory of the repository to audit (default: current directory).")] = ".",
-        check_type: Annotated[str, Field(default="all", description="Audit scope: 'all' for complete check, 'smells' for code complexity/smells, 'duplicity' for copy-paste blocks, 'hallucinations' for invalid imports/signatures, 'debt' for TODO/FIXME/HACK/XXX/TEMP markers grouped by scope with estimated remediation hours.")] = "all",
-        file_path: Annotated[str, Field(default="", description="Optional path to a single file to audit.")] = ""
+        project_root: Annotated[str, Field(default=".", description="Repository root to audit; a non-existent directory returns an error message.")] = ".",
+        check_type: Annotated[str, Field(default="all", description="'all' or 'smells' runs the AST audit; 'duplicity' finds 6+ identical lines; 'hallucinations' validates the file at file_path (or project_root); 'debt' reports TODO/FIXME/HACK/XXX/TEMP metrics.", json_schema_extra={"enum": ["all", "smells", "duplicity", "hallucinations", "debt"]})] = "all",
+        file_path: Annotated[str, Field(default="", description="Single file to audit or to point 'hallucinations' at; omitted means scan the whole workspace.")] = ""
     ) -> str:
         """Audits AST code smells, cyclomatic complexity, copy-paste duplicity, hallucinations, and debt markers."""
         c_type = (check_type or "all").lower().strip()
@@ -3499,27 +3431,27 @@ def create_mcp_server():
         name="verify_security_guard",
         title="Scan for exposed credentials",
         description=(
-            "Scans a workspace or supplied text for possible credential exposure, unlike audit_code_quality, which checks code structure.\n"
+            "Scans supplied text or workspace files for exposed credentials, distinguishing from 'audit_code_quality' (code structure) and 'heal_hallucinated_code' (phantom symbols).\n"
+            "\n"
             "Parameters:\n"
-            "- `action`: Supported action is 'scan'.\n"
-            "- `project_root`: Directory to scan.\n"
-            "- `content`: Optional text to scan instead of workspace files.\n"
+            "- `content` overrides `project_root` when non-empty; `action` accepts only 'scan' and returns guidance otherwise; `project_root` must resolve inside the workspace or system temp scope.\n"
+            "\n"
             "Behavior:\n"
-            "- Checks high-precision patterns (provider prefixes such as `sk-`, `AKIA`, `ghp_`, `glpat-`, `AIza`, PEM private keys, JWTs, database URIs, webhooks) plus context-weighted Shannon-entropy scoring (H >= 4.75) over local files; lockfiles, Git SHAs and test fixtures are filtered by default.\n"
-            "- Read-only and idempotent; findings include file path, line number, rule id, severity, confidence score and a masked value (`sk-****...****abcd`) so raw secrets never enter the tool output. Inline `# tzero:ignore` / `// tzero:ignore` comments skip intentionally committed lines.\n"
-            "- Local pattern and entropy checks only: zero network requests, no API keys or credentials required, typical latency in milliseconds.\n"
-            "- Deterministic for identical workspace content; unreadable files are skipped.\n"
-            "Usage Guidelines:\n"
-            "- When to use: Check source or configuration for accidentally exposed credentials before sharing context with an AI model, or as a pre-commit gate.\n"
-            "- When NOT to use: Use audit_code_quality for code quality and complexity checks instead. Manage Git hooks through the local CLI (`tzero --guard-install`).\n"
-            "Returns: Markdown audit report with scanned file count, status, and redacted findings (file, line, rule id, severity, confidence, masked value, entropy)."
+            "- Applies provider regex rules (for example `sk-`, `AKIA`, `ghp_`, `glpat-`, `AIza`, PEM private keys, JWTs, database URIs, webhooks) plus context-weighted Shannon entropy (H >= 4.75); lockfiles, Git SHAs, compiled outputs, and test fixtures are skipped by default, and inline `# tzero:ignore` / `// tzero:ignore` comments suppress intentional lines.\n"
+            "- Findings report file, line, rule id, severity, confidence, and a masked value (`sk-****...****abcd`) so raw secrets never enter the output; unreadable files are skipped.\n"
+            "- No credentials or API key required.\n"
+            "\n"
+            "When to use: Before sharing context with a model or in a pre-commit check, to catch leaked keys.\n"
+            "When NOT to use: For code quality use 'audit_code_quality' instead; to repair hallucinated symbols use 'heal_hallucinated_code' instead.\n"
+            "\n"
+            "Returns: Markdown Zero-Leak report with scan status and redacted findings."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False),
     )
     def verify_security_guard(
-        action: Annotated[str, Field(default="scan", description="Supported action: scan.")] = "scan",
-        project_root: Annotated[str, Field(default=".", description="Target directory to scan.")] = ".",
-        content: Annotated[str, Field(default="", description="Optional text to scan instead of workspace files.")] = "",
+        action: Annotated[str, Field(default="scan", description="Only 'scan' is accepted; other values return a guidance message.", json_schema_extra={"enum": ["scan"]})] = "scan",
+        project_root: Annotated[str, Field(default=".", description="Directory scanned when content is empty; must resolve inside the workspace or system temp scope.")] = ".",
+        content: Annotated[str, Field(default="", description="When non-empty, scan this text instead of workspace files.")] = "",
     ) -> str:
         """Scan for possible credential exposures."""
         if (action or "scan").lower().strip() != "scan":
@@ -3533,38 +3465,33 @@ def create_mcp_server():
         name="estimate_token_cost",
         title="Estimate Multi Model Token Cost and Financial ROI",
         description=(
-            "Calculates exact token counts, comparative API billing costs across major model families, and cumulative financial ROI savings, distinguishing from 'build_project_context' and 'prune_code_snippet' by evaluating financial costs and token metrics rather than constructing context trees or pruning code.\n"
+            "Estimates token counts and per-provider API costs from supplied text or a workspace context tree, distinguishing from 'build_project_context' and 'prune_code_snippet' which produce context rather than cost estimates.\n"
             "\n"
             "Parameters:\n"
-            "- `text` (str, optional, default=''): Raw text string to count tokens and calculate cost for.\n"
-            "- `project_root` (str, optional, default='.'): Root directory of the repository to calculate workspace ROI savings for.\n"
-            "- `tokens` (int, optional, default=0): Optional raw token count to calculate cost directly.\n"
-            "- `export_agent_rules` (str, optional, default=''): Optional format to export agent rules: 'cursorrules', 'clinerules', 'markdown', or empty for cost estimation only.\n"
+            "- Precedence: non-empty `export_agent_rules` writes files first; otherwise `tokens` > 0 is used as a precomputed count; otherwise non-empty `text` is measured; otherwise `project_root` is scanned (last 50 files). `export_agent_rules` accepts 'all', 'cursor'/'cursorrules', 'cline'/'clinerules', 'windsurf'/'windsurfrules', 'claude'/'claudemd', or 'github'/'copilot'.\n"
             "\n"
             "Behavior:\n"
-            "- Read-only: Calculates metrics from text or token counts without disk modifications.\n"
-            "- Idempotent: Deterministic pricing calculations based on standard provider pricing tables.\n"
-            "- 100% Offline: Local pricing lookup table; zero network calls.\n"
-            "- Auth & Rate Limits: Zero authentication or credentials required; execution latency <5ms.\n"
-            "- Error Handling: Handles empty input gracefully by returning default workspace token estimations.\n"
+            "- `export_agent_rules` is the only path that writes files; existing files are left untouched and only newly created paths are reported. A non-existent `project_root` returns an error when it would be scanned.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Evaluate token consumption, forecast monthly LLM API expenditures, or export agent rule configuration files (.cursorrules, .clinerules).\n"
-            "- When NOT to use: Do not use for actively reducing token consumption by pruning repository code into AST signatures (use 'build_project_context' or 'prune_code_snippet' instead).\n"
+            "When to use: Forecast LLM spend or export editor rule files for a workspace.\n"
+            "When NOT to use: To build the context tree itself use 'build_project_context' instead; to prune an in-memory snippet use 'prune_code_snippet' instead.\n"
             "\n"
-            "Returns: Markdown comparison table detailing input/output token counts, estimated USD costs per model provider, and percentage token reduction ROI."
+            "Returns: Markdown token and cost table for the measured content, or confirmation with created rule-file paths."
         ),
-        annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
+        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def estimate_token_cost(
-        text: Annotated[str, Field(default="", description="Raw text string to count tokens and calculate cost for.")] = "",
-        project_root: Annotated[str, Field(default=".", description="Root directory of the repository to calculate workspace ROI savings for.")] = ".",
-        tokens: Annotated[int, Field(default=0, description="Optional raw token count to calculate cost directly.")] = 0,
-        export_agent_rules: Annotated[str, Field(default="", description="Optional format to export agent rules: 'cursorrules', 'clinerules', 'markdown', or empty for cost estimation only.")] = ""
+        text: Annotated[str, Field(default="", description="When non-empty, measure tokens and cost for this text instead of scanning project_root.")] = "",
+        project_root: Annotated[str, Field(default=".", description="Directory scanned when text is empty (last 50 files); also the output root for export_agent_rules.")] = ".",
+        tokens: Annotated[int, Field(default=0, description="When greater than 0, use this precomputed token count directly and skip text/workspace measurement.")] = 0,
+        export_agent_rules: Annotated[str, Field(default="", description="When non-empty, write agent rule files for this target format ('all', 'cursor'/'cursorrules', 'cline'/'clinerules', 'windsurf'/'windsurfrules', 'claude'/'claudemd', 'github'/'copilot') under project_root and return created paths.")] = ""
     ) -> str:
         """Calculates token counts, commercial provider pricing estimates, and developer ROI savings."""
         if export_agent_rules:
             return _legacy_export_agent_rules(target=export_agent_rules, project_root=project_root)
+        if tokens and int(tokens) > 0:
+            return _format_token_cost_report(int(tokens), f"Provided token count ({int(tokens):,} tokens)")
         return _legacy_estimate_token_cost(text=text, project_root=project_root, reduction_mode="ultra")
 
     # -------------------------------------------------------------------------
@@ -3574,34 +3501,26 @@ def create_mcp_server():
         name="query_memory_store",
         title="Query Persistent Agent Memory Triplet Store",
         description=(
-            "Queries semantic triples, causal reasoning graphs, and MinHash entity clusters from the local agent memory store, distinguishing from 'manage_memory_store' and 'search_codebase' by retrieving episodic reasoning relations rather than modifying memory records or searching repository code.\n"
+            "Queries semantic triples, causal chains, or MinHash clusters from the local agent memory store, distinguishing from 'manage_memory_store' (writes) and 'search_codebase' (source search).\n"
             "\n"
             "Parameters:\n"
-            "- `query`: Entity identifier, concept keyword, or natural language query to look up in the persistent semantic memory graph.\n"
-            "- `query_mode`: Query strategy: 'semantic' for knowledge triple and relation lookup; 'causal_chain' for temporal cause-and-effect traces; 'minhash' for sub-microsecond entity similarity clustering.\n"
-            "- `project_root`: Workspace root directory where the local memory store JSON file is located (defaults to current directory).\n"
+            "- `query` is looked up in the store; an unrecognized `query_mode` falls back to 'semantic'; `project_root` must resolve inside the workspace or system temp scope or the tool returns `Access denied`.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: Strictly read-only; queries persistent memory store without altering stored knowledge, weights, or timestamps.\n"
-            "- Idempotency: Deterministic; returns consistent knowledge relations for identical queries on the same memory state.\n"
-            "- Privacy & Network: 100% offline local graph and MinHash index lookup; zero cloud synchronization or network traffic.\n"
-            "- Performance & Resources: Query latency <10ms for 10,000 triples using <25MB RAM; thread-safe.\n"
-            "- Auth: Zero authentication, API keys, or cloud credentials required.\n"
-            "- Return Structure: Emits Markdown report with extracted semantic triples, knowledge relationships, or causal inference chains.\n"
-            "- Error Handling: Returns clean empty graph notice if the queried entity does not exist in the codebook without raising exceptions.\n"
+            "- `query_mode` accepts 'semantic' (default), 'causal_chain', or 'minhash'; an unknown entity returns an empty-graph notice rather than raising and the lookup does not modify stored records.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Recall past agent decisions, query knowledge graph entity relations, or trace causal dependency chains across reasoning sessions.\n"
-            "- When NOT to use: Do not use for storing, consolidating, or deleting memory stores (use 'manage_memory_store' instead); do not use for searching source code in the repository (use 'search_codebase' instead).\n"
+            "When to use: Recall past decisions, entity relations, or causal chains saved by earlier sessions.\n"
+            "When NOT to use: To write, compress, or delete memory use 'manage_memory_store' instead; to search repository source use 'search_codebase' instead.\n"
             "\n"
-            "Returns: Markdown report with extracted semantic triples, graph relationships, or causal inference chains.\n"
+            "Returns: Markdown relations, causal chains, or MinHash comparison results."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def query_memory_store(
-        query: Annotated[str, Field(description="Entity name, concept, or search query to look up in the memory store.")],
-        query_mode: Annotated[str, Field(default="semantic", description="Query strategy: 'semantic' for triple & relation lookup, 'causal_chain' for temporal cause-and-effect traces, 'minhash' for sub-microsecond entity similarity clusters.")] = "semantic",
-        project_root: Annotated[str, Field(default=".", description="Workspace root where memory store is located (default: current directory).")] = "."
+        query: Annotated[str, Field(description="Entity, concept, or search text to look up in the persistent memory store.")],
+        query_mode: Annotated[str, Field(default="semantic", description="'semantic' (default) for triples/relations, 'causal_chain' for root-cause traces, 'minhash' for similarity clusters; unrecognized values fall back to 'semantic'.", json_schema_extra={"enum": ["semantic", "causal_chain", "minhash"]})] = "semantic",
+        project_root: Annotated[str, Field(default=".", description="Workspace root validated against the workspace/temp scope; an outside path returns Access denied.")] = "."
     ) -> str:
         """Queries semantic triples, causal reasoning graphs, and similarity clusters from memory."""
         q_mode = (query_mode or "semantic").lower().strip()
@@ -3621,36 +3540,27 @@ def create_mcp_server():
         name="manage_memory_store",
         title="Manage Persistent Agent Memory Triplet Store",
         description=(
-            "Manages the complete lifecycle of persistent agent semantic memory stores, including compression, consolidation, export, listing, reset, and deletion, distinguishing from 'query_memory_store' and 'prune_code_snippet' by storing, compressing, and purging episodic memories rather than querying relations or pruning source code.\n"
+            "Creates, compresses, exports, resets, or deletes entries in the local agent memory store, distinguishing from 'query_memory_store' (reads only) and 'prune_code_snippet' (code pruning).\n"
             "\n"
             "Parameters:\n"
-            "- `operation`: Memory lifecycle operation: 'list' displays active memory stores and recent codes; 'compress' encodes text into semantic triples; 'decompress' decodes memory codes; 'consolidate' merges episodic memories; 'export' dumps graph to JSON or interactive HTML; 'reset' clears memory codes; 'delete' removes store file from disk.\n"
-            "- `content`: Text document, knowledge snippet, or output file path depending on operation.\n"
-            "- `store_name`: Unique identifier of the target memory store to manage (default: 'default').\n"
-            "- `project_root`: Workspace directory where memory stores are persisted (default: current directory).\n"
+            "- `operation` accepts 'list', 'compress', 'decompress', 'consolidate', 'export', 'reset'/'clear', or 'delete'/'remove' (unrecognized values return guidance). `content` is text for compress/decompress and an output path for export (`.html` or containing 'visual' produces HTML). `store_name` must match `[A-Za-z0-9_-]{1,64}`; 'default' maps to the package store, others to `<project_root>/<store_name>.json`. `project_root` must resolve inside the workspace or system temp scope.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: State-modifying and destructive; writes, consolidates, resets, or deletes local memory store JSON files on disk.\n"
-            "- Idempotency: Non-idempotent for write/reset operations; idempotent for 'list' and 'export' operations.\n"
-            "- Privacy & Network: 100% offline local JSON storage; zero external network synchronization.\n"
-            "- Performance & Resources: Executes in <50ms consuming <35MB RAM; thread-safe file handling.\n"
-            "- Auth: Zero authentication or cloud credentials required.\n"
-            "- Return Structure: Emits Markdown status report confirming memory consolidation, export file path, list of active memory stores, or deletion confirmation.\n"
-            "- Error Handling: Validates operation parameter and returns clear error guidance for unrecognized modes.\n"
+            "- 'list' and 'export' do not change stored memory; 'compress', 'consolidate', 'reset', and 'delete' do. 'reset' and 'delete' also reseed the built-in codebook; path separators or `..` in `store_name` are rejected.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Store new semantic knowledge, consolidate episodic memories, export knowledge graphs to JSON/HTML, list active memory stores, or clear/reset agent memories.\n"
-            "- When NOT to use: Do not use for querying existing knowledge triples or causal chains from memory (use 'query_memory_store' instead); do not use for pruning source code snippets or diff streams (use 'prune_code_snippet' instead).\n"
+            "When to use: Persist new semantic facts, export the graph, or clear stored memory.\n"
+            "When NOT to use: To read relations without changing state use 'query_memory_store' instead.\n"
             "\n"
-            "Returns: Status report confirming memory consolidation, export file path, list of active memory stores, or confirmation of reset/deletion.\n"
+            "Returns: Status confirmation, list of memory codes, or graph export path."
         ),
         annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False)
     )
     def manage_memory_store(
-        operation: Annotated[str, Field(default="list", description="Memory lifecycle operation: 'list' to show active memory stores, 'compress' to encode text into semantic triples, 'consolidate' to merge memory, 'export' to dump graph, 'reset' to clear all memory, 'delete' to remove a specific store.")] = "list",
-        content: Annotated[str, Field(default="", description="Text document or knowledge content to compress or store when operation is 'compress'.")] = "",
-        store_name: Annotated[str, Field(default="default", description="Identifier of the target memory store to manage.")] = "default",
-        project_root: Annotated[str, Field(default=".", description="Workspace root where memory stores are managed (default: current directory).")] = "."
+        operation: Annotated[str, Field(default="list", description="'list' (default), 'compress', 'decompress', 'consolidate', 'export', 'reset'/'clear', or 'delete'/'remove'; unrecognized values return valid-operation guidance.", json_schema_extra={"enum": ["list", "compress", "decompress", "consolidate", "export", "reset", "delete"]})] = "list",
+        content: Annotated[str, Field(default="", description="Text for 'compress'/'decompress'; output path for 'export' (.html or containing 'visual' produces an HTML graph); ignored by 'list' and 'reset'.")] = "",
+        store_name: Annotated[str, Field(default="default", description="1-64 characters from [A-Za-z0-9_-]; path separators or '..' are rejected. 'default' uses the package store; other names map to <project_root>/<store_name>.json.")] = "default",
+        project_root: Annotated[str, Field(default=".", description="Root for named stores and export paths; must resolve inside the workspace or system temp scope.")] = "."
     ) -> str:
         """Manages the lifecycle of persistent semantic memory stores and knowledge graphs."""
         op = (operation or "list").lower().strip()
@@ -3728,36 +3638,27 @@ def create_mcp_server():
         name="orchestrate_agent_swarm",
         title="Orchestrate Autonomous Multi Agent Swarm Execution",
         description=(
-            "Coordinates autonomous multi-agent task execution, goal decomposition, Byzantine fault-tolerant (PBFT) consensus voting, and self-healing error recovery, distinguishing from 'manage_memory_store' and 'audit_code_quality' by dispatching autonomous multi-agent workflows rather than managing memory stores or auditing code quality.\n"
+            "Runs a multi-agent workflow over a goal or failing traceback using PBFT consensus, self-healing, or dynamic subagents, distinguishing from 'manage_memory_store' and 'audit_code_quality' by dispatching agent work rather than memory or code audits.\n"
             "\n"
             "Parameters:\n"
-            "- `goal`: High-level mission objective, swarm proposal specification, or failing test traceback to heal.\n"
-            "- `orchestration_mode`: Swarm coordination strategy: 'goal_execute' decomposes goals into phased agent workflows; 'swarm_consensus' runs Byzantine fault-tolerant voting with 3f+1 quorum; 'self_healing' diagnoses test failures and applies AST surgical patches.\n"
-            "- `agents`: Comma-separated list of specialized agent roles participating in swarm execution (e.g. 'architect,coder,tester').\n"
-            "- `project_root`: Target repository root directory for swarm task execution and test verification.\n"
+            "- `orchestration_mode` accepts the schema enum: 'goal_execute' (default), 'swarm_consensus', 'self_healing', or 'dynamic_subagents'; aliases 'dynamic'/'subagents' map to dynamic_subagents and 'agency'/'squad' run the T-Zero Agency squad. `agents` is passed to consensus and dynamic modes; with 'goal_execute', an empty, help, or plan `goal` returns the capability plan. `project_root` is the workspace root for execution and verification.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: State-modifying; dispatches sub-tasks, validates proposals, and executes self-healing patches on disk files.\n"
-            "- Idempotency: Non-idempotent; execution outcomes adapt to dynamic agent consensus rounds and self-healing iterations.\n"
-            "- Privacy & Network: 100% offline local agent orchestration; zero unverified cloud relays or external data leaks.\n"
-            "- Performance & Resources: Completes consensus rounds in <100ms; thread-safe agent coordination.\n"
-            "- Auth: Zero authentication, external blockchain relays, or cloud credentials required.\n"
-            "- Return Structure: Emits structured orchestration summary with phased execution plan, agent task allocations, consensus voting tallies, or self-healing patch results.\n"
-            "- Error Handling: Quorum isolation automatically detects, flags, and neutralizes Byzantine faults and anomalous proposals.\n"
+            "- `self_healing` executes `goal` as a command through the agent guard; execution is blocked unless `TZERO_ALLOW_AGENT_SHELL=1`.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Execute high-level complex coding goals across multi-agent swarms, validate proposals via Byzantine consensus voting (3f+1 quorum), or diagnose and heal test failures.\n"
-            "- When NOT to use: Do not use for querying or managing long-term agent memory (use 'query_memory_store' and 'manage_memory_store' instead); do not use for auditing codebase quality before task execution (use 'audit_code_quality' instead).\n"
+            "When to use: Execute a complex multi-agent coding mission, tally a consensus vote, or diagnose and repair failing tests.\n"
+            "When NOT to use: For memory queries use 'query_memory_store' instead; for code quality audits use 'audit_code_quality' instead.\n"
             "\n"
-            "Returns: Orchestration summary with phased execution plan, agent task allocations, consensus voting tallies, or self-healing patch results.\n"
+            "Returns: Orchestration summary with plan, votes, or healing patch results."
         ),
         annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
     )
     def orchestrate_agent_swarm(
-        goal: Annotated[str, Field(description="High-level goal description, swarm proposal, or failing test traceback to heal.")],
-        orchestration_mode: Annotated[str, Field(default="goal_execute", description="Orchestration mode: 'goal_execute' for autonomous goal planning and execution, 'swarm_consensus' for Byzantine fault-tolerant voting, 'self_healing' for AST error diagnosis and automated patching, 'dynamic_subagents' for dynamic task decomposition and on-the-fly subagent synthesis.")] = "goal_execute",
-        agents: Annotated[str, Field(default="", description="Comma-separated list of agent roles participating in swarm execution (e.g. 'architect,coder,tester').")] = "",
-        project_root: Annotated[str, Field(default=".", description="Workspace root for swarm execution (default: current directory).")] = "."
+        goal: Annotated[str, Field(description="Mission objective, proposal to vote on, or failing traceback; empty/help/plan with goal_execute returns the capability plan.")],
+        orchestration_mode: Annotated[str, Field(default="goal_execute", description="'goal_execute' (default), 'swarm_consensus' (3f+1 vote), 'self_healing' (patch test failures), or 'dynamic_subagents' (on-the-fly agent synthesis); aliases 'dynamic'/'subagents' map to dynamic_subagents and 'agency'/'squad' run the T-Zero Agency squad.", json_schema_extra={"enum": ["goal_execute", "swarm_consensus", "self_healing", "dynamic_subagents"]})] = "goal_execute",
+        agents: Annotated[str, Field(default="", description="Comma-separated roles (e.g. architect,coder,tester) or free-form context; used by consensus and dynamic modes.")] = "",
+        project_root: Annotated[str, Field(default=".", description="Workspace root for execution and test verification.")] = "."
     ) -> str:
         """Coordinates autonomous multi-agent swarms, goal execution, PBFT consensus, and self-healing."""
         o_mode = (orchestration_mode or "goal_execute").lower().strip()
@@ -4117,32 +4018,25 @@ def create_mcp_server():
         name="build_ast_snapshot",
         title="Build Persistent AST Context Snapshot Cache",
         description=(
-            "Creates or reuses a persistent '.tzero/snapshot.json' AST index and returns cache status, distinguishing from 'build_project_context' which returns context without writing a snapshot and 'generate_architectural_passport' which inspects one file.\n"
+            "Creates or reuses a persistent `.tzero/snapshot.json` AST index, distinguishing from 'build_project_context' (returns context without persisting) and 'generate_architectural_passport' (single file).\n"
             "\n"
             "Parameters:\n"
-            "- `workspace_dir` (str, optional, default='.'): Target repository root directory containing source code to index.\n"
-            "- `force_refresh` (bool, optional, default=False): When True, invalidates existing snapshot and rebuilds fresh AST cache from disk.\n"
+            "- `force_refresh`=True ignores a valid cache; `workspace_dir` is written to `<workspace_dir>/.tzero/snapshot.json` and a missing path yields an empty snapshot.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: Writes cached index to '.tzero/snapshot.json'; does not modify repository source code files.\n"
-            "- Idempotency: Deterministic index generation for identical repository state.\n"
-            "- Performance & Latency: Sub-8ms cache retrieval on hit; <600ms initial scan across 100+ files.\n"
-            "- Resources: Consumes <45MB RAM; thread-safe local file operations.\n"
-            "- Privacy: 100% offline local processing; zero external network transmission.\n"
-            "- Auth & Limits: Zero external credentials or API keys required; zero rate limits.\n"
-            "- Error Handling: Skips unparseable or binary files gracefully and continues indexing.\n"
+            "- Writes only the cache file and never source files; binary or unparseable files are skipped.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Use when caching or fast-loading complete codebase AST symbols and token metrics in <8ms across multi-turn sessions or large workspaces (10,000+ files).\n"
-            "- When NOT to use: Do not use for real-time live symbol editing or single file pruning (use 'prune_code_snippet' instead); do not use for ad-hoc semantic keyword searching (use 'search_codebase' instead).\n"
+            "When to use: Warm or refresh the AST cache for repeated context calls on a large workspace.\n"
+            "When NOT to use: For one-off context use 'build_project_context' instead; for a single file use 'generate_architectural_passport' instead.\n"
             "\n"
-            "Returns: Formatted Markdown report detailing snapshot status, file count, load time, and token economics (-95%)."
+            "Returns: Markdown status report with cache hit/miss, file count, token metrics, and latency."
         ),
         annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def build_ast_snapshot(
-        workspace_dir: Annotated[str, Field(default=".", description="Target repository root directory (default: current directory).")] = ".",
-        force_refresh: Annotated[bool, Field(default=False, description="Whether to force rebuild the cache even if valid (default: False).")] = False
+        workspace_dir: Annotated[str, Field(default=".", description="Repository root to index; cache is written to <workspace_dir>/.tzero/snapshot.json.")] = ".",
+        force_refresh: Annotated[bool, Field(default=False, description="When True, ignores a valid cached snapshot and rebuilds it from disk.")] = False
     ) -> str:
         """Pre-computes and caches high-speed AST symbols and token metrics into persistent index."""
         from tzero.tzero_snapshot import SnapshotEngine
@@ -4162,31 +4056,25 @@ def create_mcp_server():
         name="heal_hallucinated_code",
         title="Auto Heal Hallucinated Code and Phantom Symbols",
         description=(
-            "Statically inspects candidate code against verified workspace AST symbol tables, detects phantom imports, misspelled identifiers, and hallucinated method calls, and rewrites the AST to the correct valid local identifier, distinguishing from 'verify_security_guard' and 'audit_code_quality' by actively applying AST node corrections rather than merely reporting violations or secret leaks.\n"
+            "Rewrites a candidate Python snippet to replace phantom imports, misspelled identifiers, and hallucinated calls with verified workspace symbols, distinguishing from 'audit_code_quality' and 'verify_security_guard' by returning repaired code rather than findings.\n"
             "\n"
             "Parameters:\n"
-            "- `code` (str, required): The candidate Python source code string containing potential AI hallucinations or phantom methods.\n"
-            "- `workspace_dir` (str, optional, default='.'): Target repository root directory containing ground-truth AST symbol definitions.\n"
+            "- A syntax error in `code` returns `Success: False` with the parser message; `workspace_dir` supplies the ground-truth symbol table.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: Non-destructive in-memory analysis and AST transformation; does not alter disk files.\n"
-            "- Idempotency: Returns identical corrected code and diffs for identical candidate code input.\n"
-            "- Performance & Latency: Completes AST inspection and healing in <100ms; consumes <35MB RAM.\n"
-            "- Privacy: 100% offline local AST parsing; zero external network transmission.\n"
-            "- Auth & Limits: Zero external credentials or API keys required; zero rate limits.\n"
-            "- Error Handling: Emits clean syntax error diagnostic if candidate code fails initial AST parsing.\n"
+            "- Returns the repaired code, unified diff, and confidence percentages in memory; disk files are untouched. Stdlib and typing names are preserved and missing stdlib/typing imports are injected.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Use when repairing AI-generated code that contains hallucinated method names, phantom imports, or misspelled identifiers against real workspace AST symbol tables.\n"
-            "- When NOT to use: Do not use for general codebase static linting (use 'audit_code_quality' instead); do not use when merely checking if code is safe to execute without applying AST repairs (use 'verify_security_guard' instead).\n"
+            "When to use: Repair AI-generated code before applying it against a real repository.\n"
+            "When NOT to use: For general linting use 'audit_code_quality' instead; for secret scanning use 'verify_security_guard' instead.\n"
             "\n"
-            "Returns: Formatted Markdown report containing total repaired symbols, confidence percentages, unified AST diff, and healed code block."
+            "Returns: Markdown report with repaired-symbol list, unified diff, and healed code block."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def heal_hallucinated_code(
-        code: Annotated[str, Field(description="Candidate Python code to inspect and repair.")],
-        workspace_dir: Annotated[str, Field(default=".", description="Target repository root directory (default: current directory).")] = "."
+        code: Annotated[str, Field(description="Python source to inspect; a syntax error returns Success: False with the parser message.")],
+        workspace_dir: Annotated[str, Field(default=".", description="Repository providing the ground-truth AST symbol table; missing paths result in an empty symbol set.")] = "."
     ) -> str:
         """Statically inspects candidate code against workspace AST and repairs hallucinated symbols."""
         from tzero.tzero_fix import ASTHallucinationAutoCorrector
@@ -4222,30 +4110,25 @@ def create_mcp_server():
         name="prove_zero_hallucination",
         title="Run Hallucination Detection Benchmark",
         description=(
-            "Runs a fixed 60-scenario hallucination detection benchmark, distinguishing from 'heal_hallucinated_code' for a single candidate snippet and 'audit_code_quality' for repository findings. Results apply only to the tested cases and do not prove absence of other hallucinations.\n"
+            "Runs a fixed 60-scenario benchmark of hallucination detection and false-positive controls, distinguishing from 'heal_hallucinated_code' (single snippet) and 'audit_code_quality' (repository findings).\n"
             "\n"
             "Parameters:\n"
-            "- `workspace_dir` (str, optional, default='.'): Target repository root directory containing ground-truth AST symbol definitions.\n"
-            "- `export_docs` (bool, optional, default=True): When True, updates docs/ZERO_HALLUCINATION_PROOF.md and docs/zero_hallucination_proof.json.\n"
+            "- `export_docs=True` writes `docs/zero_hallucination_proof.json` and `docs/ZERO_HALLUCINATION_PROOF.md` relative to the server working directory; `export_docs` defaults to False. `workspace_dir` supplies the ground-truth symbols.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: export_docs=True writes benchmark artifacts in docs/ relative to the server working directory; False avoids those writes.\n"
-            "- Idempotency: Report timestamps and measured latencies may differ between runs.\n"
-            "- 100% Offline: Operates entirely locally with zero external network access.\n"
-            "- Auth & Rate Limits: Zero authentication or cloud credentials required; completes in <100ms.\n"
-            "- Error Handling: Emits clean verification status and confusion matrix.\n"
+            "- Reports case counts, recall, false-positive rate, auto-heal count, and latency; timestamps and latencies may vary between runs. Results apply only to these scenarios.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Measure detection and false-positive rates on the bundled scenarios before or after changes.\n"
-            "- When NOT to use: Do not use for inspecting a single candidate snippet (use 'heal_hallucinated_code' instead); do not use for secret scans (use 'verify_security_guard' instead).\n"
+            "When to use: Re-check detector quality before or after changing the hallucination guard.\n"
+            "When NOT to use: For a single snippet use 'heal_hallucinated_code' instead; for a secret scan use 'verify_security_guard' instead.\n"
             "\n"
-            "Returns: Markdown benchmark results with case counts, detection and false-positive rates, and latency."
+            "Returns: Markdown benchmark results with confusion-matrix metrics."
         ),
         annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
     )
     def prove_zero_hallucination(
-        workspace_dir: Annotated[str, Field(default=".", description="Target repository root directory (default: current directory).")] = ".",
-        export_docs: Annotated[bool, Field(default=False, description="Whether to write ZERO_HALLUCINATION_PROOF.md to docs/ (default: False).")] = False
+        workspace_dir: Annotated[str, Field(default=".", description="Repository root whose AST symbols back the benchmark scenarios.")] = ".",
+        export_docs: Annotated[bool, Field(default=False, description="When True, writes docs/zero_hallucination_proof.json and docs/ZERO_HALLUCINATION_PROOF.md relative to the server working directory; False writes nothing.")] = False
     ) -> str:
         """Executes the 60-scenario empirical zero-hallucination benchmark and returns proof report."""
         from tzero.tzero_hallucination_proof import HallucinationProofEngine
@@ -4278,31 +4161,25 @@ def create_mcp_server():
         name="transpile_model_bridge",
         title="Transpile Python Data Models to Polyglot Schemas",
         description=(
-            "Transpiles Python @dataclass and Pydantic data models into TypeScript interfaces, Rust structs, and Go structs deterministically via AST, distinguishing from 'prune_code_snippet' and 'generate_architecture_blueprint' by generating concrete cross-language type schemas rather than pruning code or diagramming topologies.\n"
+            "Transpiles Python @dataclass and Pydantic models into TypeScript, Rust, or Go type definitions, distinguishing from 'prune_code_snippet' and 'generate_architecture_blueprint' by generating cross-language schemas.\n"
             "\n"
             "Parameters:\n"
-            "- `file_path` (str, required): Path to the Python file containing @dataclass or Pydantic model definitions (must resolve inside the MCP workspace or system temp scope; otherwise returns Access denied).\n"
-            "- `target_lang` (str, optional, default='ts'): Target programming language: 'ts' (TypeScript), 'rust' (Rust with serde), 'go' (Golang), or 'all' (all languages).\n"
+            "- `file_path` must resolve inside the workspace or system temp scope (else `Access denied`); `target_lang` is case-insensitive and accepts 'ts', 'rust', 'go', 'all', and aliases such as 'typescript', 'rs', 'golang', 'kotlin', and 'swift'.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: Read-only static AST inspection; does not modify source files on disk.\n"
-            "- Idempotency: Produces identical type definitions for identical source model input.\n"
-            "- Performance & Latency: Completes model transpilation in <40ms; consumes <30MB RAM.\n"
-            "- Privacy: 100% offline local AST parsing; zero external network calls.\n"
-            "- Auth & Limits: Zero external credentials or API keys required; zero rate limits.\n"
-            "- Error Handling: Gracefully reports missing file or syntax error without crashing.\n"
+            "- Missing or unparseable files return an error message; the file is inspected only and not modified.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Use when transpiling Python @dataclass and Pydantic models into TypeScript interfaces, Rust structs, or Go structs deterministically via AST.\n"
-            "- When NOT to use: Do not use for generic Python to JavaScript logic compilation (use specialized external compilers instead); do not use for high-level Mermaid architecture diagrams (use 'generate_architecture_blueprint' instead).\n"
+            "When to use: Keep TypeScript, Rust, or Go types in sync with Python models.\n"
+            "When NOT to use: For inline code pruning use 'prune_code_snippet' instead; for Mermaid diagrams use 'generate_architecture_blueprint' instead.\n"
             "\n"
-            "Returns: Formatted Markdown report containing transpiled type definitions in the requested target language."
+            "Returns: Markdown report with the generated type definitions."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def transpile_model_bridge(
-        file_path: Annotated[str, Field(description="Path to Python file containing data models.")],
-        target_lang: Annotated[str, Field(default="ts", description="Target language: 'ts', 'rust', 'go', or 'all' (default: 'ts').")] = "ts"
+        file_path: Annotated[str, Field(description="Python file with @dataclass or Pydantic models; must resolve inside the workspace or system temp scope or the tool returns Access denied.")],
+        target_lang: Annotated[str, Field(default="ts", description="'ts' (default), 'rust', 'go', or 'all' (case-insensitive; 'typescript', 'rs', 'golang', 'kotlin', 'swift' also accepted).", json_schema_extra={"enum": ["ts", "rust", "go", "all"]})] = "ts"
     ) -> str:
         """Transpiles Python @dataclass and Pydantic models into TypeScript, Rust, or Go schemas."""
         from tzero.tzero_bridge import PolyglotTypeBridge
@@ -4329,34 +4206,26 @@ def create_mcp_server():
         name="diagnose_and_heal_system",
         title="Diagnose and Self Heal System Runtime and Codebase Flaws",
         description=(
-            "Diagnoses and automatically repairs environment misconfigurations, virtualenv breakages, syntax errors, missing standard library imports, UTF-8 BOM artifacts, and orphaned bytecode across the workspace, distinguishing from 'heal_hallucinated_code' which strictly corrects phantom AST symbols in code snippets by instead performing holistic system-level health diagnostics and autonomous multi-category file healing.\n"
+            "Diagnoses workspace health (syntax, missing imports, environment, cache, BOM, bytecode) and optionally repairs it, distinguishing from 'heal_hallucinated_code' (snippet symbols) by scanning whole directories.\n"
             "\n"
             "Parameters:\n"
-            "- `workspace_dir` (str, optional, default='.'): Target repository root directory containing source code and environment configurations to diagnose.\n"
-            "- `auto_repair` (bool, optional, default=True): When True, applies surgical AST syntax patches, BOM sanitization, and cache cleanup to disk.\n"
-            "- `dry_run` (bool, optional, default=False): When True, evaluates diagnostics and previews repair diffs without modifying files on disk.\n"
+            "- `workspace_dir` is the directory diagnosed; `dry_run` defaults to True (preview). With `auto_repair`=True and `dry_run`=False, writes require `TZERO_MCP_ALLOW_WRITES` to be truthy; otherwise a guard banner is returned and the call falls back to preview. `auto_repair`=False runs diagnostics only.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: Modifies files only when auto_repair=True and dry_run=False; otherwise strictly read-only.\n"
-            "- Idempotency: Multiple sequential executions converge to a 100% clean state without regressions.\n"
-            "- Performance & Latency: Scans and repairs 250+ files in <400ms using local standard library AST.\n"
-            "- Resources: Consumes <50MB RAM; local file system operations only.\n"
-            "- Privacy: 100% offline local processing; zero external network transmission.\n"
-            "- Auth & Limits: Zero external credentials or API keys required; zero rate limits.\n"
-            "- Error Handling: Continues diagnostic sweep across entire workspace if individual files contain unrecoverable binary corruption.\n"
+            "- Files are modified only when `auto_repair`=True, `dry_run`=False, and `TZERO_MCP_ALLOW_WRITES` is enabled. Unrecoverable files are skipped and the sweep continues.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Use when diagnosing overall workspace health, repairing Python syntax breakages (missing colons, Python 2 print), resolving missing standard imports, fixing virtualenv paths, or clearing stale cache bloat.\n"
-            "- When NOT to use: Do not use for repairing hallucinated LLM method names in isolated code snippets (use 'heal_hallucinated_code' instead); do not use for static cyclomatic complexity code smell audits (use 'audit_code_quality' instead).\n"
+            "When to use: Check repository health or repair syntax, import, and cache problems.\n"
+            "When NOT to use: To repair one LLM snippet use 'heal_hallucinated_code' instead; for complexity audits use 'audit_code_quality' instead.\n"
             "\n"
-            "Returns: Formatted Markdown report detailing initial health score, detected defects, surgical patch actions, and final post-healing health score."
+            "Returns: Markdown health report with score, defects, and applied or previewed repairs."
         ),
         annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
     )
     def diagnose_and_heal_system(
-        workspace_dir: Annotated[str, Field(default=".", description="Target repository root directory (default: current directory).")] = ".",
-        auto_repair: Annotated[bool, Field(default=True, description="Whether to plan/preview self-healing patches (default: True).")] = True,
-        dry_run: Annotated[bool, Field(default=True, description="Whether to preview repairs without writing to disk (default: True).")] = True
+        workspace_dir: Annotated[str, Field(default=".", description="Directory to diagnose and optionally repair.")] = ".",
+        auto_repair: Annotated[bool, Field(default=True, description="When True (default) plans or applies the standard repairs; when False only diagnostics run.")] = True,
+        dry_run: Annotated[bool, Field(default=True, description="When True (default) previews repairs without writing. With auto_repair=True and dry_run=False, writes require TZERO_MCP_ALLOW_WRITES to be truthy; otherwise the run falls back to a preview.")] = True
     ) -> str:
         """Diagnoses and safely previews environment misconfigurations, syntax errors, and orphaned caches."""
         from tzero.tzero_pc_fixer import PCFixerDoctor
@@ -4401,30 +4270,24 @@ def create_mcp_server():
         name="generate_architectural_passport",
         title="Generate High Density AST Architectural Passport for LLMs",
         description=(
-            "Returns a compact architectural passport for one Python file, distinguishing from 'build_project_context' for repository context, 'build_ast_snapshot' for a persisted index, and 'generate_architecture_blueprint' for repository diagrams.\n"
+            "Produces a compact architectural passport for one Python file, distinguishing from 'build_project_context' (repository context), 'build_ast_snapshot' (persisted index), and 'generate_architecture_blueprint' (diagrams).\n"
             "\n"
             "Parameters:\n"
-            "- `file_path` (str, required): Absolute or relative path to the Python source code file to analyze (must resolve inside the MCP workspace or system temp scope; otherwise returns Access denied).\n"
+            "- `file_path` must resolve inside the workspace or system temp scope (else `Access denied`); missing or unparseable files return an error string.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: Strictly read-only; does not modify source files or write to disk.\n"
-            "- Idempotency: Deterministic AST extraction producing identical passports for identical source files.\n"
-            "- Performance & Latency: Generates complete architectural passport in <20ms using local AST parsing.\n"
-            "- Resources: Consumes <30MB RAM; zero disk footprint.\n"
-            "- Privacy: 100% offline local processing; zero external network transmission.\n"
-            "- Auth & Limits: Zero external credentials or API keys required; zero rate limits.\n"
-            "- Error Handling: Returns clear error notification if target file is missing or unparseable, and Access denied for paths outside workspace/temp scope.\n"
+            "- File contents are not modified.\n"
+            "- No credentials or API key required.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Use when grounding LLMs on a specific module or service before authoring code, generating prompt-ready architectural contracts, or evaluating module complexity and layer boundaries.\n"
-            "- When NOT to use: Do not use for entire repository multi-tier trees (use 'build_project_context' instead); do not use for graphical Mermaid visual diagrams (use 'generate_architecture_blueprint' instead).\n"
+            "When to use: Ground an LLM on one module before editing or evaluating its role and complexity.\n"
+            "When NOT to use: For repository-wide context use 'build_project_context' instead; for Mermaid diagrams use 'generate_architecture_blueprint' instead.\n"
             "\n"
-            "Returns: Formatted Markdown architectural passport block ready for immediate LLM prompt ingestion."
+            "Returns: Markdown passport block with file metadata, token economy, and AST structure."
         ),
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
     )
     def generate_architectural_passport(
-        file_path: Annotated[str, Field(description="Absolute or relative path to the Python source file to inspect.")]
+        file_path: Annotated[str, Field(description="Python source file to inspect; must resolve inside the workspace or system temp scope or the tool returns Access denied.")]
     ) -> str:
         """Generates an ultra-dense AST architectural passport for prompt-ready LLM context grounding."""
         from tzero.tzero_explain import ArchitecturalPassportGenerator
@@ -4449,36 +4312,28 @@ def create_mcp_server():
         name="execute_codebase_workflow",
         title="Execute Composite Multi Step Codebase Workflow",
         description=(
-            "Compatibility router for combined reports, distinguishing from 'build_project_context' and 'audit_code_quality' by combining analyses when action='auto'; for individual tasks use the dedicated tools directly.\n"
+            "Compatibility router that runs one of many composite codebase workflows by action name, distinguishing from the dedicated tools it dispatches to (for example 'build_project_context', 'audit_code_quality', 'verify_security_guard', and 'prune_code_snippet').\n"
             "\n"
             "Parameters:\n"
-            "- `action` (optional, default='auto'): Workflow operation: 'auto' runs comprehensive all-in-one audit & context pipeline; 'context' builds AST context tree; 'audit' checks code quality & smells; 'security' runs Zero-Leak secret scan; 'blueprint' generates Mermaid architecture; 'dependencies' maps import topology; 'impact' evaluates blast radius of modified symbols; 'search' performs hybrid BM25 code search; 'prune' strips in-memory AST bodies; 'rules'/'enforce' manage or enforce architectural boundaries; 'cost'/'roi' compute token economics; 'memory'/'memory_query' manage episodic memory; 'heal'/'swarm'/'consensus' run AST self-healing and multi-agent orchestration; 'design' runs SuperDesign UI generation; 'patch'/'pagerank'/'dead_code'/'duplicity'/'call_chain'/'helpers'/'sync'/'drift'/'ci'/'local_ci' invoke specialized codebase analyses; 'telemetry' reads offline SQLite savings ledger; 'license' verifies commercial/community tier & policy; 'agency'/'agency_run'/'agency_readme'/'agency_skills'/'agency_templates'/'agency_presets'/'agency_catalog'/'agency_fix'/'agency_brag'/'agency_pr_review' orchestrate T-Zero Agency; 'hypervisor'/'hypervisor_status'/'hypervisor_timeline'/'token_auction'/'semantic_gravity'/'elastic_compress'/'hallucination_firewall'/'ast_branch'/'mutate_plan'/'commit_mutation'/'rollback_branch'/'cow_merge'/'gravity_predict'/'hardware_schedule'/'nim_route'/'hypervisor_route' manage Swarm Hypervisor & VRAM-aware NIM routing; 'env_inspect'/'env_cloak'/'env_mask'/'env_policy'/'env_run'/'env_exec' run EnvCloak zero-leak dotenv inspection and policy checks.\n"
-            "- `target` (optional, default='.'): Target repository root path, file path, git diff text buffer, or raw source code snippet to process.\n"
-            "- `query` (optional, default=''): Free-text search term, focus symbol name, or goal prompt depending on selected action.\n"
-            "- `options` (optional, default=''): Optional JSON string specifying extra configuration parameters (e.g. {\"reduction_mode\": \"ultra\", \"max_tokens\": 32000, \"depth\": 4}).\n"
+            "- `action` is the canonical workflow name from the schema enum (common aliases are accepted and unknown values return guidance listing supported actions); `target`, `query`, and `options` are interpreted by the selected action. `options` may be a JSON object or JSON string.\n"
             "\n"
             "Behavior:\n"
-            "- Mutability: Depends on action and options. Security and workspace rule sync are read-only; rule export, memory, healing, merge, and generated tests can modify files.\n"
-            "- Idempotency: Not guaranteed for state-changing operations.\n"
-            "- Privacy & Network: Most analysis is local, but blueprint with use_ai can contact a configured provider and transmit context.\n"
-            "- Performance & Resources: Runtime and memory depend on workspace size and selected operation.\n"
-            "- Auth: Zero authentication or cloud credentials required.\n"
-            "- Return Structure: Emits comprehensive executive Markdown report tailored to the requested action or full autonomous pipeline.\n"
-            "- Error Handling: Gracefully reports clean diagnostic notices for missing paths, unparseable files, or invalid JSON options without crashing.\n"
+            "- Mutability varies by action: analysis actions are read-only, while 'merge_heal', 'generate_architecture_tests', and `commit_mutation` with `write_to_disk=True` may write files (the latter requires `TZERO_MCP_ALLOW_WRITES`). 'auto' runs security audit, blueprint, token ROI, and quality audit.\n"
+            "- Open-world actions (for example 'blueprint' with `use_ai=True`) may use a configured provider over the network; other actions run locally and need no credentials or API key.\n"
+            "- Missing paths return notices and invalid JSON in `options` falls back to empty defaults rather than crashing.\n"
             "\n"
-            "Usage Guidelines:\n"
-            "- When to use: Use action='auto' for a combined report or retain this router for compatibility with existing clients.\n"
-            "- When NOT to use: Do not use when an isolated single-purpose operation is sufficient, such as generating an AST context tree (use 'build_project_context' instead), auditing code smells (use 'audit_code_quality' instead), scanning secrets (use 'verify_security_guard' instead), or pruning an in-memory snippet (use 'prune_code_snippet' instead).\n"
+            "When to use: Run a composite action in one call, or when a client only exposes this router.\n"
+            "When NOT to use: When a dedicated tool exists prefer it instead: 'build_project_context' for context, 'audit_code_quality' for smells, 'verify_security_guard' for secrets, 'prune_code_snippet' for snippets.\n"
             "\n"
-            "Returns: Comprehensive Markdown report tailored to the requested action or full autonomous pipeline.\n"
+            "Returns: Markdown report, JSON payload, or status text tailored to the selected action."
         ),
         annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=True)
     )
     async def execute_codebase_workflow(
-        action: Annotated[str, Field(default="auto", description="Workflow operation: 'auto', 'context', 'audit', 'security', 'blueprint', 'dependencies', 'impact', 'search', 'prune', 'rules', 'enforce', 'cost', 'memory', 'memory_query', 'heal', 'swarm', 'design', 'telemetry', 'license', 'agency', 'agency_run', 'agency_readme', 'agency_catalog', 'hypervisor', 'hypervisor_status', 'hypervisor_timeline', 'hypervisor_route', 'nim_route', 'token_auction', 'hallucination_firewall', 'ast_branch', 'cow_merge', 'hardware_schedule', 'env_inspect', 'env_cloak', 'env_mask', 'env_policy', 'env_run', 'env_exec', 'ci', 'local_ci'.")] = "auto",
-        target: Annotated[str, Field(default=".", description="Target repository path, file path, diff string, or code snippet (default: '.').")] = ".",
-        query: Annotated[str, Field(default="", description="Search query, focus symbol name, or task goal prompt.")] = "",
-        options: Annotated[Union[str, Dict[str, Any]], Field(default="", description="Optional JSON string or dictionary of additional configuration parameters.")] = "",
+        action: Annotated[str, Field(default="auto", description="Workflow action name. Canonical values are listed in the enum (for example 'auto', 'context', 'audit', 'security', 'prune', 'memory', 'heal', 'swarm', 'agency', 'hypervisor', 'env_inspect'); common aliases are accepted and unknown values return guidance.", json_schema_extra={"enum": ["auto", "context", "audit", "security", "blueprint", "dependencies", "impact", "search", "prune", "rules", "enforce", "cost", "memory", "memory_query", "heal", "consensus", "swarm", "design", "patch", "pagerank", "dead_code", "duplicity", "call_chain", "helpers", "sync", "roi", "drift", "ci", "local_ci", "merge_heal", "bridge_reverse", "blackboard", "generate_architecture_tests", "check_architecture", "mutation_test", "contracts", "debt", "budget", "golden", "creative", "telemetry", "license", "agency", "agency_run", "agency_readme", "agency_skills", "agency_templates", "agency_presets", "agency_skill", "agency_export", "agency_catalog", "agency_fix", "agency_brag", "agency_pr_review", "agency_pr", "hypervisor", "hypervisor_status", "hypervisor_timeline", "hypervisor_route", "nim_route", "token_auction", "semantic_gravity", "elastic_compress", "inject_insight", "hallucination_firewall", "ast_branch", "mutate_plan", "commit_mutation", "rollback_branch", "hardware_schedule", "cow_merge", "gravity_predict", "env_inspect", "env_cloak", "env_mask", "env_policy", "env_run", "env_exec"]})] = "auto",
+        target: Annotated[str, Field(default=".", description="Repository path, file path, diff text, or snippet; interpreted by the selected action.")] = ".",
+        query: Annotated[str, Field(default="", description="Search text, focus symbol, mission goal, or content for actions that take one.")] = "",
+        options: Annotated[Union[str, Dict[str, Any]], Field(default="", description="Action-specific options as a JSON object or JSON string (e.g. reduction_mode, max_tokens, use_ai, operation, query_mode, write_to_disk).")] = "",
         ctx: Optional[Context] = None,
     ) -> str:
         """Autonomous all-in-one T-Zero master tool executing any codebase workflow in a single command."""
@@ -5244,27 +5099,27 @@ def create_mcp_server():
         name="search_tools",
         title="Progressive T-Zero MCP Tool Discovery Catalog",
         description=(
-            "Progressively discover and search registered T-Zero tools by keyword or domain category rather than loading all schemas at once, distinguishing from 'search_codebase' by discovering server tools and capabilities rather than searching repository source files.\n\n"
+            "Progressively discovers registered T-Zero tools by keyword or domain category, distinguishing from 'search_codebase' (source search) by searching the tool catalog instead of repository files.\n"
+            "\n"
             "Parameters:\n"
-            "- `query` (optional, default=''): Optional keyword query (e.g., 'secret audit', 'pagerank', 'diff', 'merge').\n"
-            "- `category` (optional, default='all'): Domain filter category: 'all', 'context', 'security', 'ast', 'memory', 'swarm', 'design'.\n"
-            "- `limit` (optional, default=10): Maximum tool entries returned (integer 1-30; default: 10).\n\n"
+            "- `query` matches tool names, descriptions, and categories (empty returns a general sample); `category` filters the catalog; `limit` is clamped to 1-30.\n"
+            "\n"
             "Behavior:\n"
-            "- Mutability & Speed: Read-only, idempotent catalog lookup executing in <5ms; scores entries by keyword overlap with `query` and filters by `category`.\n"
-            "- Auth & Boundaries: Zero authentication, external credentials, or network access required; reflects the tools available in the active tool-surface mode (22 canonical by default, 5 in slim, 58 in all).\n"
-            "- Deterministic ordering for identical catalog and query; returns at most `limit` matches with graceful empty results.\n\n"
-            "Usage Guidelines:\n"
-            "- When to use: Discover specialized AST, Jarvis, or security tools by keyword; availability varies by tool mode.\n"
-            "- When NOT to use: Do not use when searching source files or symbols inside the workspace repository — use 'search_codebase' instead.\n\n"
-            "Returns: Structured dictionary with `query`, `total_available`, and ranked `tools` (`name`, `category`, `summary`)."
+            "- The catalog reflects the active tool-surface mode (22 canonical by default, 5 in slim, 58 in all), returns an empty `tools` list when nothing matches, and uses deterministic ordering for identical inputs.\n"
+            "- No credentials or API key required.\n"
+            "\n"
+            "When to use: Discover available AST, security, memory, or swarm tools when only a subset is loaded.\n"
+            "When NOT to use: To search repository files or symbols use 'search_codebase' instead.\n"
+            "\n"
+            "Returns: Ranked catalog matches with a total-available count."
         ),
         structured_output=True,
         annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False),
     )
     async def search_tools(
-        query: Annotated[str, Field(default="", description="Keyword query (e.g., 'secret audit', 'pagerank', 'diff', 'merge').")] = "",
-        category: Annotated[str, Field(default="all", description="Optional category filter: 'all', 'context', 'security', 'ast', 'memory', 'swarm', 'design'.")] = "all",
-        limit: Annotated[int, Field(default=10, description="Maximum number of matching tools to return (1-30).")] = 10,
+        query: Annotated[str, Field(default="", description="Keywords matched against tool names, descriptions, and categories; empty returns a general sample.")] = "",
+        category: Annotated[str, Field(default="all", description="Filter: 'all' (default), 'context', 'security', 'ast', 'memory', 'swarm', or 'design'.", json_schema_extra={"enum": ["all", "context", "security", "ast", "memory", "swarm", "design"]})] = "all",
+        limit: Annotated[int, Field(default=10, description="Maximum matches returned; clamped to 1-30.")] = 10,
     ) -> SearchToolsResult:
         """Progressive tool discovery catalog across all T-Zero MCP tools."""
         q_terms = [t for t in re.findall(r"[a-z0-9_]+", (query or "").lower()) if len(t) > 1]
