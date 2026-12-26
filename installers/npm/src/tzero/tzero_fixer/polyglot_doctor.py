@@ -13,16 +13,13 @@ Version: 10.4.0
 """
 
 import json
-import os
 import re
-import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import List
 
 from .models import (
     DiagnosticCategory,
     DiagnosticIssue,
-    HealAction,
     SeverityLevel,
 )
 
