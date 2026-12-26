@@ -13,12 +13,11 @@ Version: 10.4.0
 
 import difflib
 import json
-import os
 import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, List, Tuple
 
 from .models import (
     DiagnosticCategory,
