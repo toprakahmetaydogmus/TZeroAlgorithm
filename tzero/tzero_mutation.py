@@ -25,6 +25,7 @@ import tempfile
 import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple, Any
+from tzero.tzero_paths import path_within
 
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
     try:
@@ -253,7 +254,7 @@ class ASTMutationEngine:
         if rel == ".." or rel.startswith(".." + os.sep) or os.path.isabs(rel):
             raise ValueError(f"Path outside allowed workspace or temp scope: {target_path}")
         real_target = os.path.realpath(os.path.normpath(os.path.join(base_root, rel)))
-        if os.path.commonpath([real_target, base_root]) != base_root:
+        if not path_within(real_target, base_root):
             raise ValueError(f"Path outside allowed workspace or temp scope: {target_path}")
         return real_target
 
@@ -275,7 +276,7 @@ class ASTMutationEngine:
         if rel_t == ".." or rel_t.startswith(".." + os.sep) or os.path.isabs(rel_t):
             raise ValueError(f"Target path outside allowed root: {target_file}")
         abs_target = os.path.realpath(os.path.normpath(os.path.join(base_root, rel_t)))
-        if os.path.commonpath([abs_target, base_root]) != base_root:
+        if not path_within(abs_target, base_root):
             raise ValueError(f"Target path outside allowed root: {target_file}")
         if not os.path.isfile(abs_target):
             raise FileNotFoundError(f"Target file not found: {target_file}")
@@ -380,7 +381,7 @@ class ASTMutationEngine:
 
             def _map_to_shadow(arg: str) -> str:
                 real_arg = os.path.realpath(os.path.abspath(arg)) if os.path.exists(arg) else None
-                if real_arg and os.path.commonpath([real_arg, copy_src_root]) == copy_src_root:
+                if real_arg and path_within(real_arg, copy_src_root):
                     return os.path.realpath(os.path.join(shadow_root, os.path.relpath(real_arg, copy_src_root)))
                 return arg
 
@@ -395,7 +396,7 @@ class ASTMutationEngine:
             env["PYTHONPATH"] = f"{prefix_pp}{os.pathsep}{existing_pythonpath}" if existing_pythonpath else prefix_pp
 
             for m in mutants:
-                if os.path.commonpath([shadow_root, shadow_target]) != shadow_root:
+                if not path_within(shadow_target, shadow_root):
                     raise ValueError("Shadow target escaped temporary sandbox.")
                 with open(shadow_target, "w", encoding="utf-8") as f:
                     f.write(m.mutated_code)
