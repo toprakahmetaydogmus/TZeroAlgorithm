@@ -232,6 +232,24 @@ class TestZeroLeakSecurityEngine(unittest.TestCase):
             # Lockfiles stay excluded even when tests are included.
             self.assertNotIn("package-lock.json", files)
 
+    def test_mask_secret_format(self):
+        self.assertEqual(ZeroLeakEngine.mask_secret("sk-1234567890abcdef1234abcd"), "sk-****...****abcd")
+        self.assertEqual(ZeroLeakEngine.mask_secret("AKIAIOSFODNN7EXAMPLE"), "AKI****...****MPLE")
+        self.assertEqual(ZeroLeakEngine.mask_secret("ab"), "****")
+        self.assertEqual(ZeroLeakEngine.mask_secret(""), "****")
+
+    def test_findings_never_expose_plaintext_in_preview_or_masked(self):
+        key = "sk-1234567890abcdef1234567890abcdef1234"
+        findings = ZeroLeakEngine.scan_text(f'API_KEY = "{key}"')
+        self.assertTrue(findings)
+        for f in findings:
+            self.assertNotIn(key, f.preview)
+            self.assertNotIn(key, f.masked_value)
+            self.assertTrue(f.masked_value.startswith("sk-****...****"))
+            self.assertTrue(f.masked_value.endswith(key[-4:]))
+        res = ZeroLeakEngine.scan_files_map({"a.py": f'API_KEY = "{key}"'})
+        self.assertNotIn(key, str(res))
+
     def test_scan_files_map_reports_confidence(self):
         key = "sk-1234567890abcdef1234567890abcdef1234"
         res = ZeroLeakEngine.scan_files_map({"a.py": f'API_KEY = "{key}"'})
