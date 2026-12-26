@@ -823,33 +823,36 @@ class LocalSemanticCodeSearch:
                         except Exception:
                             pass
 
-                    # 2. Sliding window chunking (for non-Python or whole file coverage)
-                    chunk_size = 25
-                    step = 15
-                    for i in range(0, max(1, len(lines)), step):
-                        block = "\n".join(lines[i:i+chunk_size])
-                        toks = self._tokenize(block)
-                        if not toks:
-                            continue
+                    # 2. Sliding window chunking (non-Python files or Python files the AST could not parse)
+                    if not indexed_ast:
+                        # 2. Sliding window chunking (for non-Python or whole file coverage)
+                        chunk_size = 25
+                        step = 15
+                        for i in range(0, max(1, len(lines)), step):
+                            block = "\n".join(lines[i:i+chunk_size])
+                            toks = self._tokenize(block)
+                            if not toks:
+                                continue
                         
-                        chunk_entry = {
-                            "file": rel_p,
-                            "start_line": i + 1,
-                            "end_line": min(len(lines), i + chunk_size),
-                            "symbol_name": "",
-                            "docstring": "",
-                            "snippet": block[:400],
-                            "tokens": toks,
-                            "term_counts": collections.Counter(toks),
-                            "length": len(toks),
-                            "is_ast": False
-                        }
-                        self.chunks.append(chunk_entry)
-                        total_len += len(toks)
+                            chunk_entry = {
+                                "file": rel_p,
+                                "start_line": i + 1,
+                                "end_line": min(len(lines), i + chunk_size),
+                                "symbol_name": "",
+                                "docstring": "",
+                                "snippet": block[:400],
+                                "tokens": toks,
+                                "term_counts": collections.Counter(toks),
+                                "length": len(toks),
+                                "is_ast": False
+                            }
+                            self.chunks.append(chunk_entry)
+                            total_len += len(toks)
 
-                        seen = set(toks)
-                        for term in seen:
-                            self.doc_freqs[term] += 1
+                            seen = set(toks)
+                            for term in seen:
+                                self.doc_freqs[term] += 1
+
 
         self.total_docs = len(self.chunks)
         self.avg_doc_len = total_len / max(1, self.total_docs)
