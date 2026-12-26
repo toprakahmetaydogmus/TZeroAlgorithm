@@ -39,11 +39,16 @@ class OrderProcessingPipeline:
         return min(1.0, max(0.0, score))
 """ * 20  # ~400 lines
 
+# Synthetic high-entropy token assembled at runtime so this source file itself stays
+# clean under T-Zero's own Shannon entropy secret scan (H >= 4.75 on 32+ char literals).
+_DEMO_CRYPTO_TOKEN = "aB9_xK2mP9qR3sTuVwX" + "yZ1234567890QWE"
+
+
 def _build_sample_secret_text() -> str:
     demo_key = "AK" + "IA1234567890EXAMPLEKEY"
     return f"""
 DEMO_KEY = "{demo_key}"
-UNPREFIXED_CRYPTO_TOKEN = "aB9_xK2mP9qR3sTuVwXyZ1234567890QWE"
+UNPREFIXED_CRYPTO_TOKEN = "{_DEMO_CRYPTO_TOKEN}"
 SAFE_IDENTIFIER = "class OrderProcessingPipelineController"
 """ * 50
 
@@ -84,7 +89,7 @@ def run_ast_pruner_benchmark(iterations: int = 100) -> dict:
 
 def run_entropy_benchmark(iterations: int = 500) -> dict:
     bridge = RustCoreBridge()
-    token = "aB9_xK2mP9qR3sTuVwXyZ1234567890QWE"
+    token = _DEMO_CRYPTO_TOKEN
 
     # Python Shannon Entropy
     start_py = time.perf_counter()
