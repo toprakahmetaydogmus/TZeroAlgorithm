@@ -24,12 +24,10 @@ import math
 import collections
 import http.server
 import socketserver
-import threading
 import urllib.parse
 import subprocess
 import fnmatch
 import difflib
-import hashlib
 import copy
 from typing import Dict, List, Set, Tuple, Optional, Any
 
