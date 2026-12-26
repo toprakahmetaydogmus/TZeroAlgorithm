@@ -74,6 +74,19 @@ class BillingManager:
         finally:
             shutil.rmtree(real_dir, ignore_errors=True)
 
+    def test_parse_max_files_flag(self):
+        from tzero.tzero_benchmark import _parse_max_files
+
+        self.assertEqual(_parse_max_files([]), 400)
+        self.assertEqual(_parse_max_files(["--max-files", "5"]), 5)
+        self.assertIsNone(_parse_max_files(["--max-files", "all"]))
+        with self.assertRaises(SystemExit):
+            _parse_max_files(["--max-files", "abc"])
+        with self.assertRaises(SystemExit):
+            _parse_max_files(["--max-files", "-1"])
+        with self.assertRaises(SystemExit):
+            _parse_max_files(["--max-files"])
+
     def test_benchmark_cli_json_exposes_measurement_and_tokenizer(self):
         import json, subprocess, sys
 

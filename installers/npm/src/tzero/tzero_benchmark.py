@@ -587,10 +587,30 @@ class JarvisBenchmarkOptimizer:
         }
 
 
+def _parse_max_files(args: List[str]) -> Optional[int]:
+    """Reads an optional `--max-files N` flag; None means unlimited."""
+    if "--max-files" not in args:
+        return 400
+    idx = args.index("--max-files")
+    if idx + 1 >= len(args):
+        raise SystemExit("--max-files requires an integer value (or 'all')")
+    raw = args[idx + 1].strip().lower()
+    if raw in ("all", "none", "0"):
+        return None
+    try:
+        value = int(raw)
+    except ValueError:
+        raise SystemExit(f"--max-files expects an integer, got: {raw!r}")
+    if value < 1:
+        raise SystemExit("--max-files must be >= 1")
+    return value
+
+
 def main():
     target = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else "."
     include_nvidia = "--nvidia" in sys.argv
-    rep = TZeroBenchmarkEngine.run_benchmark(target, include_nvidia=include_nvidia)
+    max_files = _parse_max_files(sys.argv[1:])
+    rep = TZeroBenchmarkEngine.run_benchmark(target, include_nvidia=include_nvidia, max_files=max_files)
 
     if "--svg" in sys.argv:
         out_svg = TZeroBenchmarkEngine.generate_animated_svg(rep)
