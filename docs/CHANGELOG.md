@@ -16,7 +16,7 @@
 - `TZeroBenchmarkEngine.run_benchmark` sums measured per-file BPE tier totals for any non-empty workspace and reports `measurement: measured|modeled` plus `tokenizer`.
 - `tzero --scan` uses `tiktoken` (`o200k_base`) when installed and reports the tokenizer used.
 - `server.json` declares the npm package (`npx tzero-mcp`) alongside PyPI; npm package carries `mcpName`.
-- Winget (12.3.7–12.4.5), Scoop and Homebrew checksums corrected; docs aligned to 22 canonical tools, 961 tests and Python 3.11+.
+- Winget (12.3.7–12.4.5), Scoop and Homebrew checksums corrected; docs aligned to 22 canonical tools, 979 tests and Python 3.11+.
 
 ### Fixed
 - Free installs without the Pro `tzero_packer` module no longer fail on `--benchmark`, `--cost` or `--scan`.
