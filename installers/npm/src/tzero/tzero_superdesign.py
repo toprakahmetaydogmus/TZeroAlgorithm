@@ -20,6 +20,7 @@ import os
 import re
 import time
 from typing import Any, Dict, List, Optional, Tuple
+from tzero.tzero_paths import path_within
 
 VALID_DESIGN_TYPES = {"ui", "wireframe", "component", "logo", "icon"}
 VALID_FRAMEWORKS = {"html", "react", "vue"}
@@ -217,7 +218,7 @@ def superdesign_iterate(
         return {"success": False, "error": "Design file path is required."}
     cand_df = os.path.realpath(os.path.abspath(design_file if os.path.isabs(design_file) else os.path.join(ws_root, design_file)))
     allowed_roots = [r for r in (ws_root, cwd_root, tmp_root) if r]
-    if not any(os.path.commonpath([cand_df, r]) == r for r in allowed_roots):
+    if not any(path_within(cand_df, r) for r in allowed_roots):
         return {
             "success": False,
             "error": f"Access denied: design_file '{design_file}' is outside workspace scope.",
