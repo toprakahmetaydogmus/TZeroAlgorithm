@@ -565,6 +565,8 @@ pip install -e ".[tokenizer]"                          # exact BPE counts requir
 
 # 1) Whole-workspace benchmark (measured Tier-2 for any non-empty workspace; `--json` prints measurement + tokenizer + totals)
 python -m tzero.tzero_benchmark . --json
+# optional: cap scanned files for a quick sample (default 400; use `all` for unlimited)
+python -m tzero.tzero_benchmark . --json --max-files 100
 
 # 2) Direct per-file measurement (no modeling)
 tzero --pipe tzero/tzero_snapshot.py < tzero/tzero_snapshot.py > /tmp/pruned.py
