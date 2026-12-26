@@ -145,28 +145,49 @@ With T-Zero:
 
 ---
 
-## Free vs. Pro (Open-Core)
+## Free vs. Pro & Commercial Licensing (Open-Core)
 
-Core AST pruning, local secret scanning, and the standard MCP server remain **free forever (AGPL-3.0)**. Advanced multi-agent orchestration, proxy/GPU scheduling, CI/CD automation, and cryptographic federation require **TZeroAlgorithm Pro**.
+The core AST context pruner, local secret scanner, and standard MCP server are **free forever for individuals and open-source projects under AGPL-3.0**.
 
-| Capability | Free (`tzero-mcp`, AGPL-3.0) | Pro (`@tzero/pro` / `tzero-pro`) |
-| :--- | :---: | :---: |
-| AST skeletonization & context tree (`--scan`, `--tree`, `--pipe`, `--clip`) | ✓ | ✓ |
-| Standard MCP server (`--mcp`, `tzero init`) | ✓ | ✓ |
-| Zero-Leak secret audit (`--audit`) & EnvCloak inspect | ✓ | ✓ |
-| Local semantic search & ROI cost calculator | ✓ | ✓ |
-| IDE rule export (`--sync`, `tzero rules`) | ✓ | ✓ |
-| Live Context & Blind Upstream Proxy (`tzero proxy`) | — | ✓ |
-| Swarm Hypervisor & Multi-GPU/VRAM Scheduler (`tzero hypervisor`) | — | ✓ |
-| Autonomous Multi-Agent Swarm & Neural Cortex (`--neural`, `--swarm`, `--forge`) | — | ✓ |
-| T-Zero Agency Orchestrator (`tzero agency`, `--agency-run`) | — | ✓ |
-| Cryptographic Multi-Repo AST Federation (`--federation`) | — | ✓ |
-| Turbo Overdrive Cache Accelerator (`--turbo`) | — | ✓ |
-| Automated CI/CD, Mutation, SemVer Contracts & Merge Healer | — | ✓ |
-| Enterprise T-4 Boundary Gate & Governance Orchestrator | — | ✓ |
-| Device limit | Unlimited local | Up to 3 devices (HMAC bound) |
+All **hallucination-reduction engines, self-healing supervisors, multi-agent orchestration, proxy/GPU scheduling, CI/CD automation, cryptographic federation, and commercial/enterprise use** require a paid **TZeroAlgorithm Pro** or **Enterprise Commercial License** (providing an **AGPL-3.0 exemption**).
 
-### Pro Pricing (Base / Arbitrum USDC — ~$0.01 Gas Fee)
+| Capability | Free (`tzero-mcp`, AGPL-3.0) | Pro (`tzero-pro`, Commercial) | Enterprise (Custom) |
+| :--- | :---: | :---: | :---: |
+| **AST token pruning & context tree** (`--scan`, `--tree`, `--pipe`, `--clip`, `--export-repomap`) | ✅ | ✅ | ✅ |
+| **Standard MCP server** (`--mcp`, `tzero init`) | ✅ | ✅ | ✅ |
+| **Zero-Leak secret audit** (`--audit`) & **EnvCloak inspect** | ✅ | ✅ | ✅ |
+| **Local semantic search & ROI cost calculator** | ✅ | ✅ | ✅ |
+| **IDE rule export** (`--sync`, `tzero rules`) | ✅ | ✅ | ✅ |
+| **Hallucination check & Reality-Lock** (`--hallucination-check`, `--hc`) | — | ✅ | ✅ |
+| **Zero-Hallucination Proof Benchmark** (`--prove-zero-hallucination`) | — | ✅ | ✅ |
+| **AST Hallucination Guard & Grounding Contract** (`--guard`, `--grounding-contract`) | — | ✅ | ✅ |
+| **Self-Healing AST Supervisor** (`--fix`, `--supervise`) | — | ✅ | ✅ |
+| **Live Context & Blind Upstream Proxy** (`tzero proxy`) | — | ✅ | ✅ |
+| **Swarm Hypervisor & Multi-GPU/VRAM Scheduler** (`tzero hypervisor`) | — | ✅ | ✅ |
+| **Autonomous Multi-Agent Swarm & Neural Cortex** (`--neural`, `--swarm`, `--forge`) | — | ✅ | ✅ |
+| **T-Zero Agency Orchestrator** (`tzero agency`, `--agency-run`, `--agency-export`, `--agency-readme`) | — | ✅ | ✅ |
+| **Cryptographic Multi-Repo AST Federation** (`--federation`) | — | ✅ | ✅ |
+| **Turbo Overdrive Cache Accelerator** (`--turbo`) | — | ✅ | ✅ |
+| **CI/CD Automation, Mutation, SemVer Contracts & Merge Healer** | — | ✅ | ✅ |
+| **Token Budget Optimizer & Packer** (`--budget`, `--pack`) | — | ✅ | ✅ |
+| **Polyglot Type Bridge & Reverse Transpiler** (`--bridge`, `--bridge-reverse`) | — | ✅ | ✅ |
+| **Enterprise T-4 Boundary Gate & Governance Orchestrator** | — | ✅ | ✅ |
+| **AGPL-3.0 Commercial Exemption** | — | ✅ | ✅ |
+| **On-Prem / Private Source / SSO / SLA & Formal Invoice** | — | — | ✅ |
+| **Device limit** | Unlimited (personal/OSS) | Up to 3 devices (HMAC bound) | Unlimited / Custom seats |
+
+> **Commercial Use & Legal Compliance Notice**
+>
+> T-Zero's open-source core is licensed strictly under **GNU AGPL-3.0**. Any company, agency, SaaS provider, or commercial organization that:
+> - embeds, integrates, or deploys T-Zero in proprietary/closed-source products or internal commercial infrastructure without complying with AGPL-3.0 copyleft obligations,
+> - uses Pro-gated features without a valid Ed25519-signed commercial license, or
+> - tampers with, bypasses, or redistributes license verification mechanisms
+>
+> is in **breach of copyright and license terms**. Unauthorized commercial use is actively monitored and **we reserve the right to pursue full legal remedies**, including cease-and-desist notices, DMCA takedowns, statutory damages, and formal litigation.
+>
+> **Stay compliant in 60 seconds:** Purchase a Pro license below or email **`toprakahmetileq@gmail.com`** for an Enterprise agreement / formal invoice.
+
+### Pro Pricing (USDC on Base / Arbitrum One — ~$0.01 Gas Fee)
 
 Send **native USDC on Base or Arbitrum One** (recommended: ~\$0.01 gas, exact 1:1 USD pricing, zero slippage) — or **ETH / USDC / USDT on Ethereum Mainnet** — to the same EVM wallet address:
 
@@ -185,11 +206,13 @@ Send **native USDC on Base or Arbitrum One** (recommended: ~\$0.01 gas, exact 1:
 | **1 Month** | \$20 USDC | \$19.40 | 30 days |
 | **2 Months** | \$40 USDC | \$38.80 | 60 days |
 | **5 Months (Best Value)** | \$80 USDC | \$77.60 | **150 days** (+1 month bonus) |
+| **Enterprise / OEM** | Custom | Invoice / Crypto | 1 year + SLA |
 
 ```bash
-# Activate after 3+ confirmations (default chain: base)
-tzero activate <TX_HASH> --chain base
-# Or: --chain arbitrum | --chain ethereum
+# Instant automated activation after 3+ confirmations (default chain: base)
+tzero login <TX_HASH> --chain base
+# Or manually issued key:
+tzero login TZERO1.<payload>.<sig>
 
 # Stack additional time onto an active license
 tzero renew <TX_HASH> --chain base
@@ -201,6 +224,8 @@ tzero status
 tzero deactivate
 ```
 
+> **Enterprise / Invoice / Manual Key:** Email **`toprakahmetileq@gmail.com`** · Web: **[https://tzero-indol.vercel.app/#enterprise](https://tzero-indol.vercel.app/#enterprise)**
+>
 > **Pinning `v10.x` legacy dist-tag (maintainers):**
 > ```bash
 > npm dist-tag add tzero-mcp@10.7.4 legacy
