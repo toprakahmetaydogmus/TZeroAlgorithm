@@ -200,6 +200,38 @@ class TestZeroLeakSecurityEngine(unittest.TestCase):
             findings = ZeroLeakEngine.scan_text(line, check_entropy=True)
             self.assertFalse(any(f.is_entropy_anomaly for f in findings), line)
 
+    def test_scan_workspace_skips_lockfiles_and_excludes_tests_by_default(self):
+        import os
+        import tempfile
+
+        key = "sk-1234567890abcdef1234567890abcdef1234"
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "src"))
+            os.makedirs(os.path.join(tmp, "tests"))
+            os.makedirs(os.path.join(tmp, "fixtures"))
+            with open(os.path.join(tmp, "src", "app.py"), "w", encoding="utf-8") as fh:
+                fh.write("CLEAN = 1\n")
+            with open(os.path.join(tmp, "package-lock.json"), "w", encoding="utf-8") as fh:
+                fh.write('{"token": "' + key + '"}\n')
+            with open(os.path.join(tmp, "src", "app.test.ts"), "w", encoding="utf-8") as fh:
+                fh.write(f'const k = "{key}";\n')
+            with open(os.path.join(tmp, "tests", "test_app.py"), "w", encoding="utf-8") as fh:
+                fh.write(f'KEY = "{key}"\n')
+            with open(os.path.join(tmp, "fixtures", "data.json"), "w", encoding="utf-8") as fh:
+                fh.write('{"key": "' + key + '"}\n')
+
+            default = ZeroLeakEngine.scan_workspace(tmp)
+            self.assertTrue(default["clean"], default["violations"])
+
+            included = ZeroLeakEngine.scan_workspace(tmp, include_tests=True)
+            self.assertFalse(included["clean"])
+            files = {os.path.basename(v["file"]) for v in included["violations"]}
+            self.assertIn("test_app.py", files)
+            self.assertIn("app.test.ts", files)
+            self.assertIn("data.json", files)
+            # Lockfiles stay excluded even when tests are included.
+            self.assertNotIn("package-lock.json", files)
+
     def test_scan_files_map_reports_confidence(self):
         key = "sk-1234567890abcdef1234567890abcdef1234"
         res = ZeroLeakEngine.scan_files_map({"a.py": f'API_KEY = "{key}"'})
