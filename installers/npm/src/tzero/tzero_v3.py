@@ -9614,7 +9614,13 @@ def run_scan_cli(target_dir: str, output_format: str = "text"):
         sys.exit(1)
 
     scanner = CodebaseScanner()
-    files, sizes, snippets = scanner.scan_directory(target_dir)
+    single_file = os.path.isfile(target_dir)
+    scan_root = os.path.dirname(target_dir) if single_file else target_dir
+    files, sizes, snippets = scanner.scan_directory(scan_root)
+    if single_file:
+        # Scanning a single file: keep only that file's entry (relative to its folder).
+        wanted = os.path.normcase(target_dir)
+        files = [f for f in files if os.path.normcase(os.path.abspath(os.path.join(scan_root, f))) == wanted]
 
     # Use the same exact BPE counter as the benchmark engine when tiktoken is
     # installed; otherwise fall back to the documented char heuristic and say so.
@@ -9636,7 +9642,7 @@ def run_scan_cli(target_dir: str, output_format: str = "text"):
 
     def _raw_token_count(rel_path: str, size: int) -> int:
         try:
-            with open(os.path.join(target_dir, rel_path), "r", encoding="utf-8", errors="replace") as fh:
+            with open(os.path.join(scan_root, rel_path), "r", encoding="utf-8", errors="replace") as fh:
                 return max(1, _count_tokens(fh.read()))
         except Exception:
             return max(1, size // 4) if size > 0 else 0
