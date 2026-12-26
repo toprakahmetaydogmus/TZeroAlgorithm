@@ -258,16 +258,22 @@ class JarvisOrchestrator:
         """Jarvis'in çalışma alanındaki yetenek kataloğunu sunar."""
         return self.workspace_orchestrator.format_capabilities_catalog()
 
-    def run_autonomous_benchmark(self, target_budget: int = 64000) -> Dict[str, Any]:
+    def run_autonomous_benchmark(self, target_budget: int = 64000, output_svg: Optional[str] = None) -> Dict[str, Any]:
         """
         Otonom olarak çok modelli (Claude, GPT-4o, Gemini, DeepSeek) token tasarruf ve
         finansal ROI benchmarkını çalıştırır, bağlam sıkıştırma bütçesini otomatik optimize eder.
+
+        Pass output_svg to write the SVG recording elsewhere (default: assets/tzero_terminal_benchmark.svg).
         """
         try:
             from tzero.tzero_benchmark import TZeroBenchmarkEngine, JarvisBenchmarkOptimizer
             rep = TZeroBenchmarkEngine.run_benchmark(self.workspace_root)
             tuning = JarvisBenchmarkOptimizer.auto_tune_context(self.workspace_root, target_budget)
-            svg_path = TZeroBenchmarkEngine.generate_animated_svg(rep)
+            svg_path = (
+                TZeroBenchmarkEngine.generate_animated_svg(rep, output_file=output_svg)
+                if output_svg
+                else TZeroBenchmarkEngine.generate_animated_svg(rep)
+            )
             return {
                 "success": True,
                 "version": rep.version,
@@ -275,6 +281,8 @@ class JarvisOrchestrator:
                 "raw_tokens": rep.raw_tokens,
                 "tzero_tokens": rep.tzero_tokens,
                 "reduction_pct": rep.reduction_pct,
+                "measurement": rep.measurement,
+                "tokenizer": rep.tokenizer,
                 "speedup_ratio": rep.speedup_ratio,
                 "tuning": tuning,
                 "svg_recording": svg_path,
