@@ -17,19 +17,14 @@ License: MIT (100% Free, Local Offline, Zero-Leak)
 from __future__ import annotations
 
 import ast
-import difflib
-import os
 import re
-import sys
-import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Set
 
 from tzero.tzero_fixer.models import (
     DiagnosticCategory,
     DiagnosticIssue,
-    DiffHunk,
     HealAction,
     SeverityLevel,
 )
