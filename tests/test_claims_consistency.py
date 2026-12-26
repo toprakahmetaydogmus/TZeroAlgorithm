@@ -64,6 +64,11 @@ class TestClaimsConsistency(unittest.TestCase):
         for slug in ("Code Analysis", "RAG", "Documentation", "Security", "Memory"):
             self.assertIn(slug, self.readme)
 
+    def test_architecture_doc_exists_and_covers_measurement_rules(self):
+        arch = (ROOT_DIR / "docs" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+        for needle in ("tzero_paths.py", "measured", "modeled", "tzero_benchmark.py", "tzero_mcp.py"):
+            self.assertIn(needle, arch)
+
     def test_documented_test_counts_agree_across_files(self):
         import re
 
