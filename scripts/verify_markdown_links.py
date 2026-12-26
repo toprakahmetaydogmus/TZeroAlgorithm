@@ -30,9 +30,12 @@ def extract_anchors(content: str) -> set:
         # Strip formatting marks (bold, italic, backticks)
         clean_h = re.sub(r'[`*_~]', '', clean_h).strip()
 
-        # GitHub slugify: remove punctuation except hyphens/underscores/spaces
+        # GitHub slugify: remove punctuation except hyphens/underscores/spaces,
+        # then replace every whitespace character with a hyphen. Punctuation
+        # between two words (e.g. "Core & Multi") therefore leaves two hyphens,
+        # which matches GitHub's real anchors (a--b).
         slug = re.sub(r'[^\w\s-]', '', clean_h.lower())
-        slug = re.sub(r'[\s_]+', '-', slug).strip('-')
+        slug = re.sub(r'\s', '-', slug).strip('-')
         if slug:
             slugified_headers.add(slug)
 
@@ -75,8 +78,10 @@ def check_file(path_str: str) -> bool:
     print(f"\nVerifying: {path_str}")
 
     for target in raw_targets:
-        # Ignore external web links and non-file schemes
-        if target.startswith(('http://', 'https://', 'mailto:', 'tel:', 'data:', 'javascript:')):
+        # Ignore external web links and any URI scheme (ethereum:, mailto:, ...)
+        if target.startswith(('http://', 'https://', 'data:', 'javascript:')):
+            continue
+        if re.match(r'^[a-zA-Z][a-zA-Z0-9+.-]*:', target):
             continue
 
         checked_count += 1
