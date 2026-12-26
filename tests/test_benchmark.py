@@ -74,6 +74,20 @@ class BillingManager:
         finally:
             shutil.rmtree(real_dir, ignore_errors=True)
 
+    def test_benchmark_cli_json_exposes_measurement_and_tokenizer(self):
+        import json, subprocess, sys
+
+        tests_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tests")
+        proc = subprocess.run(
+            [sys.executable, "-m", "tzero.tzero_benchmark", tests_dir, "--json"],
+            capture_output=True, text=True, check=True,
+        )
+        data = json.loads(proc.stdout)
+        self.assertEqual(data["measurement"], "measured")
+        self.assertIn(data["tokenizer"], ("tiktoken (o200k_base)", "approx_chars_div_3.8"))
+        self.assertGreater(data["total_files"], 0)
+        self.assertGreater(data["reduction_pct"], 50.0)
+
     def test_run_benchmark_respects_max_files_and_validates_it(self):
         tests_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tests")
         rep = TZeroBenchmarkEngine.run_benchmark(tests_dir, max_files=2)
