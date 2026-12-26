@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""T-Zero Turbo Rust Hybrid Core (v12.0.0) Benchmark Suite.
+"""T-Zero Turbo Rust Hybrid Core Benchmark Suite.
 
 Benchmarks latency and throughput across:
 1. AST Signature Pruning (Python Polyglot Engine vs Rust Tree-Sitter Core)
@@ -10,6 +10,7 @@ Benchmarks latency and throughput across:
 """
 
 import time
+from tzero import __version__ as TZERO_VERSION
 from tzero.tzero_polyglot import PolyglotTokenReducer, count_bpe_tokens
 from tzero.tzero_security import calculate_shannon_entropy, ZeroLeakEngine
 from tzero.tzero_rust_bridge import RustCoreBridge
@@ -77,6 +78,7 @@ def run_ast_pruner_benchmark(iterations: int = 100) -> dict:
     return {
         "iterations": iterations,
         "input_lines": len(SAMPLE_PYTHON_CODE.splitlines()),
+        "parity_with_python": pruned_bridge == pruned_py,
         "pruned_lines": len(pruned_py.splitlines()),
         "reduction_pct": round((1.0 - len(pruned_py) / len(SAMPLE_PYTHON_CODE)) * 100, 1),
         "py_latency_ms": round((elapsed_py / iterations) * 1000, 3),
@@ -135,6 +137,7 @@ def run_bpe_tokenizer_benchmark(iterations: int = 100) -> dict:
 
     return {
         "iterations": iterations,
+        "parity_with_python": count_bridge == count_py,
         "token_count": count_py,
         "py_latency_ms": round((elapsed_py / iterations) * 1000, 3),
         "bridge_latency_ms": round((elapsed_bridge / iterations) * 1000, 3),
@@ -144,7 +147,7 @@ def run_bpe_tokenizer_benchmark(iterations: int = 100) -> dict:
 
 def main():
     print("=" * 80)
-    print("🚀 T-ZERO TURBO RUST HYBRID CORE (v12.0.0) BENCHMARK REPORT")
+    print(f"🚀 T-ZERO TURBO RUST HYBRID CORE (v{TZERO_VERSION}) BENCHMARK REPORT")
     print("=" * 80)
 
     ast_res = run_ast_pruner_benchmark()
