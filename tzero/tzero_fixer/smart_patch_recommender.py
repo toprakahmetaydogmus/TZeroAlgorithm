@@ -22,14 +22,11 @@ import hashlib
 import re
 import time
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import List, Optional, Tuple
 
 from tzero.tzero_fixer.models import (
     DiagnosticCategory,
     DiagnosticIssue,
-    DiffHunk,
-    HealAction,
     SeverityLevel,
 )
 
