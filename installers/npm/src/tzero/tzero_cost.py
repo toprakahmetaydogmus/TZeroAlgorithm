@@ -41,6 +41,13 @@ class CostReport:
     tokens_saved: int
     reduction_pct: float
     comparisons: List[ModelCostComparison] = field(default_factory=list)
+    # Pruned tokens are counted from the T-2 (smart skeleton) tier by default so the
+    # ROI cockpit agrees with the benchmark engine's headline Tier-2 figure.
+    tier: str = "T-2"
+    t2_tokens: int = 0
+    t3_tokens: int = 0
+    measurement: str = "modeled"
+    tokenizer: str = "approx_chars_div_3.8"
 
 
 class TokenCostCalculator:
@@ -74,13 +81,23 @@ class TokenCostCalculator:
             entries = TZeroBenchmarkEngine.scan_workspace_fallback(abs_root, max_files=200)
 
         raw_total = sum(e.raw_tokens for e in entries)
-        # Pruned AST context token volume (averages T-2 / T-3 representations)
-        pruned_total = sum(e.tier_tokens.get("T-3", max(1, e.raw_tokens // 10)) for e in entries)
+        # Measure every tier so callers can pick a representation; the headline
+        # "pruned" number defaults to T-2 smart skeletons (same as the benchmark).
+        t2_total = sum(e.tier_tokens.get("T-2", max(1, e.raw_tokens // 10)) for e in entries)
+        t3_total = sum(e.tier_tokens.get("T-3", max(1, e.raw_tokens // 12)) for e in entries)
 
         # Fallback safety if empty
         if raw_total <= 0:
             raw_total = 100000
-            pruned_total = 8500
+            t2_total = 8500
+            t3_total = 6500
+        pruned_total = t2_total
+        measurement = "measured" if entries else "modeled"
+        try:
+            import tiktoken as _tiktoken  # noqa: F401
+            tokenizer_name = "tiktoken (o200k_base)"
+        except Exception:
+            tokenizer_name = "approx_chars_div_3.8"
 
         tokens_saved = max(0, raw_total - pruned_total)
         reduction_pct = round(((tokens_saved / raw_total) * 100), 1)
@@ -110,7 +127,12 @@ class TokenCostCalculator:
             tzero_pruned_tokens=pruned_total,
             tokens_saved=tokens_saved,
             reduction_pct=reduction_pct,
-            comparisons=comparisons
+            comparisons=comparisons,
+            tier="T-2",
+            t2_tokens=t2_total,
+            t3_tokens=t3_total,
+            measurement=measurement,
+            tokenizer=tokenizer_name,
         )
 
     @classmethod
@@ -121,7 +143,7 @@ class TokenCostCalculator:
         print("=" * 80)
         print(f"📁 Workspace: \033[33m{report.workspace_dir}\033[0m ({report.total_files} active code files)")
         print(f"📦 Raw Context: \033[31m{report.raw_tokens:,} tokens\033[0m / query")
-        print(f"⚡ T-Zero Pruned: \033[32m{report.tzero_pruned_tokens:,} tokens\033[0m / query")
+        print(f"⚡ T-Zero Pruned: \033[32m{report.tzero_pruned_tokens:,} tokens\033[0m / query ({report.tier} {report.measurement}, {report.tokenizer})")
         print(f"🎯 Net Reduction: \033[32m-{report.tokens_saved:,} tokens (-{report.reduction_pct}%)\033[0m")
         print("-" * 80)
         print(f"{'LLM Model':<30} | {'Raw / Query':<11} | {'T-Zero':<8} | {'Saved %':<7} | {'Monthly ROI':<12}")
@@ -148,6 +170,11 @@ class TokenCostCalculator:
             "tzero_pruned_tokens": report.tzero_pruned_tokens,
             "tokens_saved": report.tokens_saved,
             "reduction_pct": report.reduction_pct,
+            "tier": report.tier,
+            "t2_tokens": report.t2_tokens,
+            "t3_tokens": report.t3_tokens,
+            "measurement": report.measurement,
+            "tokenizer": report.tokenizer,
             "comparisons": [
                 {
                     "model": c.model_name,
