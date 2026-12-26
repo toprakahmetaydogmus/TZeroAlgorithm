@@ -9616,15 +9616,40 @@ def run_scan_cli(target_dir: str, output_format: str = "text"):
     scanner = CodebaseScanner()
     files, sizes, snippets = scanner.scan_directory(target_dir)
 
+    # Use the same exact BPE counter as the benchmark engine when tiktoken is
+    # installed; otherwise fall back to the documented char heuristic and say so.
+    try:
+        from tzero.tzero_packer import TokenBudgetPacker
+    except ImportError:  # Free wheel: the Token Budget Packer ships in tzero-pro.
+        TokenBudgetPacker = None
+    try:
+        import tiktoken as _tiktoken  # noqa: F401
+        tokenizer_name = "tiktoken (o200k_base)"
+    except Exception:
+        tokenizer_name = "approx_chars_div_3.8"
+
+    def _count_tokens(text: str) -> int:
+        if TokenBudgetPacker is not None:
+            return TokenBudgetPacker.estimate_tokens(text)
+        from tzero.tzero_polyglot import count_bpe_tokens
+        return count_bpe_tokens(text, fallback_divisor=3.8)
+
+    def _raw_token_count(rel_path: str, size: int) -> int:
+        try:
+            with open(os.path.join(target_dir, rel_path), "r", encoding="utf-8", errors="replace") as fh:
+                return max(1, _count_tokens(fh.read()))
+        except Exception:
+            return max(1, size // 4) if size > 0 else 0
+
     if output_format == "json":
         file_entries = []
         raw_tokens_total = 0
         pruned_tokens_total = 0
         for f in files:
             sz = sizes.get(f, 0)
-            raw_tok = max(1, sz // 4) if sz > 0 else 0
+            raw_tok = _raw_token_count(f, sz)
             snip = snippets.get(f, "")
-            pruned_tok = max(1, len(snip) // 4) if snip else 0
+            pruned_tok = max(1, _count_tokens(snip)) if snip else 0
             raw_tokens_total += raw_tok
             pruned_tokens_total += pruned_tok
             file_entries.append({
@@ -9640,6 +9665,7 @@ def run_scan_cli(target_dir: str, output_format: str = "text"):
         )
         print(json.dumps({
             "workspace_dir": target_dir,
+            "tokenizer": tokenizer_name,
             "total_files": len(files),
             "raw_tokens": raw_tokens_total,
             "pruned_tokens": pruned_tokens_total,
@@ -9656,15 +9682,15 @@ def run_scan_cli(target_dir: str, output_format: str = "text"):
     total_tokens = 0
     for f in files:
         sz = sizes.get(f, 0)
-        tok = len(snippets.get(f, "")) // 4
+        tok = _count_tokens(snippets.get(f, ""))
         total_size += sz
         total_tokens += tok
         sz_str = f"{sz/1024:.1f} KB" if sz > 1024 else f"{sz} B"
         print(f"{f[:53]:<55} | {sz_str:<10} | {tok:<8}")
     print("-" * 78)
-    print(f"Total: {len(files)} files | {total_size/1024:.1f} KB | ~{total_tokens:,} tokens\n")
+    print(f"Total: {len(files)} files | {total_size/1024:.1f} KB | {total_tokens:,} tokens ({tokenizer_name})\n")
     if sys.stdout.isatty() and os.environ.get("TZERO_NO_BANNER") != "1" and os.environ.get("CI") != "true":
-        print("\033[1;33m★ Help T-Zero reach 100 stars on GitHub (Current: 45/100):\033[0m")
+        print("\033[1;33m★ Help T-Zero reach 500 stars on GitHub:\033[0m")
         print("\033[1;36m► Run 'tzero star' or visit: https://github.com/toprakahmetaydogmus/TZeroAlgorithm\033[0m\n")
 
 
