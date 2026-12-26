@@ -64,6 +64,25 @@ class TestClaimsConsistency(unittest.TestCase):
         for slug in ("Code Analysis", "RAG", "Documentation", "Security", "Memory"):
             self.assertIn(slug, self.readme)
 
+    def test_documented_test_counts_agree_across_files(self):
+        import re
+
+        def find(pattern, rel):
+            text = (ROOT_DIR / rel).read_text(encoding="utf-8")
+            m = re.search(pattern, text)
+            self.assertIsNotNone(m, f"test count missing in {rel}")
+            return m.group(1)
+
+        counts = {
+            "README.md": find(r"(\d+) automated tests", "README.md"),
+            "llms.txt": find(r"\((\d+) tests", "llms.txt"),
+            "AI_INSPECTION.md": find(r"\((\d+) tests", "AI_INSPECTION.md"),
+            "GEMINI.md": find(r"\((\d+) Test", "GEMINI.md"),
+            "docs/README.ja.md": find(r"tests-(\d+)%20passing", "docs/README.ja.md"),
+            "docs/README.zh.md": find(r"tests-(\d+)%20passing", "docs/README.zh.md"),
+        }
+        self.assertEqual(len(set(counts.values())), 1, counts)
+
 
 if __name__ == "__main__":
     unittest.main()
