@@ -368,6 +368,9 @@ class ZeroLeakEngine:
 
     MIN_ENTROPY_THRESHOLD: float = 4.75
     MIN_ENTROPY_LENGTH: int = 28
+    # Inline allowlist: append `# tzero:ignore` (or `// tzero:ignore`, `/* tzero:ignore */`)
+    # to a line to skip it during scanning.
+    INLINE_IGNORE_RE = re.compile(r"(?:#|//|/\*)\s*tzero:ignore\b", re.IGNORECASE)
     _PEM_BEGIN_RE = re.compile(r"-----BEGIN (?:[A-Z0-9 ]{1,32} )?PRIVATE KEY-----")
     _PEM_END_RE = re.compile(r"-----END (?:[A-Z0-9 ]{1,32} )?PRIVATE KEY-----")
 
@@ -458,6 +461,8 @@ class ZeroLeakEngine:
         for lineno, line in enumerate(lines, 1):
             stripped = line.strip()
             if not stripped or _in_pem_block(lineno):
+                continue
+            if cls.INLINE_IGNORE_RE.search(line):
                 continue
 
             # 1. Signature Rule Matching (scans code AND comment lines alike)

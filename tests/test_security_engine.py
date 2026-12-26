@@ -177,6 +177,24 @@ class TestZeroLeakSecurityEngine(unittest.TestCase):
         self.assertIn("NPM", providers)
         self.assertIn("Perplexity", providers)
 
+    def test_inline_tzero_ignore_allowlist(self):
+        key = "sk-1234567890abcdef1234567890abcdef1234"
+        plain = f'API_KEY = "{key}"'
+        ignored_py = f'API_KEY = "{key}"  # tzero:ignore'
+        ignored_js = f'const apiKey = "{key}"; // tzero:ignore'
+        ignored_block = f'const apiKey = "{key}"; /* tzero:ignore legacy test key */'
+        self.assertTrue(ZeroLeakEngine.scan_text(plain))
+        self.assertEqual(ZeroLeakEngine.scan_text(ignored_py), [])
+        self.assertEqual(ZeroLeakEngine.scan_text(ignored_js), [])
+        self.assertEqual(ZeroLeakEngine.scan_text(ignored_block), [])
+
+    def test_inline_ignore_only_affects_its_own_line(self):
+        key = "sk-1234567890abcdef1234567890abcdef1234"
+        text = f'A = "{key}"  # tzero:ignore\nB = "{key}"\n'
+        findings = ZeroLeakEngine.scan_text(text)
+        self.assertTrue(findings)
+        self.assertTrue(all(f.line_no == 2 for f in findings))
+
     def test_extended_provider_rules(self):
         samples = {
             "GitLab": 'GITLAB = "glpat-AbCdEfGhIjKlMnOpQrStUvWx"',
