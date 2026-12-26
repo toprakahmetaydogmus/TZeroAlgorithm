@@ -40,6 +40,7 @@ jobs:
       run: |
         tzero --version
         python scripts/sync_release_metadata.py --check
+        python scripts/verify_markdown_links.py
         python -m compileall -q tzero
         python -m flake8 --select=E9,F63,F7,F82 --exclude=.git,__pycache__,.venv,venv,installers,extensions,build .
         python tests/audit_secrets.py
