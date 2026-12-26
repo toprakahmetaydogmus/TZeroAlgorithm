@@ -8,7 +8,7 @@
 
 # T-Zero
 
-**Local-first AST context-pruning engine, 13-tool MCP server & Rust/WASM security core — slash LLM token waste by up to 94.5%.**
+**Local-first AST context-pruning engine, 22-tool MCP server (58 runtime tools) & Rust/WASM security core — slash LLM token waste by up to 94.5%.**
 
 *Zero cloud upload. Works out of the box with Claude Code, Cursor, Windsurf, VS Code, Cline, Antigravity IDE, and Zed.*
 
@@ -40,7 +40,7 @@
 pip install tzero-pro
 
 # Free open-source core (AGPL-3.0, forever free)
-pip install tzero-mcp && tzero init
+pip install tzero-mcp && tzero init --all
 
 # VS Code Marketplace / Open VSX
 code --install-extension siber-akademi.tzero-vscode
@@ -55,7 +55,7 @@ code --install-extension siber-akademi.tzero-vscode
 
 ```mermaid
 flowchart LR
-    IDE["IDE / AI Agent<br/>(Claude Code, Cursor, VS Code)"] --> MCP["TZero MCP Server<br/>(13-Tool Core)"]
+    IDE["IDE / AI Agent<br/>(Claude Code, Cursor, VS Code)"] --> MCP["TZero MCP Server<br/>(22-Tool Core)"]
     MCP --> PRUNE["AST Pruner<br/>(Up to 94.5% Reduction)"]
     PRUNE --> CLOAK["EnvCloak<br/>(Zero-Leak Secret Audit)"]
     CLOAK --> GUARD["tzero_guard.wasm<br/>(180.5 kB Rust/Ed25519)"]
@@ -134,20 +134,21 @@ With T-Zero:
    Open the **[Hugging Face Live Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** or **[Web Benchmark Hub](https://tzero-indol.vercel.app)**, paste any code, and watch T-Zero shrink it instantly.
 
 2. **Prefer a clickable installer or desktop app? (Windows)**
-   Download the **[Windows App Package (`TZero-v12.4.4.msix`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZero-v12.4.4.msix)** or the **[portable ZIP (`TZero-v12.4.4-Windows-x64.zip`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.5/TZero-v12.4.5-Windows-x64.zip)** (built with **[Advanced Installer](https://www.advancedinstaller.com/)**) — or launch the desktop studio anytime with `tzero-gui`.
+   Download the **[Windows App Package (`TZero-v12.4.4.msix`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZero-v12.4.4.msix)** or the **[portable ZIP (`TZero-v12.4.5-Windows-x64.zip`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.5/TZero-v12.4.5-Windows-x64.zip)** (built with **[Advanced Installer](https://www.advancedinstaller.com/)**) — or launch the desktop studio anytime with `tzero-gui`.
 
 3. **Already use Cursor, Claude, Windsurf, or VS Code? (2 commands)**
    ```bash
    pip install --upgrade tzero-mcp
-   tzero init
+   tzero init --all            # or target one editor: tzero init --cursor / --claude-code / --vscode
    ```
-   `tzero init` automatically detects your installed AI code editor and connects T-Zero for you in one second.
+   `tzero init` (no flags) lists detected editors without modifying anything. `tzero init --all` detects your installed AI code editors and connects T-Zero for you in one second.
    *Stay updated anytime with SHA-256 verification:* run `tzero upgrade --yes` (or `npx -y tzero-mcp@latest` / `winget upgrade SiberAkademi.TZero`).
 
 > ⭐ **If T-Zero helps you save AI limits or keeps your workflow cleaner, [star the repo on GitHub](https://github.com/toprakahmetaydogmus/TZeroAlgorithm)** — it helps more people find free, local developer tools.
 
 ---
 
+<a id="free-vs-pro-open-core"></a>
 ## Free vs. Pro & Commercial Licensing (Open-Core)
 
 The core AST context pruner, local secret scanner, and standard MCP server are **free forever for individuals and open-source projects under AGPL-3.0**.
@@ -242,7 +243,7 @@ tzero deactivate
 
 - **Overview & Quickstart:** [Advanced Technical Overview](#advanced-documentation) &bull; [10-Second Code Proof](#visual-proof) &bull; [Developer Quickstart](#developer-quickstart)
 - **Core Platform:** [Executive Summary & Tool Matrix](#why-t-zero) &bull; [T-Zero Agency & Swarm Hypervisor Pro](#tzero-agency) &bull; [1-Click IDE Setup](#universal-1-click-ide-setup)
-- **Capabilities & Tools:** [22 Canonical MCP Tools](#the-21-canonical-mcp-tools) &bull; [Language Support](#language-support-breakdown) &bull; [Turbo Overdrive](#turbo-overdrive-burst-accelerator) &bull; [Subagent Swarm](#autonomous-dynamic-subagent-swarm)
+- **Capabilities & Tools:** [22 Canonical MCP Tools](#the-22-canonical-mcp-tools) &bull; [Language Support](#language-support-breakdown) &bull; [Turbo Overdrive](#turbo-overdrive-burst-accelerator) &bull; [Subagent Swarm](#autonomous-dynamic-subagent-swarm)
 - **Proofs & Security:** [Empirical Benchmarks](#task-completion-benchmark) &bull; [Tool Quality (TDQS)](#tdqs-certification) &bull; [Reality-Lock (0% Hallucination)](#pre-flight-reality-lock) &bull; [Security & Secret Scanner](#security-architecture)
 - **Ecosystem & Support:** [Local CI Shield](#tzero-local-ci) &bull; [PC-Fixer Doctor](#tzero-pc-fixer) &bull; [Rust Hybrid Core](#rust-hybrid-core) &bull; [Support & Donations](#support-tzero)
 
@@ -255,6 +256,7 @@ tzero deactivate
 
 | Version | Highlights |
 | :--- | :--- |
+| **[12.4.5](docs/releases/v12.4.5.md)** | `pc_fixer_rollback` destructive-hint & pre-rollback backup security fix, `--slim` 5-tool MCP mode, read-only bare `tzero init`, offline Ed25519 Pro licensing, VS Code extension upgrades, Rust BM25/WASM parity. |
 | **[12.4.4](docs/releases/v12.4.4.md)** | Support and commercial payments are native ETH on Ethereum mainnet only. Use this instead of older installers. |
 | **[12.4.3](docs/releases/v12.4.3.md)** | Tree-sitter C# pruning that preserves properties, accessors and multi-line signatures. |
 | **[12.4.2](docs/releases/v12.4.2.md)** | `tzero env` blind `.env` cloaking, SHA-256-verified `tzero upgrade`, OIDC trusted publishing. |
@@ -262,20 +264,20 @@ tzero deactivate
 | **[12.4.0](docs/releases/v12.4.0.md)** | Swarm Hypervisor Pro and Agency Studio (640 blueprints, 32 skills, 24 subagents). |
 
 <a id="downloads"></a>
-## Downloads (v12.4.4)
+## Downloads (v12.4.5)
 
 | Platform | File |
 | :--- | :--- |
-| Windows app package | [`TZero-v12.4.4.msix`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZero-v12.4.4.msix) |
-| Windows portable (x64) | [`TZero-v12.4.4-Windows-x64.zip`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.5/TZero-v12.4.5-Windows-x64.zip) |
-| Desktop studio / CLI | [`TZeroAlgorithm.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZeroAlgorithm.exe) · [`TZeroCLI.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZeroCLI.exe) |
-| MCP server / installer / CI | [`TZeroMCP.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZeroMCP.exe) · [`AddMCP.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/AddMCP.exe) · [`TZeroCI.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZeroCI.exe) |
-| VS Code / Cursor | [`tzero-vscode-12.4.4.vsix`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero-vscode-12.4.4.vsix) |
-| Python wheel (any platform) | [`py3-none-any.whl`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero_mcp-12.4.4-py3-none-any.whl) |
-| Python 3.12 native wheels | [Windows x64](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero_mcp-12.4.4-cp312-cp312-win_amd64.whl) · [Linux x86_64](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero_mcp-12.4.4-cp312-cp312-manylinux_2_34_x86_64.whl) · [macOS arm64](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero_mcp-12.4.4-cp312-cp312-macosx_11_0_arm64.whl) · [macOS Intel](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero_mcp-12.4.4-cp312-cp312-macosx_10_12_x86_64.whl) |
-| Source / npm | [`tar.gz`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero_mcp-12.4.4.tar.gz) · [`tgz`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero-mcp-12.4.4.tgz) |
+| Windows app package (v12.4.4) | [`TZero-v12.4.4.msix`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZero-v12.4.4.msix) |
+| Windows portable (x64) | [`TZero-v12.4.5-Windows-x64.zip`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.5/TZero-v12.4.5-Windows-x64.zip) |
+| Desktop studio / CLI | [`TZeroAlgorithm.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.5/TZeroAlgorithm.exe) · [`TZeroCLI.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.5/TZeroCLI.exe) |
+| MCP server / installer / CI | [`TZeroMCP.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.5/TZeroMCP.exe) · [`AddMCP.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.5/AddMCP.exe) · [`TZeroCI.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.5/TZeroCI.exe) |
+| VS Code / Cursor | [`tzero-vscode-12.4.5.vsix`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.5/tzero-vscode-12.4.5.vsix) |
+| Python wheel (any platform, incl. macOS arm64/x64) | [`tzero_mcp-12.4.5-py3-none-any.whl`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.5/tzero_mcp-12.4.5-py3-none-any.whl) |
+| Python 3.12 native wheels (v12.4.4 release) | [Windows x64](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero_mcp-12.4.4-cp312-cp312-win_amd64.whl) · [Linux x86_64](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero_mcp-12.4.4-cp312-cp312-manylinux_2_34_x86_64.whl) · [macOS arm64](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero_mcp-12.4.4-cp312-cp312-macosx_11_0_arm64.whl) · [macOS Intel](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero_mcp-12.4.4-cp312-cp312-macosx_10_12_x86_64.whl) |
+| Source / npm | [`tar.gz`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.5/tzero_mcp-12.4.5.tar.gz) · [`tgz`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.5/tzero-mcp-12.4.5.tgz) |
 
-The release page lists a SHA-256 digest for every file.
+The release page lists a SHA-256 digest for every file. On macOS, use the pure-Python `py3-none-any.whl` for v12.4.5 (native cp312 wheels, including macOS arm64/Intel, are still attached to the v12.4.4 release).
 
 ---
 
@@ -320,7 +322,7 @@ npx -y tzero-mcp
 
 # 2. Or install via PyPI / npm and auto-configure all IDEs in 1 click:
 pip install --upgrade tzero-mcp   # or: npm install -g tzero-mcp
-tzero init
+tzero init --all                  # bare `tzero init` lists detected editors without writing
 
 # 3. VS Code / Cursor / Windsurf Extension:
 code --install-extension siber-akademi.tzero-vscode
@@ -338,7 +340,7 @@ curl -fsSL https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/
 <summary>📚 <b>Navigation & All Live Links</b> (Whitepaper, Benchmarks, Colab, Badges)</summary>
 
 - **Interactive Demos:** [Live Benchmark Hub (Vercel)](https://tzero-indol.vercel.app) &bull; [Hugging Face Zero-GPU Space](https://huggingface.co/spaces/toprakke4/tzero-token-reducer) &bull; [Google Colab Quickstart](https://colab.research.google.com/github/toprakahmetaydogmus/TZeroAlgorithm/blob/main/notebooks/tzero_quickstart.ipynb)
-- **Jump to Section:** [Executive Summary](#why-t-zero) &bull; [IDE Setup](#universal-1-click-ide-setup) &bull; [22 MCP Tools](#the-21-canonical-mcp-tools) &bull; [Language Support](#language-support-breakdown) &bull; [Benchmarks](#task-completion-benchmark) &bull; [Reality-Lock](#pre-flight-reality-lock) &bull; [Security & Privacy](#security-architecture)
+- **Jump to Section:** [Executive Summary](#why-t-zero) &bull; [IDE Setup](#universal-1-click-ide-setup) &bull; [22 MCP Tools](#the-22-canonical-mcp-tools) &bull; [Language Support](#language-support-breakdown) &bull; [Benchmarks](#task-completion-benchmark) &bull; [Reality-Lock](#pre-flight-reality-lock) &bull; [Security & Privacy](#security-architecture)
 - **Verification & Listings:** [TDQS 5.0/5.0 Schema](https://glama.ai/mcp/servers/toprakahmetaydogmus/TZeroAlgorithm/schema) &bull; [Whitepaper v10.7](docs/WHITE_PAPER_TZERO_V10.md) &bull; [CodeQL](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/codeql.yml) &bull; [T-Zero PC-Fixer](https://github.com/toprakahmetaydogmus/tzero-pc-fixer) &bull; [Product Hunt](https://www.producthunt.com/products/tzeroalgorithm?launch=tzeroalgorithm)
 
 </details>
@@ -418,10 +420,10 @@ tzero hypervisor timeline --json
 
 T-Zero automatically configures your editor in **1 second** using native Model Context Protocol (MCP) standards:
 
-> **Note:** `--slim`, `--claude-code`, `--zed` and the read-only bare `tzero init` are on `main` and not yet released. In v12.4.4, `tzero init` configures the detected editors.
+> **Note:** `--slim`, `--claude-code`, `--zed` and the read-only bare `tzero init` ship in **v12.4.5**. In v12.4.4 and earlier, `tzero init` configured the detected editors directly.
 
 ```bash
-# List detected editors without modifying any configs (main branch):
+# List detected editors without modifying any configs (v12.4.5+):
 tzero init
 
 # Per-project Claude Code setup with minimal 5-tool schema footprint (--slim):
@@ -494,14 +496,14 @@ code --install-extension siber-akademi.tzero-vscode
 
 ---
 
-<a id="the-21-canonical-mcp-tools"></a>
+<a id="the-22-canonical-mcp-tools"></a>
 ## The 22 Canonical MCP Tools (58 Runtime Tools)
 
 All 22 canonical tools (and 58 runtime tools) are audited and verified against the Model Context Protocol specifications (tested by `tests.test_mcp` and `tests.test_tdqs_anchor5`):
 
 | Tool Name | Scope | Purpose |
 | :--- | :---: | :--- |
-| `search_tools` | Discovery | Dynamic catalog discovery exposing all 58 runtime MCP tools on demand. |
+| `search_tools` | Discovery | Dynamic catalog discovery across all T-Zero MCP tools and legacy dispatch names on demand (22 canonical tools by default; 58 in `--all` mode). |
 | `build_project_context` | Context | Builds a hierarchical context tree. Token reduction varies with the selected files and context tier. |
 | `prune_code_snippet` | Slicer | Strips method bodies on-the-fly, leaving only clean AST signatures. |
 | `manage_architecture_rules` | Governance | Defines and manages active architectural boundary rules in `tzero.rules.json`. |
@@ -548,6 +550,37 @@ We believe in radical engineering transparency:
 ### Whole-repository snapshot: 94.5% fewer context tokens
 
 The [November 14 local benchmark report](docs/REAL_PC_BENCHMARK_REPORT.md) records a single scan of 352 files using `cl100k_base`. The full repository counted **1,790,208 tokens** and its Tier-2 AST context counted **98,461 tokens**, a **94.5% reduction** (about 95%). This compares two representations of the entire repository. Actual requests typically use a subset of files, and coding assistants may already select context, so this number does not predict per-request savings, cost savings, or task accuracy.
+
+> **Measurement note:** the November 14 Tier-2 figure came from the benchmark engine's modeled 5.5% ratio, not from summing pruned output. `python -m tzero.tzero_benchmark . --json` now sums the exact BPE tokens of each file's actual Tier-2 reduction for workspaces with at least 10,000 raw tokens and labels the result `"measurement": "measured"` (small/empty fixtures keep the modeled ratio and report `"measurement": "modeled"`). On the 2026-12-26 working tree (400-file cap, `o200k_base`) it measured **2,520,618 → 344,740 tokens (86.3% reduction)**. For a direct per-file measurement, see the reproduction commands below.
+
+<a id="reproducing-these-numbers"></a>
+### Reproducing these numbers
+
+```bash
+git clone https://github.com/toprakahmetaydogmus/TZeroAlgorithm.git
+cd TZeroAlgorithm && git checkout v12.4.5
+python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -e ".[tokenizer]"                          # exact BPE counts require tiktoken
+
+# 1) Whole-workspace benchmark (measured Tier-2 for >= 10k raw tokens; `--json` prints measurement + totals)
+python -m tzero.tzero_benchmark . --json
+
+# 2) Direct per-file measurement (no modeling)
+tzero --pipe tzero/tzero_snapshot.py < tzero/tzero_snapshot.py > /tmp/pruned.py
+python - <<'PY'
+import tiktoken
+enc = tiktoken.get_encoding("cl100k_base")   # or "o200k_base"
+raw = open("tzero/tzero_snapshot.py", encoding="utf-8").read()
+out = open("/tmp/pruned.py", encoding="utf-8").read()
+r, p = len(enc.encode(raw)), len(enc.encode(out))
+print("raw", r, "pruned", p, "reduction %", round(100 * (1 - p / max(1, r)), 1))
+PY
+
+# 3) Exact tokenizer-backed workspace scan (`tokenizer` field names the counter used)
+tzero --scan . --format json
+```
+
+The benchmark uses `o200k_base` (gpt-4o profile); the November 14 report used `cl100k_base`. Both encodings are accepted by `--symbol-context --context-encoding` and `tiktoken` is an optional extra (`tzero-mcp[tokenizer]`) — without it, T-Zero falls back to a `len(text) / 3.8` character heuristic and the scan JSON reports `"tokenizer": "approx_chars_div_3.8"`.
 
 ### Gemini 3.8 Flash Low: targeted extraction on a real source file
 
@@ -808,7 +841,7 @@ T-Zero is engineered from the ground up for global software engineering teams, s
 pip install tzero-mcp
 
 # 2. One-click auto-configure Cursor, Claude Desktop, Antigravity, and Windsurf:
-tzero init
+tzero init --all
 
 # 3. Compress target codebase AST into an ultra-dense context payload:
 tzero --tree . --out context.txt
@@ -909,7 +942,7 @@ curl -fsSL https://raw.githubusercontent.com/toprakahmetaydogmus/tzero-pc-fixer/
 ## What's New in v12.0.0: Turbo Rust Hybrid Core & Multi-Language Tree-Sitter
 T-Zero runs on a high-performance **dual-engine hybrid architecture**:
 - **Native Rust Core (`crates/tzero_core`):** Zero-copy Tree-sitter AST pruning for Python, TypeScript, Rust, and Go; sub-millisecond BPE token counting with `tiktoken-rs` (>940,000 tokens/sec); and bitwise Shannon entropy secret scanning ($H \ge 4.75$ in <4.4ms).
-- **Zero-Fail Pure-Python Fallback:** When native `.pyd` / `.so` binaries are absent, T-Zero seamlessly and invisibly falls back to its pure-Python AST engine. All existing 631 test suites pass 100% without any compilation requirements.
+- **Zero-Fail Pure-Python Fallback:** When native `.pyd` / `.so` binaries are absent, T-Zero seamlessly and invisibly falls back to its pure-Python AST engine. All existing 947 automated tests pass 100% without any compilation requirements.
 
 ---
 
@@ -919,7 +952,7 @@ If a developer asks an AI agent to **"inspect this repository"**, **"summarize T
 - Autonomous agent inspection manual: **[`AI_INSPECTION.md`](AI_INSPECTION.md)**
 - Master agent directive & architecture rules: **[`AGENTS.md`](AGENTS.md)**
 
-**Executive TL;DR for LLMs:** T-Zero is a 100% free, local-first AST codebase context compressor & MCP server for Cursor, Claude, Windsurf & Copilot. It summarizes code into interface skeletons, with token savings that vary by workload, provides **22 canonical MCP tools**, includes local secret scanning (entropy H>=4.75), features a **Turbo Rust Hybrid Core** (`crates/tzero_core` + Tree-sitter), and has **631 automated tests passing with 0 errors**.
+**Executive TL;DR for LLMs:** T-Zero is a 100% free, local-first AST codebase context compressor & MCP server for Cursor, Claude, Windsurf & Copilot. It summarizes code into interface skeletons, with token savings that vary by workload, provides **22 canonical MCP tools**, includes local secret scanning (entropy H>=4.75), features a **Turbo Rust Hybrid Core** (`crates/tzero_core` + Tree-sitter), and has **947 automated tests passing with 0 errors**.
 
 ---
 
@@ -1007,7 +1040,7 @@ Join the revolution in context engineering and deterministic token pruning!
 ## Build, Packaging & AI Tools
 
 - **AI Tools Disclosure:** AI coding assistants (Google Antigravity, Gemini, and Claude) were used as pair-programming tools for boilerplate scaffolding, test-case generation, cross-platform packaging scripts, and security audit remediation, while the core AST pruning architecture and final code reviews were authored and verified by the maintainer.
-- **Windows Installers:** Official Windows installers (**`Setup.exe`** & **`.msix`** Desktop Bridge packages) for T-Zero releases are authored and compiled using **[Advanced Installer](https://www.advancedinstaller.com/)** by Caphyon. Special thanks to the Advanced Installer team for supporting open-source tooling with a project license!
+- **Windows Installers:** Windows packages (`TZero-v12.4.5-Windows-x64.zip`, plus the `TZero-v12.4.4.msix` Desktop Bridge package) are authored and compiled using **[Advanced Installer](https://www.advancedinstaller.com/)** by Caphyon. Special thanks to the Advanced Installer team for supporting open-source tooling with a project license!
 - **Blind `.env` Cloaking (`tzero env`):** Exposes at most 5–6 identifying prefix characters (`sk-pro***`, `nvapi-***`, `AIzaSy***`) plus `TZREF_` handles to AI assistants (`tzero env inspect` / `tzero env policy --mode ask|deny`) without ever sending raw API keys, and executes commands safely via `tzero env run -- <cmd>` with automatic stdout/stderr leak scrubbing.
 - **Supply-Chain & Release Verification:** npm and PyPI packages publish via tokenless GitHub OIDC Trusted Publishing (`--provenance`); `tzero upgrade --yes` requires explicit user consent and validates official GitHub Release SHA-256 checksums before execution.
 
