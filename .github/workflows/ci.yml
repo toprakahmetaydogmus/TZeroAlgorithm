@@ -52,6 +52,13 @@ jobs:
         python main.py --diff
         python main.py --export-agent-rules
 
+    - name: Run claims, registry, installer-hash and path-guard tests
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        python -m unittest tests.test_claims_consistency tests.test_installer_hashes tests.test_tzero_paths -v
+        python scripts/sync_installer_hashes.py --check
+
     - name: Run Node and VS Code Extension Tests
       run: |
         node --test installers/npm/test/package.test.js
