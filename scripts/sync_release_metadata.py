@@ -17,9 +17,11 @@ def _update_json_version(path: pathlib.Path, version: str, keys: List[str], chec
     changed = False
     for key in keys:
         if key == "packages[0].version":
-            if data["packages"][0]["version"] != version:
-                data["packages"][0]["version"] = version
-                changed = True
+            # Keep every registry package entry (PyPI, npm, ...) on the same version.
+            for pkg in data.get("packages", []):
+                if isinstance(pkg, dict) and pkg.get("version") != version:
+                    pkg["version"] = version
+                    changed = True
         elif data.get(key) != version:
             data[key] = version
             changed = True
