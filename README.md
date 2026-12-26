@@ -444,7 +444,8 @@ tzero init --all           # Explicitly configure all detected IDEs
 
 # Tool-surface modes:
 # - Default (canonical): 22 core tools
-# - --slim / TZERO_MCP_TOOL_MODE=slim: 5 essential tools (lowest context overhead)
+# - --slim / TZERO_MCP_TOOL_MODE=slim: 5 essential tools (build_project_context, analyze_change_impact,
+#   verify_security_guard, generate_architectural_passport, execute_codebase_workflow)
 # - --all  / TZERO_MCP_TOOL_MODE=all:  58 compatibility tools
 
 # Install official VS Code / Cursor Extension:
