@@ -65,6 +65,20 @@ class TestInstallerHashSync(unittest.TestCase):
                 notes_after = sync.sync_installer_hashes("1.2.3", digests, check_only=True)
             self.assertTrue(all(note.startswith("OK") for note in notes_after))
 
+    def test_main_returns_1_when_check_finds_stale_entries(self):
+        with mock.patch.object(sync, "fetch_release_digests", return_value={}), \
+             mock.patch.object(sync, "sync_installer_hashes", return_value=["UPDATED Formula/tzero.rb"]):
+            self.assertEqual(sync.main(["--version", "1.2.3", "--check"]), 1)
+
+    def test_main_returns_0_when_check_is_clean(self):
+        with mock.patch.object(sync, "fetch_release_digests", return_value={}), \
+             mock.patch.object(sync, "sync_installer_hashes", return_value=["OK      Formula/tzero.rb"]):
+            self.assertEqual(sync.main(["--version", "1.2.3", "--check"]), 0)
+
+    def test_main_returns_2_when_github_lookup_fails(self):
+        with mock.patch.object(sync, "fetch_release_digests", side_effect=RuntimeError("gh missing")):
+            self.assertEqual(sync.main(["--version", "1.2.3"]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

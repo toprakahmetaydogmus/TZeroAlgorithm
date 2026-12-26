@@ -115,7 +115,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     version = (args.version or _canonical_version()).lstrip("v")
-    digests = fetch_release_digests(version)
+    try:
+        digests = fetch_release_digests(version)
+    except (RuntimeError, ValueError) as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        return 2
     notes = sync_installer_hashes(version, digests, check_only=args.check)
     stale = False
     for note in notes:
