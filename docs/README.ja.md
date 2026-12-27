@@ -1,4 +1,4 @@
-AST 解析とコード検索はローカルで実行されます。ネットワークを利用する機能は[プライバシーポリシー](../PRIVACY.md)をご覧ください。npm `12.3.0` については [GitHub の勧告](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j)をご覧ください。
+AST 解析とコード検索はローカルで実行されます。ゼロキー・ルーターはローカル Ollama（`127.0.0.1:11434`）のみに接続し、利用不可の場合は `fallback: "none"` を返します。`TZERO_DISABLE_NETWORK=1` で任意の DuckDuckGo 検索を無効化できます。ネットワークを利用する機能は[プライバシーポリシー](../PRIVACY.md)をご覧ください。npm `12.3.0` については [GitHub の勧告](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j)をご覧ください。
 
 # T-Zero コンテキストアーキテクト & MCP サーバー (Token 削減エンジン)
 
