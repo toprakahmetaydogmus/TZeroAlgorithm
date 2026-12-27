@@ -20,6 +20,7 @@ the only telemetry is a local SQLite ledger.
 | `tzero/tzero_growth.py` (community stats) | GitHub / npm / PyPI APIs | explicit growth/promo commands only, with TTL cache and offline fallback |
 | `tzero/tzero_license.py::activate_eth_license` | license verifier POST | only when running `tzero activate <tx>`; offline Ed25519 verification itself is local |
 | `tzero/tzero_task_benchmark.py` | Ollama `127.0.0.1:11434` or NVIDIA NIM | only with `--ollama` or `--nim` / `--nvidia-model`; default offline |
+| `tzero/tzero_jarvis/zero_key_router.py` | Ollama `127.0.0.1:11434` only; no implicit third-party fallback | `query_intelligence` returns `provider: "unavailable"` / `fallback: "none"` when Ollama is down; `search_duckduckgo_free` is explicit opt-in and skipped when `TZERO_DISABLE_NETWORK` is truthy |
 | `tzero/tzero_proxy.py` (Pro) | configured upstream LLM API | only while the proxy is running |
 | `tzero --update` / `tzero upgrade --yes` | GitHub Releases / PyPI | explicit user action |
 | `tzero share` | opens a browser URL | explicit user action |
