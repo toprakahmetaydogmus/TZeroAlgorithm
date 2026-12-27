@@ -9,6 +9,7 @@ to loopback Ollama and never falls back to an external service.
 
 import json
 import os
+import re
 import sys
 import types
 import unittest
