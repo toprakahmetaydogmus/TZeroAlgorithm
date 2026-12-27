@@ -33,7 +33,7 @@ import ast
 import inspect
 import logging
 
-SERVER_VERSION = "12.4.6"
+SERVER_VERSION = "12.4.7"
 
 # Version checks must not initialize the MCP SDK or dependency bootstrap. Besides
 # being needlessly expensive, that path may wait on package discovery/network
@@ -1963,7 +1963,7 @@ def create_mcp_server():
             "- Non-idempotent: Model responses may vary across invocations.\n"
             "- Open-World Network Operation: Dispatches local HTTP requests strictly to local Ollama (127.0.0.1:11434) with zero user API keys, zero billing, and zero external cloud fallbacks.\n"
             "- Auth & Rate Limits: Zero credentials required; no account or credit card needed. Local daemon check has a 1.5-second timeout and inference has a 60-second timeout.\n"
-            "- Error Handling: Reports unavailability immediately if local Ollama is inactive without falling back to external cloud services.\n"
+            "- Error Handling: Reports unavailability immediately if local Ollama is inactive without falling back to external cloud services; the returned payload always carries `Fallback: none`.\n"
             "\n"
             "Usage Guidelines:\n"
             "- When to use: Query free local Ollama inference for coding questions or reasoning without configuring API keys or paying commercial provider fees.\n"
@@ -1989,7 +1989,8 @@ def create_mcp_server():
             f"### 🤖 T-Zero Jarvis Zero-Cost Intelligence\n"
             f"- **Provider:** `{ans['provider']}`\n"
             f"- **Model:** `{ans['model']}`\n"
-            f"- **Cost:** `{ans['cost']}`\n\n"
+            f"- **Cost:** `{ans['cost']}`\n"
+            f"- **Fallback:** `{ans.get('fallback', 'none')}` (local Ollama only; no third-party fallback)\n\n"
             f"---\n"
             f"{ans['response']}"
         )
