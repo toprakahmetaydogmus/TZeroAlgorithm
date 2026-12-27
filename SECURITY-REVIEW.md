@@ -91,6 +91,8 @@ The `v12.3.0` package declares a `postinstall` script in [`package.json`, line 3
 
 The tagged npm source includes `tzero/tzero_jarvis/zero_key_router.py`. When local Ollama was unavailable, `query_intelligence` automatically sent the prompt and system instruction to `https://text.pollinations.ai/`, without a separate consent prompt. The GET fallback included user content in the URL. See [the tagged router](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/blob/773a432415aa01b59a6c8365c8ebcf7700886d23/installers/npm/src/tzero/tzero_jarvis/zero_key_router.py#L75-L107) and [automatic fallback](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/blob/773a432415aa01b59a6c8365c8ebcf7700886d23/installers/npm/src/tzero/tzero_jarvis/zero_key_router.py#L140-L155). This is evidence about the inspected source and matching GitHub archive, not a verification of the unavailable npm-served bytes. Subsequent releases removed the fallback. This behavior is relevant to the advisory; its exact basis is not independently known.
 
+**Current status (main, after v12.4.6):** `zero_key_router.py` (and its identical npm mirror `installers/npm/src/tzero/tzero_jarvis/zero_key_router.py`) contacts only the local Ollama daemon at `http://127.0.0.1:11434`; when Ollama is unavailable it returns `provider: "unavailable"` with `fallback: "none"` and never sends prompt content to a third party. `search_duckduckgo_free` is explicit opt-in and skipped when `TZERO_DISABLE_NETWORK` is set. `tests/test_zero_key_router.py` and `tests/test_network_disclosure.py` guard this behavior.
+
 ### 7. Other reviewed behavior
 
 - npm launchers spawn Python with `shell: false`.
