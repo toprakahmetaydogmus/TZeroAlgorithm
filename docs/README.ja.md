@@ -16,18 +16,18 @@ AST 解析とコード検索はローカルで実行されます。ゼロキー�
 [![npm](https://img.shields.io/badge/npm-v12.4.7-cb3837?style=flat-square&logo=npm)](https://www.npmjs.com/package/tzero-mcp)
 [![VS Code](https://img.shields.io/badge/vscode-v12.4.7-007acc?style=flat-square&logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=siber-akademi.tzero-vscode)
 [![Open VSX](https://img.shields.io/badge/open--vsx-v12.4.7-8b5cf6?style=flat-square&logo=openvsx&logoColor=white)](https://open-vsx.org/extension/siber-akademi/tzero-vscode)
-[![Downloads](https://img.shields.io/badge/downloads-20%2C880%2B-10b1056?style=flat-square&logo=git)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases)
+[![Downloads](https://img.shields.io/badge/downloads-20%2C880%2B-10b981?style=flat-square&logo=git)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases)
 [![Stars](https://img.shields.io/github/stars/toprakahmetaydogmus/TZeroAlgorithm?style=flat-square&logo=github&color=f59e0b)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/stargazers)
 
 <!-- Badges Tier 2: Engineering Quality, Security, Tests & Governance -->
 [![Engine](https://img.shields.io/badge/engine-Rust%20%2B%20Python%20AST-orange?style=flat-square&logo=rust&logoColor=white)](../README.md#whats-new-in-v1200-turbo-rust-hybrid-core--multi-language-tree-sitter)
-[![Tests](https://img.shields.io/badge/tests-1056%20passing%20(100%25)-10b1056?style=flat-square&logo=githubactions&logoColor=white)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-1056%20passing%20(100%25)-10b981?style=flat-square&logo=githubactions&logoColor=white)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/ci.yml)
 [![TDQS](https://img.shields.io/badge/TDQS-5.0%20%2F%205.0%20(Grade%20A%2B)-8b5cf6?style=flat-square&logo=checkmarx&logoColor=white)](https://glama.ai/mcp/servers/toprakahmetaydogmus/TZeroAlgorithm/schema)
-[![CodeQL](https://img.shields.io/badge/code%20scanning-CodeQL%20passed-10b1056?style=flat-square&logo=github)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/codeql.yml)
+[![CodeQL](https://img.shields.io/badge/code%20scanning-CodeQL%20passed-10b981?style=flat-square&logo=github)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/actions/workflows/codeql.yml)
 [![Dependabot](https://img.shields.io/badge/dependabot-active-02569B?style=flat-square&logo=dependabot&logoColor=white)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/blob/main/.github/dependabot.yml)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-64748b?style=flat-square)](../LICENSE)
 [![Product Hunt](https://img.shields.io/badge/Product%20Hunt-T--Zero%20Launch-DA552F?style=flat-square&logo=producthunt&logoColor=white)](https://www.producthunt.com/products/tzeroalgorithm?launch=tzeroalgorithm)
-[![Anti-REA](https://img.shields.io/badge/Anti--REA-180%20Tiers-10b1056?style=flat-square&logo=shield&logoColor=white)](https://tzero-indol.vercel.app/anti_rea_lab.html)
+[![Anti-REA](https://img.shields.io/badge/Anti--REA-180%20Tiers-10b981?style=flat-square&logo=shield&logoColor=white)](https://tzero-indol.vercel.app/anti_rea_lab.html)
 
 </div>
 
