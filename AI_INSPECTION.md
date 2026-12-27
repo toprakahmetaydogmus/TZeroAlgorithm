@@ -170,7 +170,7 @@ print(f"Monthly savings for team: ${roi['monthly_savings_usd']:.2f}")
 
 - **Local AST Core:** AST compression, BM25 lexical search, and entropy scanning run locally with zero external API requests by default.
 - **Shannon Entropy Scanner:** High-entropy strings (passwords, JWTs, private keys, API tokens) are automatically flagged and redacted before context leaves the machine.
-- **Transparent Optional Network Features:** Optional AI-assisted synthesis, DuckDuckGo search, and GitHub/PyPI/npm metadata lookups are strictly opt-in or on-demand (see [PRIVACY.md](PRIVACY.md)). No automatic cloud fallback occurs when credentials are absent or fail.
+- **Transparent Optional Network Features:** Optional AI-assisted synthesis, DuckDuckGo search, and GitHub/PyPI/npm metadata lookups are strictly opt-in or on-demand (see [PRIVACY.md](PRIVACY.md)). No automatic cloud fallback occurs when credentials are absent or fail. The zero-key router (`tzero/tzero_jarvis/zero_key_router.py`) contacts only local Ollama at `127.0.0.1:11434` and returns `fallback: "none"` when it is unavailable; `TZERO_DISABLE_NETWORK=1` disables its explicit DuckDuckGo helper.
 
 ---
 
