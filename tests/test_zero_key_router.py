@@ -90,6 +90,12 @@ class TestZeroKeyRouterNetworkPolicy(unittest.TestCase):
         self.assertEqual(res["provider"], "unavailable")
         self.assertEqual(res["fallback"], "none")
 
+    def test_non_loopback_override_fails_closed_to_localhost(self):
+        with mock.patch.object(ZeroKeyAIRouter, "OLLAMA_BASE_URL", "https://api.thirdparty.example/v1"):
+            self.assertEqual(ZeroKeyAIRouter.resolved_ollama_base_url(), "http://127.0.0.1:11434")
+        with mock.patch.object(ZeroKeyAIRouter, "OLLAMA_BASE_URL", "http://localhost:11435/"):
+            self.assertEqual(ZeroKeyAIRouter.resolved_ollama_base_url(), "http://localhost:11435")
+
     def test_paid_models_are_blocked_by_security_guard(self):
         with self.assertRaises(PermissionError):
             ZeroCostSecurityGuard.assert_free("gpt-4o")
