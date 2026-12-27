@@ -125,10 +125,15 @@ class ZeroKeyAIRouter:
 
     @classmethod
     def query_intelligence(cls, prompt: str, system_prompt: Optional[str] = None) -> Dict[str, Any]:
-        """Return an Ollama completion or report that local inference is unavailable."""
+        """Return an Ollama completion or report that local inference is unavailable.
+
+        No remote fallback is attempted: when the local Ollama daemon is not
+        reachable (or returns empty content) the prompt is not sent anywhere
+        and the result is ``provider: "unavailable"`` with ``fallback: "none"``.
+        """
         sys_p = system_prompt or "Sen Siber Akademi T-Zero Jarvis otonom yazılım mühendisisin."
 
-        # 1. Öncelik: Yerel Ollama (Maksimum Gizlilik & Sıfır İnternet)
+        # 1. Yerel Ollama (Maksimum Gizlilik & Sıfır İnternet) — tek ağ hedefi.
         if cls.check_ollama_available():
             try:
                 ans = cls.call_ollama(f"{sys_p}\n\nKullanıcı: {prompt}")
@@ -137,7 +142,9 @@ class ZeroKeyAIRouter:
                         "provider": "ollama_local",
                         "model": "local-qwen/llama",
                         "cost": "0.00$",
-                        "response": ans
+                        "response": ans,
+                        "fallback": "none",
+                        "network_scope": cls.NETWORK_SCOPE,
                     }
             except Exception:
                 pass
@@ -147,6 +154,8 @@ class ZeroKeyAIRouter:
             "model": "",
             "cost": "0.00$",
             "response": "Local Ollama is unavailable or returned no response.",
+            "fallback": "none",
+            "network_scope": cls.NETWORK_SCOPE,
         }
 
     route_query = query_intelligence
