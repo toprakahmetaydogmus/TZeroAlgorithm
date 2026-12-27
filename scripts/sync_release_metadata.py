@@ -163,6 +163,24 @@ def sync_release_metadata(target_version: str, check_only: bool = False) -> Dict
             check_only,
         )
 
+    # tzero-pro (PyO3 guard) shares the same release train as the free core.
+    guard_cargo = ROOT_DIR / "crates" / "tzero-guard" / "Cargo.toml"
+    if guard_cargo.is_file():
+        results["crates/tzero-guard/Cargo.toml"] = _regex_replace(
+            guard_cargo,
+            r'(?m)^(version\s*=\s*)"[^"]+"',
+            rf'\1"{target_version}"',
+            check_only,
+        )
+    guard_pyproject = ROOT_DIR / "crates" / "tzero-guard" / "pyproject.toml"
+    if guard_pyproject.is_file():
+        results["crates/tzero-guard/pyproject.toml"] = _regex_replace(
+            guard_pyproject,
+            r'(?m)^(version\s*=\s*)"[^"]+"',
+            rf'\1"{target_version}"',
+            check_only,
+        )
+
     addmcp_p = ROOT_DIR / "addmcp.py"
     c_app = _regex_replace(addmcp_p, r'(?m)^(APP_VERSION\s*=\s*)"[^"]+"', rf'\1"{target_version}"', check_only)
     c_ban = _regex_replace(addmcp_p, r'1-CLICK MCP INITIALIZATION \(v[0-9]+\.[0-9]+\.[0-9]+\)', f"1-CLICK MCP INITIALIZATION (v{target_version})", check_only)
