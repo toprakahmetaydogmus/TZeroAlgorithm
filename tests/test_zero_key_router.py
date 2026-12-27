@@ -139,7 +139,7 @@ class TestRouterSourceDisclosure(unittest.TestCase):
         urls = re.findall(r"https?://[^\s\"'`)]+", source)
         self.assertTrue(urls)
         for url in urls:
-            self.assertRegex(url, r"^http://(\{LOCAL_OLLAMA_HOST\}|127\.0\.0\.1|localhost)(:\d+|\{LOCAL_OLLAMA_PORT\})?(/.*)?$", url)
+            self.assertRegex(url, r"^http://(\{LOCAL_OLLAMA_HOST\}(:\{LOCAL_OLLAMA_PORT\})?|127\.0\.0\.1(:\d+)?|localhost(:\d+)?)(/.*)?$", url)
         self.assertNotIn("https://", source)
 
     def test_router_source_has_no_known_third_party_fallback_hosts(self):
