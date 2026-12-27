@@ -1,0 +1,96 @@
+# -*- coding: utf-8 -*-
+"""Network-policy tests for the Jarvis zero-key router.
+
+Issue #86: "A package whose code sends user content to an undisclosed third
+party is classified as malicious by some scanners even when the author intends
+it as a convenience fallback." These tests pin down that the router talks only
+to loopback Ollama and never falls back to an external service.
+"""
+
+import json
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from tzero.tzero_jarvis.zero_key_router import (
+    ZeroCostSecurityGuard,
+    ZeroKeyAIRouter,
+)
+
+ROOT = Path(__file__).resolve().parent.parent
+ROUTER_SRC = ROOT / "tzero" / "tzero_jarvis" / "zero_key_router.py"
+
+
+class TestZeroKeyRouterNetworkPolicy(unittest.TestCase):
+    def test_network_policy_declares_local_ollama_only(self):
+        policy = ZeroKeyAIRouter.network_policy()
+        self.assertEqual(policy["scope"], "local_ollama_only")
+        self.assertIs(policy["external_fallbacks"], False)
+        self.assertTrue(policy["ollama_only"])
+        self.assertTrue(policy["ollama_base_url"].startswith("http://127.0.0.1:"))
+        self.assertTrue(policy["web_search_opt_in"])
+
+    def test_unavailable_ollama_never_falls_back_to_remote(self):
+        called = []
+        with mock.patch.object(ZeroKeyAIRouter, "check_ollama_available", return_value=False), \
+                mock.patch("urllib.request.urlopen", side_effect=lambda req, *a, **k: called.append(req) or (_ for _ in ()).throw(AssertionError("no network"))), \
+                mock.patch("tzero.tzero_v3.requests.post", side_effect=AssertionError("no network")):
+            res = ZeroKeyAIRouter.query_intelligence("private prompt text")
+        self.assertEqual(res["provider"], "unavailable")
+        self.assertEqual(res["fallback"], "none")
+        self.assertEqual(res["network_scope"], "local_ollama_only")
+        self.assertEqual(called, [])
+
+    def test_ollama_calls_use_loopback_only(self):
+        calls = []
+        tags_body = json.dumps({"models": []}).encode("utf-8")
+        gen_body = json.dumps({"response": "local answer"}).encode("utf-8")
+
+        class _Resp:
+            status = 200
+
+            def __init__(self, body):
+                self._body = body
+
+            def read(self):
+                return self._body
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        def fake_urlopen(req, *args, **kwargs):
+            url = getattr(req, "full_url", req)
+            calls.append(url)
+            if url.endswith("/api/tags"):
+                return _Resp(tags_body)
+            return _Resp(gen_body)
+
+        with mock.patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            res = ZeroKeyAIRouter.query_intelligence("hello")
+
+        self.assertEqual(res["provider"], "ollama_local")
+        self.assertEqual(res["fallback"], "none")
+        self.assertEqual(res["response"], "local answer")
+        self.assertEqual(len(calls), 2)
+        for url in calls:
+            self.assertTrue(url.startswith("http://127.0.0.1:11434/"), url)
+
+    def test_ollama_runtime_error_does_not_fall_back(self):
+        with mock.patch.object(ZeroKeyAIRouter, "check_ollama_available", return_value=True), \
+                mock.patch.object(ZeroKeyAIRouter, "call_ollama", side_effect=RuntimeError("boom")), \
+                mock.patch("urllib.request.urlopen", side_effect=AssertionError("no network")):
+            res = ZeroKeyAIRouter.query_intelligence("test")
+        self.assertEqual(res["provider"], "unavailable")
+        self.assertEqual(res["fallback"], "none")
+
+    def test_paid_models_are_blocked_by_security_guard(self):
+        with self.assertRaises(PermissionError):
+            ZeroCostSecurityGuard.assert_free("gpt-4o")
+        ZeroCostSecurityGuard.assert_free("ollama/qwen2.5:3b")
+
+
+if __name__ == "__main__":
+    unittest.main()
