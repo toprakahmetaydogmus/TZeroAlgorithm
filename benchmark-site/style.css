@@ -4028,3 +4028,161 @@ input[type="range"]::-moz-range-thumb {
     scroll-behavior: auto !important;
   }
 }
+
+/* ==========================================================================
+   ARCHITECTURAL MONOCHROME, SCALE, NEGATIVE SPACE, ASYMMETRIC GRID,
+   PARALLAX LAYERS, SCROLL-DRIVEN REVEALS & MICRO-INTERACTIONS
+   ========================================================================== */
+
+:root {
+  --mono-bg: #08080a;
+  --mono-surface: rgba(255, 255, 255, 0.028);
+  --mono-surface-hover: rgba(255, 255, 255, 0.052);
+  --mono-border: rgba(255, 255, 255, 0.09);
+  --mono-border-strong: rgba(255, 255, 255, 0.22);
+  --mono-fg: #f4f4f5;
+  --mono-muted: #a1a1aa;
+  --mono-dim: #71717a;
+}
+
+body {
+  background-color: var(--mono-bg);
+  color: var(--mono-fg);
+}
+
+/* Generous negative space & typographic scale */
+.hero-section {
+  padding-top: clamp(96px, 14vh, 160px);
+  padding-bottom: clamp(72px, 10vh, 128px);
+}
+
+.hero-title {
+  font-size: clamp(2.8rem, 6.2vw, 5.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  font-weight: 800;
+}
+
+.hero-desc {
+  max-width: 62ch;
+  margin-left: auto;
+  margin-right: auto;
+  color: var(--mono-muted);
+}
+
+.section-title {
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+/* Monochrome restraint on primary surfaces & ambient glows */
+.glow-1 {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0%, transparent 70%);
+}
+.glow-2, .glow-3 {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.035) 0%, transparent 72%);
+}
+
+/* Asymmetric bento grid for the 4 key pillars */
+.lvr-pillars-grid {
+  max-width: 1080px;
+  gap: 14px;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.lvr-pillars-grid .lvr-pillar-card:nth-child(1) { grid-column: span 7; }
+.lvr-pillars-grid .lvr-pillar-card:nth-child(2) { grid-column: span 5; }
+.lvr-pillars-grid .lvr-pillar-card:nth-child(3) { grid-column: span 5; }
+.lvr-pillars-grid .lvr-pillar-card:nth-child(4) { grid-column: span 7; }
+
+.lvr-pillar-card {
+  position: relative;
+  padding: 24px 26px;
+  background: var(--mono-surface);
+  border: 1px solid var(--mono-border);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.28s ease,
+              background 0.28s ease,
+              box-shadow 0.28s ease;
+}
+
+.lvr-pillar-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.08),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.lvr-pillar-card:hover {
+  background: var(--mono-surface-hover);
+  border-color: var(--mono-border-strong);
+  transform: translateY(-3px);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+}
+
+.lvr-pillar-card:hover::before {
+  opacity: 1;
+}
+
+/* Micro-interactions on buttons & interactive controls */
+.btn, .hero-install-tab, .lvr-toggle-btn {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.2s ease,
+              background-color 0.2s ease,
+              color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.btn:active, .hero-install-tab:active, .lvr-toggle-btn:active {
+  transform: scale(0.97);
+}
+
+/* Parallax layer smoothness */
+.cyber-grid, .bg-glow, .hero-content {
+  will-change: transform;
+}
+
+/* Scroll-driven reveal animations */
+.tzero-scroll-reveal {
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tzero-scroll-reveal.is-revealed {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@media (max-width: 860px) {
+  .lvr-pillars-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lvr-pillars-grid .lvr-pillar-card:nth-child(n) {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 560px) {
+  .lvr-pillars-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tzero-scroll-reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

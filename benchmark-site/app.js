@@ -5367,3 +5367,177 @@ function initHypervisorLab() {
     btnAfter.addEventListener('click', () => setMode(true));
   }
 })();
+
+/* ===== THREE.JS TZERO 3D CORE WITH PROCEDURAL HDRI LIGHTING, PARALLAX & SCROLL ANIMATIONS ===== */
+(function initTZeroArchitectureMotion() {
+  const prefersReduced =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 1. Micro-interaction: cursor-tracked spotlight inside pillar cards
+  document.querySelectorAll('.lvr-pillar-card').forEach((card) => {
+    card.addEventListener('pointermove', (e) => {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${((e.clientX - rect.left) / rect.width) * 100}%`);
+      card.style.setProperty('--my', `${((e.clientY - rect.top) / rect.height) * 100}%`);
+    });
+  });
+
+  // 2. Scroll-driven reveal animations via IntersectionObserver
+  const revealTargets = document.querySelectorAll(
+    '.lvr-pillar-card, .lvr-compare-widget, .crypto-box, .support-crypto-card, .section-header'
+  );
+  if (prefersReduced || typeof IntersectionObserver === 'undefined') {
+    revealTargets.forEach((el) => el.classList.add('is-revealed'));
+  } else {
+    revealTargets.forEach((el) => el.classList.add('tzero-scroll-reveal'));
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+    );
+    revealTargets.forEach((el) => io.observe(el));
+  }
+
+  // 3. Parallax layers linked to scroll position
+  if (!prefersReduced) {
+    const gridEl = document.querySelector('.cyber-grid');
+    const glow1 = document.querySelector('.glow-1');
+    let ticking = false;
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(() => {
+          const y = window.scrollY || 0;
+          if (gridEl) gridEl.style.transform = `translate3d(0, ${Math.min(y * 0.12, 180)}px, 0)`;
+          if (glow1) glow1.style.transform = `translate3d(0, ${Math.min(y * 0.08, 120)}px, 0)`;
+          ticking = false;
+        });
+      },
+      { passive: true }
+    );
+  }
+
+  // 4. Three.js TZeroAlgorithm 3D Metallic AST Core with procedural HDRI lighting (PMREM)
+  const canvas = document.getElementById('hero-canvas');
+  if (!canvas || typeof THREE === 'undefined' || prefersReduced) {
+    return;
+  }
+
+  try {
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / Math.max(window.innerHeight, 1), 0.1, 100);
+    camera.position.set(0, 0.4, 7.2);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    if (THREE.ACESFilmicToneMapping) {
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+    }
+
+    // Procedural HDRI studio softbox environment via PMREMGenerator
+    if (typeof THREE.PMREMGenerator === 'function') {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      const envScene = new THREE.Scene();
+      const panelGeo = new THREE.PlaneGeometry(12, 6);
+      const keyPanel = new THREE.Mesh(panelGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      keyPanel.position.set(6, 5, 4);
+      keyPanel.lookAt(0, 0, 0);
+      envScene.add(keyPanel);
+      const rimPanel = new THREE.Mesh(panelGeo, new THREE.MeshBasicMaterial({ color: 0xd4d4d8 }));
+      rimPanel.position.set(-7, -2, -5);
+      rimPanel.lookAt(0, 0, 0);
+      envScene.add(rimPanel);
+      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+      pmrem.dispose();
+    }
+
+    // Three-point studio lighting (monochrome)
+    scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(5, 6, 5);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0xa1a1aa, 0.85);
+    rimLight.position.set(-6, -3, -4);
+    scene.add(rimLight);
+
+    // TZeroAlgorithm 3D assembly: pruned AST icosahedron core + wireframe cage + orbital rings
+    const group = new THREE.Group();
+    const coreGeo = new THREE.IcosahedronGeometry(1.35, 1);
+    const coreMat = new THREE.MeshStandardMaterial({
+      color: 0xe4e4e7,
+      metalness: 0.92,
+      roughness: 0.16,
+      flatShading: true,
+    });
+    group.add(new THREE.Mesh(coreGeo, coreMat));
+
+    const wireMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.16,
+    });
+    group.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.85, 2), wireMat));
+
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: 0xd4d4d8,
+      metalness: 0.88,
+      roughness: 0.22,
+    });
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.018, 12, 120), ringMat);
+    ring1.rotation.x = Math.PI * 0.38;
+    group.add(ring1);
+
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(2.75, 0.012, 12, 120), ringMat);
+    ring2.rotation.y = Math.PI * 0.32;
+    group.add(ring2);
+
+    group.position.set(2.1, 0.2, 0);
+    scene.add(group);
+
+    let pointerX = 0;
+    let pointerY = 0;
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        pointerX = (e.clientX / Math.max(window.innerWidth, 1) - 0.5) * 0.5;
+        pointerY = (e.clientY / Math.max(window.innerHeight, 1) - 0.5) * 0.35;
+      },
+      { passive: true }
+    );
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const animate = () => {
+      window.requestAnimationFrame(animate);
+      const scrollRatio = Math.min((window.scrollY || 0) / Math.max(document.body.scrollHeight, 1), 1);
+      group.rotation.y += 0.0022;
+      group.rotation.x = pointerY * 0.6 + scrollRatio * 1.4;
+      group.rotation.z = pointerX * 0.3;
+      ring1.rotation.z += 0.0018;
+      ring2.rotation.x -= 0.0014;
+      group.position.y = 0.2 - scrollRatio * 1.6;
+      renderer.render(scene, camera);
+    };
+    animate();
+  } catch (_) {
+    // Graceful no-op when WebGL is unavailable
+  }
+})();
