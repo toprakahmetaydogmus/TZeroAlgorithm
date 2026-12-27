@@ -38,7 +38,7 @@ except ImportError:
             return False
 
 REPO_URL = "https://github.com/toprakahmetaydogmus/TZeroAlgorithm"
-VERSION = "12.4.6"
+VERSION = "12.4.7"
 _BANNER_PRINTED = False
 
 
