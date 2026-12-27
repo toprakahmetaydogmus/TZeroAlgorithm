@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'pro-v*'
+      - 'v*'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -88,10 +89,12 @@ jobs:
         run: |
           mkdir -p dist/npm-pro
           cp crates/tzero-guard/target/wasm32-unknown-unknown/release/tzero_guard.wasm dist/npm-pro/
-          cat > dist/npm-pro/package.json <<'EOF'
+          VER=$(python -c "import tomllib; print(tomllib.load(open('crates/tzero-guard/pyproject.toml','rb'))['project']['version'])")
+          echo "tzero-pro npm version: $VER"
+          cat > dist/npm-pro/package.json <<EOF
           {
             "name": "tzero-pro",
-            "version": "12.4.4",
+            "version": "$VER",
             "license": "UNLICENSED",
             "description": "TZeroAlgorithm Pro — Compiled WASM Ed25519 License Guard & Pro Extensions",
             "files": ["tzero_guard.wasm", "index.js", "README.md"],
