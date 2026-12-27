@@ -88,7 +88,7 @@ class ZeroKeyAIRouter:
     @classmethod
     def call_ollama(cls, prompt: str, model: str = "qwen2.5:3b") -> str:
         """Yerel Ollama servisi üzerinden tamamen internetsiz çıkarım yapar."""
-        url = "http://127.0.0.1:11434/api/generate"
+        url = f"{cls.OLLAMA_BASE_URL}/api/generate"
         payload = json.dumps({"model": model, "prompt": prompt, "stream": False}).encode("utf-8")
         req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=60) as resp:
