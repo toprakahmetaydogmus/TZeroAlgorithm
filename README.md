@@ -257,6 +257,7 @@ tzero deactivate
 
 | Version | Highlights |
 | :--- | :--- |
+| **[12.4.7](docs/releases/v12.4.7.md)** | Local-only zero-key router: `network_policy()`, `fallback: "none"` metadata, `TZERO_DISABLE_NETWORK`, explicit no-third-party-fallback disclosures and tests (issue #86). |
 | **[12.4.6](docs/releases/v12.4.6.md)** | Security-aware AST signatures (guards + `[SEC-HINT]`), 14 new secret rules with confidence scoring, `tzero:ignore`, `--include-tests`, `--token-diff` reproducible benchmark, path-jail hardening. |
 | **[12.4.5](docs/releases/v12.4.5.md)** | `pc_fixer_rollback` destructive-hint & pre-rollback backup security fix, `--slim` 5-tool MCP mode, read-only bare `tzero init`, offline Ed25519 Pro licensing, VS Code extension upgrades, Rust BM25/WASM parity. |
 | **[12.4.4](docs/releases/v12.4.4.md)** | Support and commercial payments are native ETH on Ethereum mainnet only. Use this instead of older installers. |
