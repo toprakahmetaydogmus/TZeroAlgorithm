@@ -21,6 +21,7 @@ Network policy
 
 import json
 import os
+import urllib.parse
 import urllib.request
 from typing import Any, Dict, Optional
 
@@ -76,10 +77,23 @@ class ZeroKeyAIRouter:
         }
 
     @classmethod
+    def resolved_ollama_base_url(cls) -> str:
+        """Return the configured Ollama base URL, but only if its host is loopback.
+
+        A non-loopback override would make inference leave the machine, so it
+        fails closed to ``LOCAL_OLLAMA_BASE_URL``.
+        """
+        base = (cls.OLLAMA_BASE_URL or LOCAL_OLLAMA_BASE_URL).rstrip("/")
+        host = (urllib.parse.urlsplit(base).hostname or "").lower()
+        if host in cls.ALLOWED_OLLAMA_HOSTS:
+            return base
+        return LOCAL_OLLAMA_BASE_URL
+
+    @classmethod
     def check_ollama_available(cls) -> bool:
         """Yerel makinede Ollama'nın çalışıp çalışmadığını yoklar."""
         try:
-            req = urllib.request.Request(f"{cls.OLLAMA_BASE_URL}/api/tags", headers={"User-Agent": "T-Zero-Jarvis"})
+            req = urllib.request.Request(f"{cls.resolved_ollama_base_url()}/api/tags", headers={"User-Agent": "T-Zero-Jarvis"})
             with urllib.request.urlopen(req, timeout=1.5) as resp:
                 return resp.status == 200
         except Exception:
@@ -88,7 +102,7 @@ class ZeroKeyAIRouter:
     @classmethod
     def call_ollama(cls, prompt: str, model: str = "qwen2.5:3b") -> str:
         """Yerel Ollama servisi üzerinden tamamen internetsiz çıkarım yapar."""
-        url = f"{cls.OLLAMA_BASE_URL}/api/generate"
+        url = f"{cls.resolved_ollama_base_url()}/api/generate"
         payload = json.dumps({"model": model, "prompt": prompt, "stream": False}).encode("utf-8")
         req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=60) as resp:
