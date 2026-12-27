@@ -160,6 +160,34 @@ class TestPrivacyAndClaimsTransparency(unittest.TestCase):
                     f"Forbidden scanner trigger '{marker}' found in {py_file.relative_to(ROOT)}",
                 )
 
+    def test_npm_bundled_runtime_contains_no_forbidden_scanner_triggers(self):
+        forbidden = (
+            "pollinations.ai",
+            "FreePollinationsProvider",
+            "api.telegram.org",
+            "bypass HTTP firewalls",
+            "OS-Telemetry",
+        )
+        npm_tzero = ROOT / "installers" / "npm" / "src" / "tzero"
+        self.assertTrue(npm_tzero.is_dir())
+        for py_file in sorted(npm_tzero.rglob("*.py")):
+            content = py_file.read_text(encoding="utf-8", errors="ignore")
+            for marker in forbidden:
+                self.assertNotIn(
+                    marker,
+                    content,
+                    f"Forbidden scanner trigger '{marker}' found in {py_file.relative_to(ROOT)}",
+                )
+
+    def test_privacy_doc_discloses_router_no_implicit_fallback(self):
+        privacy = (ROOT / "PRIVACY.md").read_text(encoding="utf-8")
+        self.assertIn("zero_key_router", privacy)
+        self.assertIn("TZERO_DISABLE_NETWORK", privacy)
+
+    def test_privacy_doc_mentions_local_only_router_contract(self):
+        privacy = (ROOT / "PRIVACY.md").read_text(encoding="utf-8")
+        self.assertIn("no implicit third-party fallback", privacy.lower())
+
 
 if __name__ == "__main__":
     unittest.main()
