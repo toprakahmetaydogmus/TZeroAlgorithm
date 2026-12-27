@@ -97,4 +97,4 @@ When T-Zero is added as an MCP server, it exposes the following tools:
 - Language: Python (>=3.11)
 - Verification Command: `python -m unittest discover tests -v` (1056 tests, 100% pass)
 - Lint Check: `flake8 .` (0 errors)
-- Security: Local Zero-Leak AST/entropy guardrails by default; core AST & BM25 search run offline with zero background telemetry (optional network features documented in PRIVACY.md).
+- Security: Local Zero-Leak AST/entropy guardrails by default; core AST & BM25 search run offline with zero background telemetry (optional network features documented in PRIVACY.md). The zero-key router contacts only local Ollama (127.0.0.1:11434) and returns fallback "none" on failure; TZERO_DISABLE_NETWORK=1 disables its explicit DuckDuckGo helper.
