@@ -20,8 +20,16 @@ Network policy
 """
 
 import json
+import os
 import urllib.request
 from typing import Any, Dict, Optional
+
+
+LOCAL_OLLAMA_HOST = "127.0.0.1"
+LOCAL_OLLAMA_PORT = 11434
+LOCAL_OLLAMA_BASE_URL = f"http://{LOCAL_OLLAMA_HOST}:{LOCAL_OLLAMA_PORT}"
+ALLOWED_OLLAMA_HOSTS = frozenset({"127.0.0.1", "localhost"})
+NETWORK_DISABLE_ENV = "TZERO_DISABLE_NETWORK"
 
 
 class ZeroCostSecurityGuard:
