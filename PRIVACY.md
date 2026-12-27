@@ -8,12 +8,16 @@ receive those results according to the client's settings and privacy policy.
 | Operation | Network and data |
 | --- | --- |
 | AI-assisted architecture or documentation generation | When explicitly enabled (`use_ai=True` or remote provider selected), can send prompts, paths, dependency relationships, and code excerpts only to the user-selected provider (OpenAI, Anthropic, Google Gemini, NVIDIA NIM, OpenRouter, or local Ollama). Missing credentials or provider errors fall back locally to deterministic AST output. |
-| Legacy `jarvis_zero_key_query` | Sends the prompt and system instruction to Ollama on the same machine. The Ollama service and selected model determine any further processing. If local inference fails, T-Zero reports that it is unavailable. |
+| Legacy `jarvis_zero_key_query` | Sends the prompt and system instruction to Ollama on the same machine (`127.0.0.1:11434`). The Ollama service and selected model determine any further processing. If local inference fails, T-Zero reports that it is unavailable; there is no implicit third-party fallback. |
 | Web search | Sends the query to DuckDuckGo only when explicitly invoked via the web-search helper. |
 | Public project metrics and version lookups | Desktop startup uses local data for community UI. Explicit actions such as opening GitHub, running `tzero share`, and loading live badges can contact their respective services. |
 | Package installation, tokenizer data, hosted demos | Package managers, the tokenizer's first uncached fetch, and hosted demos can contact their respective services. Runtime dependency checks print a manual command if packages are missing and do not install automatically unless requested. |
 
 Current Jarvis, architecture and desktop generation paths no longer fall back to Pollinations. For sensitive workspaces, use local AST generation and leave AI-assisted generation disabled.
+
+### Local-only inference router (`tzero/tzero_jarvis/zero_key_router.py`)
+
+The zero-key router is **local Ollama only**; it has no implicit third-party fallback. `ZeroKeyAIRouter.query_intelligence` contacts `http://127.0.0.1:11434` (probe and generate) and, when Ollama is unavailable or returns empty content, returns `provider: "unavailable"` with `fallback: "none"` and `network_scope: "local_ollama_only"` without sending the prompt anywhere else. The separate `search_duckduckgo_free` helper is explicit opt-in (it runs only when a caller invokes it directly, uses the optional `duckduckgo_search` package) and is skipped entirely when `TZERO_DISABLE_NETWORK` is truthy (`1`/`true`/`yes`/`on`).
 
 ## Local state changes
 
