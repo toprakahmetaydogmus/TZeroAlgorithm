@@ -132,5 +132,39 @@ class TestOptInWebSearch(unittest.TestCase):
         self.assertEqual(len(calls), 1)
 
 
+class TestRouterSourceDisclosure(unittest.TestCase):
+    def test_router_source_has_only_loopback_urls(self):
+        source = ROUTER_SRC.read_text(encoding="utf-8")
+        urls = re.findall(r"https?://[^\s\"'`)]+", source)
+        self.assertTrue(urls)
+        for url in urls:
+            self.assertRegex(url, r"^http://(127\.0\.0\.1|localhost)(:\d+)?/", url)
+        self.assertNotIn("https://", source)
+
+    def test_router_source_has_no_known_third_party_fallback_hosts(self):
+        source = ROUTER_SRC.read_text(encoding="utf-8").lower()
+        forbidden = (
+            "pollinations.ai", "pollinations", "api.openai.com", "api.anthropic.com",
+            "generativelanguage.googleapis.com", "api.telegram.org", "openrouter.ai",
+            "huggingface.co", "api.github.com", "duckduckgo.com",
+        )
+        for host in forbidden:
+            self.assertNotIn(host, source, f"unexpected third-party host {host!r} in router")
+
+    def test_router_docstring_states_no_fallback_and_disable_env(self):
+        source = ROUTER_SRC.read_text(encoding="utf-8")
+        self.assertIn("NEVER falls back", source)
+        self.assertIn("TZERO_DISABLE_NETWORK", source)
+        self.assertIn("explicit opt-in", source.lower())
+
+    def test_npm_mirror_router_is_identical_to_package_source(self):
+        mirror = ROOT / "installers" / "npm" / "src" / "tzero" / "tzero_jarvis" / "zero_key_router.py"
+        self.assertTrue(mirror.is_file())
+        self.assertEqual(
+            ROUTER_SRC.read_text(encoding="utf-8").replace("\r\n", "\n"),
+            mirror.read_text(encoding="utf-8").replace("\r\n", "\n"),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
