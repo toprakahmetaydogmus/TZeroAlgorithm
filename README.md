@@ -830,7 +830,7 @@ If a Python installation of T-Zero is missing from your PATH, run `python -m tze
 
 ### Security advisory (`npm tzero-mcp@12.3.0`)
 
-GitHub flags **npm `tzero-mcp@12.3.0`** in [GHSA-pm3r-rxg9-cj5j](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j). If you installed or ran that version, follow GitHub's remediation guidance (the advisory lists no patched release). That earlier tagged source automatically sent prompts to Pollinations when local Ollama was unavailable; that fallback was removed in later releases. See [the static review](SECURITY-REVIEW.md), [v12.3.1 notes](docs/releases/v12.3.1.md), and [v12.3.5 security release notes](docs/releases/v12.3.5.md) for current safeguards.
+GitHub flags **npm `tzero-mcp@12.3.0`** in [GHSA-pm3r-rxg9-cj5j](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j). If you installed or ran that version, follow GitHub's remediation guidance (the advisory lists no patched release). That earlier tagged source automatically sent prompts to Pollinations when local Ollama was unavailable; that fallback was removed in later releases, and the current zero-key router talks only to local Ollama (`127.0.0.1:11434`), returning `fallback: "none"` when it is unavailable. See [the static review](SECURITY-REVIEW.md), [v12.3.1 notes](docs/releases/v12.3.1.md), and [v12.3.5 security release notes](docs/releases/v12.3.5.md) for current safeguards.
 
 ---
 
