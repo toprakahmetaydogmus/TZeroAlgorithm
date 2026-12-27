@@ -95,9 +95,21 @@ class ZeroKeyAIRouter:
             data = json.loads(resp.read().decode("utf-8"))
             return data.get("response", "")
 
+    @staticmethod
+    def is_network_disabled() -> bool:
+        """True when the operator disabled outbound network helpers via env."""
+        return os.environ.get(NETWORK_DISABLE_ENV, "").strip().lower() in ("1", "true", "yes", "on")
+
     @classmethod
     def search_duckduckgo_free(cls, query: str, max_results: int = 4) -> str:
-        """API anahtarı olmadan canlı internet araması yapar."""
+        """Explicit opt-in web search via DuckDuckGo (``duckduckgo_search``).
+
+        This helper is never used as an inference fallback: it runs only when a
+        caller invokes it directly. When ``TZERO_DISABLE_NETWORK`` is truthy it
+        returns a notice without importing the optional search package.
+        """
+        if cls.is_network_disabled():
+            return "Web search is disabled because TZERO_DISABLE_NETWORK is set."
         try:
             from duckduckgo_search import DDGS
             with DDGS() as ddgs:
