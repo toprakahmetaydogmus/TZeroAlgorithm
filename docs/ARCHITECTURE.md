@@ -13,7 +13,7 @@ T-Zero is a local-first AST context engine and Model Context Protocol (MCP) serv
 | **Benchmarking** | `tzero/tzero_benchmark.py`, `tzero/tzero_cost.py`, `tzero/tzero_task_benchmark.py` | Measured per-file BPE tier totals (`measurement: measured|modeled`), tokenizer reporting, ROI and task benchmarks. |
 | **Security** | `tzero/tzero_security.py`, `tzero/tzero_sec_ast.py`, `tzero/tzero_guard.py`, `tzero/tzero_env_cloak.py` | Context-weighted Shannon-entropy scanner (H ≥ 4.75), provider regex rules with confidence scoring, masked values (`sk-****...****abcd`), `tzero:ignore`, lockfile/test filters (`--include-tests`), guard-clause/hint helpers, blind `.env` cloaking. |
 | **Path safety** | `tzero/tzero_paths.py` | `path_within()` normalises paths with `realpath`+`normcase` and is safe across Windows drives. MCP tools (`generate_architectural_passport`, `transpile_model_bridge`, `query_memory_store`, `manage_memory_store`) confine inputs to the workspace or temp scope. |
-| **Search / memory** | `tzero/tzero_features.py`, `tzero/tzero_jarvis/` | Offline BM25 + TF-IDF lexical code search, local semantic memory stores. |
+| **Search / memory** | `tzero/tzero_features.py`, `tzero/tzero_jarvis/` | Offline BM25 + TF-IDF lexical code search, local semantic memory stores. `zero_key_router.py` is local-Ollama-only (`127.0.0.1:11434`) with no implicit third-party fallback. |
 | **Licensing** | `tzero/tzero_license.py` | Offline Ed25519 (`TZERO1.…`) verification; community (AGPL-3.0) tier works with no license. |
 | **Rust core** | `crates/tzero_core/`, `crates/tzero-guard/` | Optional native acceleration (AST pruning, BM25, entropy guard, WASM guard). Pure-Python fallback keeps everything functional. |
 
