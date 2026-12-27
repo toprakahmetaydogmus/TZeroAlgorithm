@@ -14,10 +14,10 @@
 
 **[Get Your License](https://tzero-indol.vercel.app/#license-portal)** &bull; **[Pricing / Enterprise](https://tzero-indol.vercel.app/#enterprise)** &bull; **[Live Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[Hugging Face Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[Latest: v12.4.5](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/tag/v12.4.5)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
 
-[![Get Your License](https://img.shields.io/badge/Get_Your_License-Pro_%26_Enterprise-10b1056?style=for-the-badge&logo=vercel&logoColor=white)](https://tzero-indol.vercel.app/#license-portal)
+[![Get Your License](https://img.shields.io/badge/Get_Your_License-Pro_%26_Enterprise-10b981?style=for-the-badge&logo=vercel&logoColor=white)](https://tzero-indol.vercel.app/#license-portal)
 [![14-Day Free Trial](https://img.shields.io/badge/Free_Trial-14_Days_Pro-38bdf8?style=for-the-badge)](https://tzero-indol.vercel.app/#enterprise)
 
-[![PyPI Pro](https://img.shields.io/pypi/v/tzero-pro?label=tzero-pro&style=flat&logo=pypi&logoColor=white&color=10b1056)](https://pypi.org/project/tzero-pro/)
+[![PyPI Pro](https://img.shields.io/pypi/v/tzero-pro?label=tzero-pro&style=flat&logo=pypi&logoColor=white&color=10b981)](https://pypi.org/project/tzero-pro/)
 [![PyPI Free](https://img.shields.io/pypi/v/tzero-mcp?label=tzero-mcp&style=flat&logo=pypi&logoColor=white)](https://pypi.org/project/tzero-mcp/)
 [![Open VSX](https://img.shields.io/open-vsx/v/siber-akademi/tzero-vscode?style=flat&logo=openvsx&logoColor=white)](https://open-vsx.org/extension/siber-akademi/tzero-vscode)
 [![VS Code](https://img.shields.io/visual-studio-marketplace/v/siber-akademi.tzero-vscode?style=flat&logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=siber-akademi.tzero-vscode)
@@ -267,20 +267,20 @@ tzero deactivate
 | **[12.4.0](docs/releases/v12.4.0.md)** | Swarm Hypervisor Pro and Agency Studio (640 blueprints, 32 skills, 24 subagents). |
 
 <a id="downloads"></a>
-## Downloads (v12.4.6)
+## Downloads (v12.4.7)
 
 | Platform | File |
 | :--- | :--- |
 | Windows app package (v12.4.4) | [`TZero-v12.4.4.msix`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZero-v12.4.4.msix) |
-| Windows portable (x64) | [`TZero-v12.4.6-Windows-x64.zip`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/TZero-v12.4.7-Windows-x64.zip) |
-| Desktop studio / CLI | [`TZeroAlgorithm.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.6/TZeroAlgorithm.exe) · [`TZeroCLI.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.6/TZeroCLI.exe) |
-| MCP server / installer / CI | [`TZeroMCP.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.6/TZeroMCP.exe) · [`AddMCP.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.6/AddMCP.exe) · [`TZeroCI.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.6/TZeroCI.exe) |
-| VS Code / Cursor | [`tzero-vscode-12.4.6.vsix`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.6/tzero-vscode-12.4.6.vsix) |
-| Python wheel (any platform, incl. macOS arm64/x64) | [`tzero_mcp-12.4.6-py3-none-any.whl`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.6/tzero_mcp-12.4.6-py3-none-any.whl) |
+| Windows portable (x64) | [`TZero-v12.4.7-Windows-x64.zip`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/TZero-v12.4.7-Windows-x64.zip) |
+| Desktop studio / CLI | [`TZeroAlgorithm.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/TZeroAlgorithm.exe) · [`TZeroCLI.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/TZeroCLI.exe) |
+| MCP server / installer / CI | [`TZeroMCP.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/TZeroMCP.exe) · [`AddMCP.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/AddMCP.exe) · [`TZeroCI.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/TZeroCI.exe) |
+| VS Code / Cursor | [`tzero-vscode-12.4.7.vsix`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/tzero-vscode-12.4.7.vsix) |
+| Python wheel (any platform, incl. macOS arm64/x64) | [`tzero_mcp-12.4.7-py3-none-any.whl`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/tzero_mcp-12.4.7-py3-none-any.whl) |
 | Python 3.12 native wheels (v12.4.4 release) | [Windows x64](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero_mcp-12.4.4-cp312-cp312-win_amd64.whl) · [Linux x86_64](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero_mcp-12.4.4-cp312-cp312-manylinux_2_34_x86_64.whl) · [macOS arm64](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero_mcp-12.4.4-cp312-cp312-macosx_11_0_arm64.whl) · [macOS Intel](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/tzero_mcp-12.4.4-cp312-cp312-macosx_10_12_x86_64.whl) |
-| Source / npm | [`tar.gz`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.6/tzero_mcp-12.4.6.tar.gz) · [`tgz`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.6/tzero-mcp-12.4.6.tgz) |
+| Source / npm | [`tar.gz`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/tzero_mcp-12.4.7.tar.gz) · [`tgz`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/tzero-mcp-12.4.7.tgz) |
 
-The release page lists a SHA-256 digest for every file. On macOS, use the pure-Python `py3-none-any.whl` for v12.4.6 (native cp312 wheels, including macOS arm64/Intel, are still attached to the v12.4.4 release).
+The release page lists a SHA-256 digest for every file. On macOS, use the pure-Python `py3-none-any.whl` for v12.4.7 (native cp312 wheels, including macOS arm64/Intel, are still attached to the v12.4.4 release).
 
 ---
 
@@ -928,7 +928,7 @@ tzero local-ci --install-hook
 
 [![T-Zero PC-Fixer Standalone Repo](https://img.shields.io/badge/Standalone%20Repo-toprakahmetaydogmus%2Ftzero--pc--fixer-purple?style=flat&logo=github)](https://github.com/toprakahmetaydogmus/tzero-pc-fixer)
 [![Release v1.0.0](https://img.shields.io/badge/Release-v1.0.0%20Verified-blue?style=flat&logo=tag)](https://github.com/toprakahmetaydogmus/tzero-pc-fixer/releases)
-[![Zero-Dependency](https://img.shields.io/badge/Dependencies-Zero%20(Pure%20Python%20AST)-10b1056?style=flat&logo=python)](https://github.com/toprakahmetaydogmus/tzero-pc-fixer)
+[![Zero-Dependency](https://img.shields.io/badge/Dependencies-Zero%20(Pure%20Python%20AST)-10b981?style=flat&logo=python)](https://github.com/toprakahmetaydogmus/tzero-pc-fixer)
 
 </div>
 
