@@ -62,6 +62,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=12.4.7">
+  <link rel="stylesheet" href="motion.css?v=12.4.7">
 </head>
 <body>
   <!-- Ambient Background & Cyber Grid -->
@@ -96,6 +97,10 @@
         <a href="#enterprise" class="nav-link" data-section="enterprise">Pricing / Enterprise</a>
       </nav>
       <div class="nav-actions">
+        <div class="tz-lang-switch" role="group" aria-label="Language switch">
+          <button type="button" class="tz-lang-btn is-active" data-lang-btn="tr" aria-pressed="true">TR</button>
+          <button type="button" class="tz-lang-btn" data-lang-btn="en" aria-pressed="false">EN</button>
+        </div>
         <button id="nav-support-btn" class="btn btn-outline-sm btn-support-pill" title="Support Open Source &amp; Keep T-Zero Free">
           Support
         </button>
@@ -1765,5 +1770,7 @@ def compute_metrics(x):
   <!-- Three.js CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="app.js?v=12.4.7"></script>
+  <script src="i18n.js?v=12.4.7" defer></script>
+  <script src="core3d.js?v=12.4.7" defer></script>
 </body>
 </html>
