@@ -7,6 +7,16 @@ Version: 4.2.0
 
 Runs keyless inference through a local Ollama API and exposes a separate web
 search helper.
+
+Network policy
+--------------
+* ``query_intelligence`` talks only to a local Ollama daemon
+  (``127.0.0.1:11434``). If Ollama is unavailable or returns no content it
+  returns ``provider: "unavailable"``. It NEVER falls back to any remote or
+  third-party service, and it never places prompt content in a URL.
+* ``search_duckduckgo_free`` is explicit opt-in: it runs only when a caller
+  invokes it directly, uses the optional ``duckduckgo_search`` package (not a
+  required dependency), and is skipped when ``TZERO_DISABLE_NETWORK=1``.
 """
 
 import json
