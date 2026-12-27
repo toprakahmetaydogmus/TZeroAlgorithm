@@ -36,7 +36,7 @@
 ## Quick Start
 
 ```bash
-# Pro binary wheels (compiled Rust/PyO3 core + commercial license gate)
+# Pro binary wheels (compiled Rust/PyO3 guard; cp311-abi3 wheels work on CPython 3.11-3.14+)
 pip install tzero-pro
 
 # Free open-source core (AGPL-3.0, forever free)
@@ -47,6 +47,7 @@ code --install-extension siber-akademi.tzero-vscode
 ```
 
 > **Note:** Automated npm publishing for `tzero-pro` is temporarily paused; use **PyPI (`tzero-pro` / `tzero-mcp`)**, **VS Code Marketplace**, or **Open VSX** above.
+> `tzero-pro` ships one `cp311-abi3` wheel per platform (Windows x64, Linux x86_64, macOS arm64) for CPython 3.11 and newer. If pip reports `from versions: none` immediately after a new release, bypass the stale index cache with `pip install --no-cache-dir tzero-pro`.
 > Using T-Zero commercially or want Pro features? [Get a license](https://tzero-indol.vercel.app/#enterprise) · [Compare Free vs. Pro](#free-vs-pro-open-core)
 
 ---
