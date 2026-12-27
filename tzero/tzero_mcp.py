@@ -1989,7 +1989,8 @@ def create_mcp_server():
             f"### 🤖 T-Zero Jarvis Zero-Cost Intelligence\n"
             f"- **Provider:** `{ans['provider']}`\n"
             f"- **Model:** `{ans['model']}`\n"
-            f"- **Cost:** `{ans['cost']}`\n\n"
+            f"- **Cost:** `{ans['cost']}`\n"
+            f"- **Fallback:** `{ans.get('fallback', 'none')}` (local Ollama only; no third-party fallback)\n\n"
             f"---\n"
             f"{ans['response']}"
         )
