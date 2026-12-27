@@ -1,5 +1,16 @@
 # Changelog
 
+## [12.4.7] - 2026-12-27
+
+### Fixed
+- Issue #86 ("possible false positive"): the zero-key router now discloses its local-only contract explicitly — `ZeroKeyAIRouter.network_policy()`, `fallback: "none"` and `network_scope: "local_ollama_only"` in `query_intelligence()` results, `Fallback: none` in `jarvis_zero_key_query` MCP output, and no implicit third-party fallback anywhere (only `http://127.0.0.1:11434`).
+- `search_duckduckgo_free` is documented as explicit opt-in and honors `TZERO_DISABLE_NETWORK=1`.
+- Bundled npm mirror `installers/npm/src/tzero/tzero_jarvis/zero_key_router.py` synced to the source.
+
+### Added
+- `tests/test_zero_key_router.py` and additional `tests/test_network_disclosure.py` guards (loopback-only URLs, no third-party hosts, mirror parity, privacy wording).
+- Disclosure updates in `PRIVACY.md`, `SECURITY-REVIEW.md`, `README.md`, `AI_INSPECTION.md`, `llms.txt`, translated READMEs, `docs/OFFLINE_TELEMETRY_AUDIT.md`, and `docs/ARCHITECTURE.md`.
+
 ## [12.4.6] - 2026-12-26
 
 ### Added
