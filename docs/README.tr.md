@@ -1,4 +1,4 @@
-AST analizi ve kelime tabanlı kod araması yerel çalışır. Ağ kullanan özellikleri [gizlilik belgesinde](../PRIVACY.md), npm `12.3.0` güvenlik duyurusunu [GitHub’da](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j) inceleyebilirsiniz.
+AST analizi ve kelime tabanlı kod araması yerel çalışır. Zero-key yönlendiricisi yalnızca yerel Ollama'ya (`127.0.0.1:11434`) bağlanır ve erişilemediğinde `fallback: "none"` döner; `TZERO_DISABLE_NETWORK=1` isteğe bağlı DuckDuckGo aramasını kapatır. Ağ kullanan özellikleri [gizlilik belgesinde](../PRIVACY.md), npm `12.3.0` güvenlik duyurusunu [GitHub’da](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j) inceleyebilirsiniz.
 
 # T-Zero Algoritması - Türkçe Dokümantasyon
 
