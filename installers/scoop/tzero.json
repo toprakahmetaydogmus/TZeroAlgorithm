@@ -5,8 +5,8 @@
   "license": "AGPL-3.0-only",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.6/TZeroAlgorithm.exe",
-      "hash": "43d058b6e294deb126ad695214fdb406fa52bbe9ba6b6ca4be57aef7285f1cc7",
+      "url": "https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/TZeroAlgorithm.exe",
+      "hash": "f652d5b9c42df5a88ddf6d26e34b954e7b873af5959a6eb32624e3499a500917",
       "bin": [
         [
           "TZeroAlgorithm.exe",
