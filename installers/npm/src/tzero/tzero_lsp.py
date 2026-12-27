@@ -513,7 +513,7 @@ class TZeroLSPServer:
                         "hoverProvider": True,
                         "codeActionProvider": True,
                     },
-                    "serverInfo": {"name": "tzero-lsp", "version": "12.4.6"},
+                    "serverInfo": {"name": "tzero-lsp", "version": "12.4.7"},
                 },
             }]
 
