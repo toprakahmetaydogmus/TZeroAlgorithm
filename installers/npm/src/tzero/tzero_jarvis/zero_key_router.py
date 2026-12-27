@@ -7,11 +7,29 @@ Version: 4.2.0
 
 Runs keyless inference through a local Ollama API and exposes a separate web
 search helper.
+
+Network policy
+--------------
+* ``query_intelligence`` talks only to a local Ollama daemon
+  (``127.0.0.1:11434``). If Ollama is unavailable or returns no content it
+  returns ``provider: "unavailable"``. It NEVER falls back to any remote or
+  third-party service, and it never places prompt content in a URL.
+* ``search_duckduckgo_free`` is explicit opt-in: it runs only when a caller
+  invokes it directly, uses the optional ``duckduckgo_search`` package (not a
+  required dependency), and is skipped when ``TZERO_DISABLE_NETWORK=1``.
 """
 
 import json
+import os
 import urllib.request
 from typing import Any, Dict, Optional
+
+
+LOCAL_OLLAMA_HOST = "127.0.0.1"
+LOCAL_OLLAMA_PORT = 11434
+LOCAL_OLLAMA_BASE_URL = f"http://{LOCAL_OLLAMA_HOST}:{LOCAL_OLLAMA_PORT}"
+ALLOWED_OLLAMA_HOSTS = frozenset({"127.0.0.1", "localhost"})
+NETWORK_DISABLE_ENV = "TZERO_DISABLE_NETWORK"
 
 
 class ZeroCostSecurityGuard:
@@ -34,13 +52,34 @@ class ZeroCostSecurityGuard:
 
 
 class ZeroKeyAIRouter:
-    """API Key gerektirmeyen, hatasız ve yedekli yapay zeka motoru."""
+    """API Key gerektirmeyen, hatasız ve yedekli yapay zeka motoru.
+
+    Only local Ollama is contacted for inference. There is no automatic
+    third-party fallback: when Ollama is unavailable the router returns
+    ``provider: "unavailable"`` without sending the prompt anywhere else.
+    """
+
+    EXTERNAL_FALLBACKS_ENABLED = False
+    NETWORK_SCOPE = "local_ollama_only"
+    OLLAMA_BASE_URL = LOCAL_OLLAMA_BASE_URL
+    ALLOWED_OLLAMA_HOSTS = ALLOWED_OLLAMA_HOSTS
+
+    @classmethod
+    def network_policy(cls) -> Dict[str, Any]:
+        """Return the effective network policy for this router."""
+        return {
+            "scope": cls.NETWORK_SCOPE,
+            "external_fallbacks": cls.EXTERNAL_FALLBACKS_ENABLED,
+            "ollama_only": True,
+            "ollama_base_url": cls.OLLAMA_BASE_URL,
+            "web_search_opt_in": True,
+        }
 
     @classmethod
     def check_ollama_available(cls) -> bool:
         """Yerel makinede Ollama'nın çalışıp çalışmadığını yoklar."""
         try:
-            req = urllib.request.Request("http://127.0.0.1:11434/api/tags", headers={"User-Agent": "T-Zero-Jarvis"})
+            req = urllib.request.Request(f"{cls.OLLAMA_BASE_URL}/api/tags", headers={"User-Agent": "T-Zero-Jarvis"})
             with urllib.request.urlopen(req, timeout=1.5) as resp:
                 return resp.status == 200
         except Exception:
@@ -49,16 +88,28 @@ class ZeroKeyAIRouter:
     @classmethod
     def call_ollama(cls, prompt: str, model: str = "qwen2.5:3b") -> str:
         """Yerel Ollama servisi üzerinden tamamen internetsiz çıkarım yapar."""
-        url = "http://127.0.0.1:11434/api/generate"
+        url = f"{cls.OLLAMA_BASE_URL}/api/generate"
         payload = json.dumps({"model": model, "prompt": prompt, "stream": False}).encode("utf-8")
         req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=60) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             return data.get("response", "")
 
+    @staticmethod
+    def is_network_disabled() -> bool:
+        """True when the operator disabled outbound network helpers via env."""
+        return os.environ.get(NETWORK_DISABLE_ENV, "").strip().lower() in ("1", "true", "yes", "on")
+
     @classmethod
     def search_duckduckgo_free(cls, query: str, max_results: int = 4) -> str:
-        """API anahtarı olmadan canlı internet araması yapar."""
+        """Explicit opt-in web search via DuckDuckGo (``duckduckgo_search``).
+
+        This helper is never used as an inference fallback: it runs only when a
+        caller invokes it directly. When ``TZERO_DISABLE_NETWORK`` is truthy it
+        returns a notice without importing the optional search package.
+        """
+        if cls.is_network_disabled():
+            return "Web search is disabled because TZERO_DISABLE_NETWORK is set."
         try:
             from duckduckgo_search import DDGS
             with DDGS() as ddgs:
@@ -74,10 +125,15 @@ class ZeroKeyAIRouter:
 
     @classmethod
     def query_intelligence(cls, prompt: str, system_prompt: Optional[str] = None) -> Dict[str, Any]:
-        """Return an Ollama completion or report that local inference is unavailable."""
+        """Return an Ollama completion or report that local inference is unavailable.
+
+        No remote fallback is attempted: when the local Ollama daemon is not
+        reachable (or returns empty content) the prompt is not sent anywhere
+        and the result is ``provider: "unavailable"`` with ``fallback: "none"``.
+        """
         sys_p = system_prompt or "Sen Siber Akademi T-Zero Jarvis otonom yazılım mühendisisin."
 
-        # 1. Öncelik: Yerel Ollama (Maksimum Gizlilik & Sıfır İnternet)
+        # 1. Yerel Ollama (Maksimum Gizlilik & Sıfır İnternet) — tek ağ hedefi.
         if cls.check_ollama_available():
             try:
                 ans = cls.call_ollama(f"{sys_p}\n\nKullanıcı: {prompt}")
@@ -86,7 +142,9 @@ class ZeroKeyAIRouter:
                         "provider": "ollama_local",
                         "model": "local-qwen/llama",
                         "cost": "0.00$",
-                        "response": ans
+                        "response": ans,
+                        "fallback": "none",
+                        "network_scope": cls.NETWORK_SCOPE,
                     }
             except Exception:
                 pass
@@ -96,6 +154,8 @@ class ZeroKeyAIRouter:
             "model": "",
             "cost": "0.00$",
             "response": "Local Ollama is unavailable or returned no response.",
+            "fallback": "none",
+            "network_scope": cls.NETWORK_SCOPE,
         }
 
     route_query = query_intelligence
