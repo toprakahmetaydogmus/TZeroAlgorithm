@@ -1,4 +1,4 @@
-AST 分析和代码搜索在本地运行。有关联网功能，请参阅[隐私说明](../PRIVACY.md)。有关 npm `12.3.0`，请参阅 [GitHub 安全公告](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j)。
+AST 分析和代码搜索在本地运行。零密钥路由器仅连接本地 Ollama（`127.0.0.1:11434`），不可用时返回 `fallback: "none"`；设置 `TZERO_DISABLE_NETWORK=1` 可禁用可选的 DuckDuckGo 搜索。有关联网功能，请参阅[隐私说明](../PRIVACY.md)。有关 npm `12.3.0`，请参阅 [GitHub 安全公告](https://github.com/advisories/GHSA-pm3r-rxg9-cj5j)。
 
 # T-Zero 语境架构师与 MCP 服务器 (Token 归零)
 
