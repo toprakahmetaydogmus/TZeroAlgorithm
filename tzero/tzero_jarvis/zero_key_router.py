@@ -52,13 +52,34 @@ class ZeroCostSecurityGuard:
 
 
 class ZeroKeyAIRouter:
-    """API Key gerektirmeyen, hatasız ve yedekli yapay zeka motoru."""
+    """API Key gerektirmeyen, hatasız ve yedekli yapay zeka motoru.
+
+    Only local Ollama is contacted for inference. There is no automatic
+    third-party fallback: when Ollama is unavailable the router returns
+    ``provider: "unavailable"`` without sending the prompt anywhere else.
+    """
+
+    EXTERNAL_FALLBACKS_ENABLED = False
+    NETWORK_SCOPE = "local_ollama_only"
+    OLLAMA_BASE_URL = LOCAL_OLLAMA_BASE_URL
+    ALLOWED_OLLAMA_HOSTS = ALLOWED_OLLAMA_HOSTS
+
+    @classmethod
+    def network_policy(cls) -> Dict[str, Any]:
+        """Return the effective network policy for this router."""
+        return {
+            "scope": cls.NETWORK_SCOPE,
+            "external_fallbacks": cls.EXTERNAL_FALLBACKS_ENABLED,
+            "ollama_only": True,
+            "ollama_base_url": cls.OLLAMA_BASE_URL,
+            "web_search_opt_in": True,
+        }
 
     @classmethod
     def check_ollama_available(cls) -> bool:
         """Yerel makinede Ollama'nın çalışıp çalışmadığını yoklar."""
         try:
-            req = urllib.request.Request("http://127.0.0.1:11434/api/tags", headers={"User-Agent": "T-Zero-Jarvis"})
+            req = urllib.request.Request(f"{cls.OLLAMA_BASE_URL}/api/tags", headers={"User-Agent": "T-Zero-Jarvis"})
             with urllib.request.urlopen(req, timeout=1.5) as resp:
                 return resp.status == 200
         except Exception:
