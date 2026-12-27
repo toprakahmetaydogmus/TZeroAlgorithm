@@ -8,6 +8,9 @@ to loopback Ollama and never falls back to an external service.
 """
 
 import json
+import os
+import sys
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -90,6 +93,43 @@ class TestZeroKeyRouterNetworkPolicy(unittest.TestCase):
         with self.assertRaises(PermissionError):
             ZeroCostSecurityGuard.assert_free("gpt-4o")
         ZeroCostSecurityGuard.assert_free("ollama/qwen2.5:3b")
+
+
+class TestOptInWebSearch(unittest.TestCase):
+    def test_search_is_disabled_by_network_env(self):
+        with mock.patch.dict(os.environ, {"TZERO_DISABLE_NETWORK": "1"}):
+            self.assertTrue(ZeroKeyAIRouter.is_network_disabled())
+            out = ZeroKeyAIRouter.search_duckduckgo_free("tricky query")
+        self.assertIn("TZERO_DISABLE_NETWORK", out)
+        self.assertIn("disabled", out.lower())
+
+    def test_search_runs_only_when_explicitly_called(self):
+        calls = []
+
+        class _DDGS:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def text(self, query, max_results=4):
+                calls.append((query, max_results))
+                return [{"title": "T", "href": "https://example.org", "body": "B"}]
+
+        fake_mod = types.ModuleType("duckduckgo_search")
+        fake_mod.DDGS = _DDGS
+        with mock.patch.dict(os.environ, {}, clear=False), \
+                mock.patch.dict(sys.modules, {"duckduckgo_search": fake_mod}):
+            os.environ.pop("TZERO_DISABLE_NETWORK", None)
+            out = ZeroKeyAIRouter.search_duckduckgo_free("my query", max_results=2)
+        self.assertEqual(calls, [("my query", 2)])
+        self.assertIn("https://example.org", out)
+        # query_intelligence (inference path) never invokes the web helper
+        with mock.patch.object(ZeroKeyAIRouter, "check_ollama_available", return_value=False):
+            res = ZeroKeyAIRouter.query_intelligence("my query")
+        self.assertEqual(res["provider"], "unavailable")
+        self.assertEqual(len(calls), 1)
 
 
 if __name__ == "__main__":
