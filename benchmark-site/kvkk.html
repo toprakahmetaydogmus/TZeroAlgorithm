@@ -30,7 +30,7 @@
   <ul>
     <li><strong>İletişim / Lisans Bilgileri:</strong> E-posta adresi (yalnızca kullanıcı formu veya e-posta kanalıyla kendisi paylaşırsa).</li>
     <li><strong>Ödeme Doğrulama Kaydı:</strong> Kullanıcının doğrulama için gönderdiği blokzincir işlem özeti (<code>txHash</code>) ve seçilen ağ.</li>
-    <li><strong>Güvenlik / Teknik Loglar:</strong> IP adresi yalnızca güvenlik logu ve rate limit amacıyla sınırlı süre tutulur (süre: [DOLDUR]).</li>
+    <li><strong>Güvenlik / Teknik Loglar:</strong> Ham IP adresi saklanmaz; yalnızca rate limit amacıyla SHA-256 hash olarak <strong>1 saat (3600 sn)</strong> tutulur ve otomatik silinir.</li>
   </ul>
 
   <h2>2. İşleme Amaçları ve Hukuki Sebepler</h2>
@@ -42,10 +42,10 @@
   </ul>
 
   <h2>3. Yurt Dışı Aktarım ve Hizmet Sağlayıcılar</h2>
-  <p>Barındırma ve doğrulama altyapısı nedeniyle veriler yurt dışındaki hizmet sağlayıcılarla işlenebilir: <strong>Vercel Inc.</strong> (barındırma/Edge), <strong>Upstash Inc.</strong> (Redis replay koruması). Aktarım şartları ve SCC/taahhütname detayları: [DOLDUR].</p>
+  <p>Barındırma ve doğrulama altyapısı nedeniyle veriler yurt dışındaki hizmet sağlayıcılarla işlenebilir: <strong>Vercel Inc.</strong> (barındırma/Edge), <strong>Upstash Inc.</strong> (Redis replay koruması &amp; rıza kaydı), <strong>Alchemy Inc.</strong> (yalnızca zincir üstü işlem doğrulama). Aktarım şartları ve SCC/taahhütname detayları: [DOLDUR].</p>
 
   <h2>4. Saklama Süresi ve Yaş Sınırı</h2>
-  <p>Veriler yalnızca amaç için gerekli süre boyunca saklanır (kesin süre tablosu: [DOLDUR]). <strong>18 yaş altından bilerek kişisel veri istenmez.</strong></p>
+  <p>Veriler yalnızca amaç için gerekli süre boyunca saklanır: rate limit IP hash'i <strong>1 saat</strong>, açık rıza / e-posta kayıtları <strong>1 yıl (TTL)</strong> (<code>DELETE /api/register</code> veya <code>toprakahmetileq@gmail.com</code> talebiyle daha erken silinebilir). <strong>18 yaş altından bilerek kişisel veri istenmez.</strong></p>
 
   <h2>5. Haklarınız (KVKK m.11)</h2>
   <p>Verilerinize erişim, düzeltme, silme ve itiraz talepleriniz için <a href="/privacy#data-request">Veri Başvuru Formu</a> veya <code>toprakahmetileq@gmail.com</code> üzerinden ulaşabilirsiniz.</p>
