@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gizlilik Politikası / Privacy Policy — T-Zero</title>
+  <style>
+    body{margin:0;background:#050505;color:#f2f2f0;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;padding:40px 20px;}
+    main{max-width:760px;margin:0 auto;}
+    h1,h2{color:#f2f2f0;letter-spacing:-0.02em;}
+    p,li{color:#b8b8b8;}
+    a{color:#f2f2f0;}
+    .box{padding:16px;border:1px solid rgba(242,242,240,0.16);border-radius:10px;background:#0e0e0e;margin:18px 0;}
+    input,select,textarea{width:100%;padding:10px;margin:6px 0 12px;border-radius:8px;border:1px solid rgba(242,242,240,0.2);background:#050505;color:#f2f2f0;}
+    button{padding:10px 16px;border-radius:8px;border:1px solid #f2f2f0;background:#f2f2f0;color:#050505;font-weight:600;cursor:pointer;}
+  </style>
+</head>
+<body>
+<main>
+  <p><a href="/">← Ana Sayfaya Dön / Back Home</a></p>
+  <h1>Gizlilik Politikası / Privacy Policy</h1>
+  <p><em>Son güncelleme / Last updated: 2026-12-29</em></p>
+
+  <h2>TR — KVKK, GDPR, UK GDPR, CCPA/CalOPPA</h2>
+  <p>T-Zero çekirdek araçları yerel (local-first) çalışır. Gizli izleme, tarayıcı parmak izi alma veya oturum kaydı yapılmaz. E-posta yalnızca kullanıcı kendisi form/iletişim yoluyla girerse alınır.</p>
+  <ul>
+    <li><strong>IP Adresi:</strong> Yalnızca güvenlik logu ve rate limit için; saklama süresi: [DOLDUR].</li>
+    <li><strong>Pazarlama İzni:</strong> Ayrı, isteğe bağlı ve çift onaylıdır; her e-postada çıkış linki bulunur.</li>
+    <li><strong>Hizmet Sağlayıcılar &amp; Yurt Dışı Aktarım:</strong> Vercel Inc. (barındırma), Upstash Inc. (Redis replay koruması). Veri sorumlusu/adres: [DOLDUR].</li>
+    <li><strong>Yaş Sınırı:</strong> 18 yaş altından veri istenmez.</li>
+  </ul>
+
+  <h2>EN — GDPR / UK GDPR / CCPA Summary</h2>
+  <p>We do not sell personal data or run hidden analytics/fingerprinting. Optional processing occurs only after explicit affirmative choice. California (CCPA/CalOPPA) and EEA/UK users may exercise access, correction, deletion, or objection rights below.</p>
+
+  <h2>Kütüphane ve Varlık Lisansları / Third-Party Licenses</h2>
+  <ul>
+    <li><strong>Three.js</strong> — MIT License</li>
+    <li><strong>T-Zero Free Core</strong> — AGPL-3.0-only</li>
+    <li><strong>TZeroAlgorithm Pro (tzero_guard.wasm)</strong> — Commercial / UNLICENSED</li>
+  </ul>
+
+  <h2 id="data-request">Veri Erişim, Düzeltme ve Silme Başvurusu / Data Request</h2>
+  <div class="box">
+    <form action="mailto:toprakahmetileq@gmail.com" method="GET">
+      <label for="req-type">Talep Türü / Request Type</label>
+      <select id="req-type" name="subject">
+        <option value="KVKK/GDPR Veri Erisim Talebi">Erişim / Access</option>
+        <option value="KVKK/GDPR Veri Duzeltme Talebi">Düzeltme / Correction</option>
+        <option value="KVKK/GDPR Veri Silme Talebi">Silme / Deletion</option>
+      </select>
+      <label for="req-body">Açıklama ve E-posta / Details &amp; Email</label>
+      <textarea id="req-body" name="body" rows="4" required placeholder="E-posta adresiniz ve talebiniz..."></textarea>
+      <button type="submit">E-posta ile Gönder / Submit via Email</button>
+    </form>
+  </div>
+</main>
+</body>
+</html>
