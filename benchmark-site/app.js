@@ -4810,11 +4810,31 @@ function initLatestRelease() {
       }
     });
 
-    // Dynamically populate release body summary
+    // Dynamically populate release body summary (strip HTML comments & safely render Markdown)
     if (releaseBodyEl) {
       if (data.body && typeof data.body === "string" && data.body.trim()) {
-        const cleanBody = data.body.trim();
-        releaseBodyEl.textContent = cleanBody.length > 250 ? cleanBody.slice(0, 250) + "..." : cleanBody;
+        const stripped = data.body
+          .replace(/<!--[\s\S]*?-->/g, "")
+          .replace(/\r\n/g, "\n")
+          .trim();
+        const snippet = stripped.length > 900 ? stripped.slice(0, 900) + "..." : stripped;
+        const lines = snippet.split("\n").map((line) => {
+          const t = line.trim();
+          if (!t) return "";
+          if (/^-{3,}$/.test(t)) return `<hr class="tz-rel-hr">`;
+          const escaped = escapeHtml(t)
+            .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+            .replace(/`([^`]+)`/g, "<code>$1</code>")
+            .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+          if (/^#{1,4}\s+/.test(t)) {
+            return `<div class="tz-rel-h">${escaped.replace(/^#{1,4}\s+/, "")}</div>`;
+          }
+          if (/^[-*]\s+/.test(t)) {
+            return `<div class="tz-rel-li">&bull; ${escaped.replace(/^[-*]\s+/, "")}</div>`;
+          }
+          return `<div class="tz-rel-p">${escaped}</div>`;
+        }).filter(Boolean);
+        releaseBodyEl.innerHTML = lines.join("");
       } else if (!releaseBodyEl.textContent.trim()) {
         releaseBodyEl.textContent = "T-Zero Release: Rust Swarm Hypervisor Pro, 640-Blueprint Agency Studio, Arity Firewall, 3-Way CoW Merge & Windows Setup EXE.";
       }

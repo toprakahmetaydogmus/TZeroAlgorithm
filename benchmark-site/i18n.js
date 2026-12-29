@@ -6,7 +6,7 @@
 (function () {
   window.TZERO_I18N = {
     tr: {
-      heroEyebrow: "SİBER AKADEMİ · T-ZERO v12.4.7 · YEREL AST MOTORU",
+      heroEyebrow: "SİBER AKADEMİ · T-ZERO v12.4.8 · YEREL AST MOTORU",
       heroLead:
         "Gürültüden imzaya: tek dosyada, yalnızca imza modunda %95'e kadar daha az token — kodunuz bilgisayarınızdan çıkmaz.",
       heroCondition:
@@ -30,7 +30,7 @@
         "T-1 dosya ağacından T-4 mimari sınırlarına kadar kademeli bağlam ve 28 yerel MCP araç işleyicisi.",
     },
     en: {
-      heroEyebrow: "SIBER AKADEMI · T-ZERO v12.4.7 · LOCAL AST ENGINE",
+      heroEyebrow: "SIBER AKADEMI · T-ZERO v12.4.8 · LOCAL AST ENGINE",
       heroLead:
         "From noise to signature: up to 95% fewer tokens in single-file signature mode — your code never leaves your machine.",
       heroCondition:

@@ -4294,3 +4294,39 @@ body {
     padding: 14px;
   }
 }
+
+/* Rendered Markdown inside #live-release-body */
+#live-release-body .tz-rel-h {
+  font-weight: 600;
+  color: #f4f4f5;
+  margin: 8px 0 4px;
+  font-size: 0.88rem;
+}
+#live-release-body .tz-rel-p,
+#live-release-body .tz-rel-li {
+  color: #a1a1aa;
+  line-height: 1.5;
+  font-size: 0.82rem;
+  margin: 2px 0;
+}
+#live-release-body .tz-rel-li {
+  padding-left: 8px;
+}
+#live-release-body .tz-rel-hr {
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  margin: 8px 0;
+}
+#live-release-body code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: #f4f4f5;
+}
+#live-release-body a {
+  color: #f4f4f5;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
