@@ -3044,7 +3044,7 @@ def create_mcp_server():
             res = _legacy_generate_zero_waste_prompt_context(target_dir=project_root)
         elif c_type == "incremental_diff":
             target = focus_file or "HEAD~1"
-            res = _legacy_get_incremental_diff_context(project_root=project_root, diff_ref=target)
+            res = _legacy_get_incremental_diff_context(project_root=project_root, base_ref=target)
         elif c_type in ("helpers", "reuse", "reusable_helpers"):
             target = focus_file or ""
             res = _legacy_suggest_reusable_helpers(query=target, project_root=project_root)
@@ -3403,7 +3403,7 @@ def create_mcp_server():
             return _legacy_find_code_duplicity(project_root=project_root, min_lines=6)
         elif c_type == "hallucinations":
             target = file_path or project_root
-            return _legacy_verify_hallucination_guard(candidate_code=target, project_root=project_root)
+            return _legacy_verify_hallucination_guard(proposed_code=target, project_root=project_root)
         elif c_type == "debt":
             from tzero.tzero_debt import CodeHealthAnalyzer, WorkspaceHealthReport, format_debt_markers_markdown
             target = file_path or project_root
@@ -5294,7 +5294,13 @@ def create_mcp_server():
         mime_type="application/json"
     )
     def resource_agency_catalog() -> str:
-        from tzero.tzero_agency import TZeroAgency
+        try:
+            from tzero.tzero_agency import TZeroAgency
+        except ImportError:
+            return json.dumps({
+                "error": "T-Zero Agency catalog is part of TZeroAlgorithm Pro and is not bundled in the free PyPI wheel.",
+                "upgrade_url": "https://tzero-indol.vercel.app/#enterprise",
+            }, indent=2, ensure_ascii=False)
         return json.dumps({
             "summary": TZeroAgency.catalog_summary(),
             "skills": TZeroAgency.list_skills(),
