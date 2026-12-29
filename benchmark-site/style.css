@@ -4186,3 +4186,111 @@ body {
     transform: none;
   }
 }
+
+/* ==========================================================================
+   FINAL MODERN POLISH — CRISP SURFACES, ACCESSIBILITY & SUBTLE DEPTH
+   ========================================================================== */
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Subtle top specular rim on cards & containers (Linear/Vercel aesthetic) */
+.lvr-compare-widget,
+.lvr-pillar-card,
+.support-crypto-card,
+.crypto-box,
+#license-portal {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Refined interactive inputs inside the License Portal */
+#license-portal input,
+#license-portal select,
+#license-portal textarea {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+#license-portal input:hover,
+#license-portal select:hover,
+#license-portal textarea:hover {
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+#license-portal input:focus-visible,
+#license-portal select:focus-visible,
+#license-portal textarea:focus-visible {
+  outline: none;
+  border-color: #f4f4f5;
+  box-shadow: 0 0 0 3px rgba(244, 244, 245, 0.14);
+}
+
+/* Accessible focus rings across navigation & actions */
+.btn:focus-visible,
+.nav-link:focus-visible,
+.hero-install-tab:focus-visible,
+.lvr-toggle-btn:focus-visible,
+.tz-lang-btn:focus-visible {
+  outline: 2px solid #f4f4f5;
+  outline-offset: 2px;
+}
+
+/* Language switcher in sticky monochrome navbar */
+.tz-lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.tz-lang-btn {
+  border: 0;
+  background: transparent;
+  color: #a1a1aa;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.tz-lang-btn.is-active {
+  background: #f4f4f5;
+  color: #09090b;
+}
+
+/* Clean custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Better mobile spacing for the License Portal & navbar actions */
+@media (max-width: 640px) {
+  #license-portal {
+    padding: 14px;
+  }
+  .lvr-compare-widget {
+    padding: 14px;
+  }
+}
