@@ -655,7 +655,7 @@ def _save_guard_state(state: Dict[str, Any]) -> None:
         pass
 
 
-TRIAL_DAYS = 14
+TRIAL_DAYS = 3
 
 
 def get_local_trial_status(now: Optional[float] = None) -> Dict[str, Any]:
@@ -665,7 +665,7 @@ def get_local_trial_status(now: Optional[float] = None) -> Dict[str, Any]:
             "trial_active": False,
             "trial_expired": True,
             "days_remaining": 0,
-            "reason": "14-day Pro trial disabled by environment policy.",
+            "reason": "3-day Pro trial disabled by environment policy.",
         }
     now_ts = time.time() if now is None else float(now)
     state = _load_guard_state()
@@ -674,7 +674,7 @@ def get_local_trial_status(now: Optional[float] = None) -> Dict[str, Any]:
             "trial_active": False,
             "trial_expired": True,
             "days_remaining": 0,
-            "reason": "Tampered guard state detected; 14-day Pro trial revoked.",
+            "reason": "Tampered guard state detected; 3-day Pro trial revoked.",
         }
     last_seen = float(state.get("last_seen_ts", 0) or 0)
     if last_seen > 0 and now_ts + 300.0 < last_seen:
@@ -682,7 +682,7 @@ def get_local_trial_status(now: Optional[float] = None) -> Dict[str, Any]:
             "trial_active": False,
             "trial_expired": True,
             "days_remaining": 0,
-            "reason": "Clock rollback detected; 14-day Pro trial ended.",
+            "reason": "Clock rollback detected; 3-day Pro trial ended.",
         }
 
     started_ts = float(state.get("trial_started_ts", 0) or 0)
@@ -709,7 +709,7 @@ def get_local_trial_status(now: Optional[float] = None) -> Dict[str, Any]:
         "trial_expired": False,
         "days_remaining": remaining,
         "expires_at": datetime.datetime.fromtimestamp(exp_ts, tz=datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "reason": f"14-day free Pro trial active ({remaining} day(s) remaining).",
+        "reason": f"3-day free Pro trial active ({remaining} day(s) remaining).",
     }
 
 
@@ -734,7 +734,7 @@ def check_pro_license(
             return {
                 **status,
                 "tier": "trial",
-                "org": "14-Day Free Pro Trial",
+                "org": "3-Day Free Pro Trial",
                 "pro_active": True,
                 "trial": True,
                 "days_remaining": trial["days_remaining"],

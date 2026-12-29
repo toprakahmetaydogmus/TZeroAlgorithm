@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from tzero.tzero_paths import path_within
 
-CURRENT_VERSION = "12.4.7"
+CURRENT_VERSION = "12.4.8"
 REPO_URL = "https://github.com/toprakahmetaydogmus/TZeroAlgorithm"
 RELEASES_URL = f"{REPO_URL}/releases"
 PYPI_URL = "https://pypi.org/project/tzero-mcp/"
