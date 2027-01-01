@@ -18,8 +18,8 @@ class CheckoutHelperTests(unittest.TestCase):
             get_chain_guidance("unknown-chain")
 
     def test_payment_amount_tiers_and_shortfall(self):
-        self.assertEqual(check_payment_amount(40.0)["plan"], "5m")
-        self.assertEqual(check_payment_amount(20.0)["plan"], "2m")
+        self.assertEqual(check_payment_amount(110.0)["plan"], "1y")
+        self.assertEqual(check_payment_amount(28.0)["plan"], "3m")
         self.assertEqual(check_payment_amount(9.8)["plan"], "1m")
 
         low = check_payment_amount(5.0)

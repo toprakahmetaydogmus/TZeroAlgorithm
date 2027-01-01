@@ -30,8 +30,14 @@ SUPPORTED_CHAINS: Dict[str, Dict[str, Any]] = {
 
 PLAN_TIERS: Dict[str, Dict[str, Any]] = {
     "1m": {"usd": 10.0, "min_usd": round(10.0 * (1 - SLIPPAGE_TOLERANCE), 2), "days": 30},
-    "2m": {"usd": 20.0, "min_usd": round(20.0 * (1 - SLIPPAGE_TOLERANCE), 2), "days": 60},
-    "5m": {"usd": 40.0, "min_usd": round(40.0 * (1 - SLIPPAGE_TOLERANCE), 2), "days": 150},
+    "3m": {"usd": 28.0, "min_usd": round(28.0 * (1 - SLIPPAGE_TOLERANCE), 2), "days": 90},
+    "1y": {
+        "usd": 110.0,
+        "original_usd": 120.0,
+        "badge": "LIMITED",
+        "min_usd": round(110.0 * (1 - SLIPPAGE_TOLERANCE), 2),
+        "days": 365,
+    },
 }
 
 
@@ -46,7 +52,7 @@ def get_chain_guidance(chain: str) -> Dict[str, Any]:
 def check_payment_amount(usd_amount: float) -> Dict[str, Any]:
     """Check which Pro plan tier a USD payment qualifies for (with slippage tolerance)."""
     value = float(usd_amount)
-    for plan in ("5m", "2m", "1m"):
+    for plan in ("1y", "3m", "1m"):
         tier = PLAN_TIERS[plan]
         if value >= tier["min_usd"]:
             return {"ok": True, "plan": plan, "days": tier["days"], "usd": round(value, 2)}
