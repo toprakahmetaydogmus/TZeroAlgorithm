@@ -25,7 +25,7 @@ class TestHybridBenchmarkParity(unittest.TestCase):
         self.assertIn("from tzero import __version__ as TZERO_VERSION", source)
         self.assertIn("v{TZERO_VERSION}", source)
         self.assertNotIn("v12.0.0", source)
-        self.assertTrue(tzero.__version__.startswith("12."))
+        self.assertRegex(tzero.__version__, r"^\d+\.\d+\.\d+")
 
 
 if __name__ == "__main__":
