@@ -1,54 +1,32 @@
-# Remotion video
+# T-Zero Showcase (Remotion Launch & Architecture Video)
 
-<p align="center">
-  <a href="https://github.com/remotion-dev/logo">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-dark.apng">
-      <img alt="Animated Remotion Logo" src="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-light.gif">
-    </picture>
-  </a>
-</p>
+Programmatic 60fps launch and telemetry showcase for **TZeroAlgorithm** built with [Remotion](https://www.remotion.dev/).
 
-Welcome to your Remotion project!
+## Scenes (`src/scenes/`)
 
-## Commands
+1. **`IntroScene.tsx`** — T-Zero v12.5.x brand reveal & context reduction hook
+2. **`NineStarsHookScene.tsx`** — Developer adoption & community traction hook
+3. **`CausalHudScene.tsx`** — AST dependency graph & blast-radius visualization
+4. **`McpGridScene.tsx`** — Local MCP tools & Zero-Leak security guard overview
+5. **`MetricsScene.tsx`** — Token reduction & latency benchmark metrics
+6. **`RoiOutroScene.tsx`** — Pro tiers (`$10/1m`, `$28/3m`, `$110/1y`) & call-to-action
 
-**Install Dependencies**
+## Quick Start
 
-```console
-npm i --loglevel=error
-```
-
-**Start Preview**
-
-```console
+```bash
+cd tzero-showcase
+npm install
 npm run dev
 ```
 
-**Render video**
+## Render Output Video
 
-```console
-npx remotion render
+```bash
+npx remotion render src/index.ts TZeroShowcase out/tzero-showcase.mp4
 ```
 
-**Upgrade Remotion**
+Or run the Python helper:
 
-```console
-npx remotion upgrade
+```bash
+python generate_promo.py
 ```
-
-## Docs
-
-Get started with Remotion by reading the [fundamentals page](https://www.remotion.dev/docs/the-fundamentals).
-
-## Help
-
-We provide help on our [Discord server](https://discord.gg/6VzzNDwUwV).
-
-## Issues
-
-Found an issue with Remotion? [File an issue here](https://github.com/remotion-dev/remotion/issues/new).
-
-## License
-
-Note that for some entities a company license is needed. [Read the terms here](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
