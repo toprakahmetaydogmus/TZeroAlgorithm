@@ -37,7 +37,7 @@ DOCUMENTATION_HOSTS = frozenset({
     "etherscan.io", "api.whatsapp.com", "w3.org", "www.w3.org", "no-color.org",
     "json.schemastore.org", "editorconfig.org", "fonts.googleapis.com", "fonts.gstatic.com",
     "example.com", "www.example.com", "app.example.com", "api.service.com",
-    "api.gateway.internal", "discord.com", "discordapp.com",
+    "api.gateway.internal", "discord.com", "discordapp.com", "ollama.com",
 })
 
 # Contacted only by explicit user action or on-demand lookups documented in PRIVACY.md.
