@@ -1,0 +1,64 @@
+import json
+import unittest
+from unittest.mock import patch
+
+from tzero.savings_proof import (
+    DISCLOSURE_NOTICE,
+    compute_savings_metrics,
+    fetch_public_proof,
+    report_savings_proof,
+)
+
+
+class _FakeResp:
+    def __init__(self, payload: dict):
+        self._raw = json.dumps(payload).encode("utf-8")
+
+    def read(self) -> bytes:
+        return self._raw
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class SavingsProofTests(unittest.TestCase):
+    def test_disclosure_notice_states_privacy_guarantees(self):
+        self.assertIn("TZERO_SAVINGS_PROOF=1", DISCLOSURE_NOTICE)
+        self.assertIn("raw_tokens", DISCLOSURE_NOTICE)
+        self.assertIn("No source code", DISCLOSURE_NOTICE)
+
+    def test_compute_savings_metrics_exact_math(self):
+        m = compute_savings_metrics(raw_tokens=1_000_000, pruned_tokens=120_000, price_per_1m_usd=3.0)
+        self.assertEqual(m["saved_tokens"], 880_000)
+        self.assertEqual(m["reduction_pct"], 88.0)
+        self.assertEqual(m["saved_usd"], 2.64)
+
+    def test_opt_out_by_default_makes_no_network_call(self):
+        with patch("urllib.request.urlopen", side_effect=AssertionError("unexpected network")):
+            res = report_savings_proof(100_000, 12_000, opt_in=False)
+            self.assertFalse(res["ok"])
+            self.assertTrue(res["skipped"])
+
+    def test_opt_in_sends_only_three_numeric_fields(self):
+        captured = {}
+
+        def _fake_open(req, timeout=3.0):
+            captured["body"] = json.loads(req.data.decode("utf-8"))
+            return _FakeResp({"ok": True})
+
+        with patch("urllib.request.urlopen", side_effect=_fake_open):
+            res = report_savings_proof(500_000, 50_000, price_per_1m_usd=3.0, opt_in=True)
+            self.assertTrue(res["ok"])
+            self.assertEqual(set(captured["body"].keys()), {"raw_tokens", "pruned_tokens", "saved_usd"})
+            self.assertEqual(captured["body"]["raw_tokens"], 500_000)
+            self.assertEqual(captured["body"]["pruned_tokens"], 50_000)
+
+    def test_fetch_public_proof_returns_aggregate_json(self):
+        sample = {"ok": True, "runs": 12, "saved_tokens": 5_000_000, "avg_reduction_pct": 88.0, "saved_usd": 15.0}
+        with patch("urllib.request.urlopen", return_value=_FakeResp(sample)):
+            out = fetch_public_proof()
+            self.assertTrue(out["ok"])
+            self.assertEqual(out["runs"], 12)
