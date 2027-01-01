@@ -12,7 +12,7 @@
 
 *Zero cloud upload. Works out of the box with Claude Code, Cursor, Windsurf, VS Code, Cline, Antigravity IDE, and Zed.*
 
-**[Get Your License](https://tzero-indol.vercel.app/#license-portal)** &bull; **[Pricing / Enterprise](https://tzero-indol.vercel.app/#enterprise)** &bull; **[Live Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[Hugging Face Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[Latest: v12.4.5](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/tag/v12.4.5)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
+**[Get Your License](https://tzero-indol.vercel.app/#license-portal)** &bull; **[Pricing / Enterprise](https://tzero-indol.vercel.app/#enterprise)** &bull; **[Live Savings Proof](https://tzero-indol.vercel.app/api/savings)** &bull; **[Live Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[Hugging Face Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[Latest: v13.4.5](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/tag/v13.4.5)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
 
 [![Get Your License](https://img.shields.io/badge/Get_Your_License-Pro_%26_Enterprise-10b981?style=for-the-badge&logo=vercel&logoColor=white)](https://tzero-indol.vercel.app/#license-portal)
 [![3-Day Free Trial](https://img.shields.io/badge/Free_Trial-3_Days_Pro-38bdf8?style=for-the-badge)](https://tzero-indol.vercel.app/#enterprise)

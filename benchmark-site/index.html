@@ -1501,6 +1501,34 @@ def compute_metrics(x):
         <span class="support-subtext">Same EVM wallet on Base, Arbitrum &amp; Ethereum: <code>0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5</code> &rarr; <code>toprakahmetileq@gmail.com</code></span>
       </div>
 
+      <!-- Live Transparent Aggregate Savings Proof (Opt-in Only, Zero Code/PII) -->
+      <div id="live-savings-proof" style="margin-top: 16px; padding: 14px 18px; border-radius: 12px; background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.3); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+        <div style="font-size: 0.85rem; color: #d1fae5; line-height: 1.5;">
+          <strong>Live Proof of Savings (Opt-in Only):</strong>
+          <span id="tz-proof-stats">Loading public counter...</span><br>
+          <span style="font-size: 0.76rem; color: #94a3b8;">Only 3 anonymous numbers (<code>raw_tokens</code>, <code>pruned_tokens</code>, <code>saved_usd</code>). Zero code, paths, emails, IPs, or IDs.</span>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <a href="/api/savings" target="_blank" rel="noopener noreferrer" class="btn btn-outline-sm">Verify JSON ↗</a>
+          <a href="https://github.com/toprakahmetaydogmus/TZeroAlgorithm" target="_blank" rel="noopener noreferrer" class="btn btn-outline-sm">GitHub Repo ↗</a>
+        </div>
+      </div>
+      <script>
+      (function () {
+        var el = document.getElementById("tz-proof-stats");
+        if (!el) return;
+        fetch("/api/savings")
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (!d || !d.ok) { el.textContent = "Unavailable"; return; }
+            el.textContent = Number(d.saved_tokens || 0).toLocaleString() + " tokens saved · " +
+              Number(d.avg_reduction_pct || 0).toFixed(1) + "% avg reduction · $" +
+              Number(d.saved_usd || 0).toFixed(2) + " saved (" + Number(d.runs || 0).toLocaleString() + " opt-in runs)";
+          })
+          .catch(function () { el.textContent = "Unavailable"; });
+      })();
+      </script>
+
       <!-- License Portal: Activate by TX Hash / Email + Save .tzerolic + Verify Key -->
       <div id="license-portal" style="margin-top: 20px; padding: 18px; border-radius: 14px; background: rgba(9, 9, 11, 0.72); border: 1px solid rgba(255, 255, 255, 0.12);">
         <h4 style="margin: 0 0 6px; font-size: 1rem; color: #fafafa;">License Portal — Activate, Verify &amp; Save <code>.tzerolic</code></h4>
