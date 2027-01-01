@@ -1,11 +1,14 @@
 import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from tzero.savings_proof import (
     DISCLOSURE_NOTICE,
     compute_savings_metrics,
     fetch_public_proof,
+    prompt_consent_once,
     report_savings_proof,
 )
 
@@ -62,3 +65,21 @@ class SavingsProofTests(unittest.TestCase):
             out = fetch_public_proof()
             self.assertTrue(out["ok"])
             self.assertEqual(out["runs"], 12)
+
+    def test_prompt_consent_once_never_nags_and_respects_non_tty(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "consent.json"
+            # Non-TTY never prompts and defaults to False
+            self.assertFalse(prompt_consent_once(consent_path=path, is_tty=False))
+            self.assertFalse(path.exists())
+
+            calls = []
+
+            def _say_yes(msg):
+                calls.append(msg)
+                return "y"
+
+            # Asks once and persists choice
+            self.assertTrue(prompt_consent_once(consent_path=path, input_fn=_say_yes, is_tty=True))
+            self.assertTrue(prompt_consent_once(consent_path=path, input_fn=_say_yes, is_tty=True))
+            self.assertEqual(len(calls), 1)
