@@ -1466,12 +1466,16 @@ def compute_metrics(x):
             <span class="crypto-badge" style="background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45);">$10 / 1mo · $28 / 3mo · $110 / 1y (<s>$120</s> LIMITED)</span>
             <span class="crypto-network">TZeroAlgorithm Pro</span>
           </div>
-          <p style="font-size: 0.9rem; color: #cbd5e1; margin: 8px 0 12px;">Unlocks all gated modules: <code>proxy</code>, <code>hypervisor</code>, <code>federation</code>, <code>turbo</code>, <code>neural</code>, <code>agency</code>, <code>ci</code>, and <code>anti_rea</code>. Up to 3 devices (HMAC bound). Pay USDC on Base/Arbitrum (~$0.01 fee).</p>
-          <div style="font-family: monospace; font-size: 0.78rem; color: #94a3b8; background: rgba(2, 6, 23, 0.65); padding: 8px 10px; border-radius: 6px; margin-bottom: 10px; overflow-x: auto;">
-            tzero login &lt;TX_HASH&gt; --chain base
+          <p style="font-size: 0.9rem; color: #cbd5e1; margin: 8px 0 10px;">Unlocks all gated modules: <code>proxy</code>, <code>hypervisor</code>, <code>federation</code>, <code>turbo</code>, <code>neural</code>, <code>agency</code>, <code>ci</code>, and <code>anti_rea</code>. Up to 3 devices (Ed25519 + KV bound).</p>
+          <div style="font-size: 0.8rem; color: #a7f3d0; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.28); padding: 8px 10px; border-radius: 6px; margin-bottom: 10px; line-height: 1.5;">
+            <strong>Instant 3-Step Checkout:</strong><br>
+            1. Copy wallet &amp; send <strong>$10 / $28 / $110 USDC</strong> on <strong>Base</strong> (~$0.01 fee)<br>
+            2. Paste <code>0x...</code> txHash in the Portal below<br>
+            3. Get your <code>TZERO1.</code> Pro key in 10 seconds
           </div>
-          <div class="crypto-actions-cluster">
-            <a href="mailto:toprakahmetileq@gmail.com?subject=TZeroAlgorithm%20Pro%20License%20Key" class="btn btn-send-crypto">Email for Manual Key →</a>
+          <div class="crypto-actions-cluster" style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" class="btn btn-send-crypto" style="cursor:pointer;" onclick="navigator.clipboard.writeText('0xF36Cd453f9F2bE91647C006C46ff66fB41d9F0c5'); this.textContent='Copied Wallet!'; setTimeout(()=>this.textContent='Copy Base USDC Wallet', 1800);">Copy Base USDC Wallet</button>
+            <a href="#license-portal" class="btn btn-wallet-link">Activate Key Now ↓</a>
           </div>
         </div>
 
