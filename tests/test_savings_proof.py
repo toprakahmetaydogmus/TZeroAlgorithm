@@ -8,6 +8,7 @@ from tzero.savings_proof import (
     DISCLOSURE_NOTICE,
     compute_savings_metrics,
     fetch_public_proof,
+    get_disclosure_notice,
     get_proof_consent_status,
     prompt_consent_once,
     report_savings_proof,
@@ -33,7 +34,19 @@ class SavingsProofTests(unittest.TestCase):
     def test_disclosure_notice_states_privacy_guarantees(self):
         self.assertIn("TZERO_SAVINGS_PROOF=1", DISCLOSURE_NOTICE)
         self.assertIn("raw_tokens", DISCLOSURE_NOTICE)
-        self.assertIn("No source code", DISCLOSURE_NOTICE)
+        self.assertIn("NO IP address", DISCLOSURE_NOTICE)
+
+    def test_localized_disclosure_notices_cover_all_supported_languages(self):
+        for lang, marker in [
+            ("en", "NO IP address"),
+            ("tr", "IP adresiniz"),
+            ("ja", "IPアドレス"),
+            ("zh", "IP 地址"),
+        ]:
+            notice = get_disclosure_notice(lang)
+            self.assertIn("TZERO_SAVINGS_PROOF=1", notice)
+            self.assertIn(marker, notice)
+        self.assertEqual(get_disclosure_notice("xx-UNKNOWN"), DISCLOSURE_NOTICE)
 
     def test_compute_savings_metrics_exact_math(self):
         m = compute_savings_metrics(raw_tokens=1_000_000, pruned_tokens=120_000, price_per_1m_usd=3.0)

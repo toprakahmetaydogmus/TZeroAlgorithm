@@ -20,12 +20,44 @@ DEFAULT_SAVINGS_ENDPOINT = "https://tzero-indol.vercel.app/api/savings"
 DEFAULT_PRICE_PER_1M_USD = 3.0  # Conservative default input-token price (USD / 1M tokens)
 DEFAULT_CONSENT_PATH = Path.home() / ".tzero" / "savings_proof_consent.json"
 
-DISCLOSURE_NOTICE = (
-    "Transparency Notice: With your opt-in (TZERO_SAVINGS_PROOF=1), T-Zero shares ONLY "
-    "3 anonymous aggregate numbers (raw_tokens, pruned_tokens, saved_usd) to our public "
-    "proof counter at https://tzero-indol.vercel.app/api/savings. "
-    "No source code, file paths, secrets, emails, or device IDs are ever sent."
-)
+DISCLOSURE_NOTICES: Dict[str, str] = {
+    "en": (
+        "Transparency Notice: Core AST/pruning runs locally on your machine. "
+        "Only if you opt in (TZERO_SAVINGS_PROOF=1), T-Zero sends 3 anonymous numeric "
+        "savings totals (raw_tokens, pruned_tokens, saved_usd) to "
+        "https://tzero-indol.vercel.app/api/savings. "
+        "NO IP address, source code, file paths, secrets, emails, or device IDs are ever sent or stored."
+    ),
+    "tr": (
+        "Şeffaflık Bildirimi: Çekirdek AST ve token azaltma işlemleri bilgisayarınızda yerel olarak çalışır. "
+        "Yalnızca açıkça izin verirseniz (TZERO_SAVINGS_PROOF=1), "
+        "https://tzero-indol.vercel.app/api/savings ucuna sadece 3 anonim sayısal toplam "
+        "(raw_tokens, pruned_tokens, saved_usd) gönderilir. "
+        "IP adresiniz, kaynak kodunuz, dosya yollarınız, gizli anahtarlarınız, e-postanız veya cihaz kimliğiniz "
+        "ASLA gönderilmez ve saklanmaz."
+    ),
+    "ja": (
+        "透明性に関するお知らせ: コアのAST解析・削減処理はローカル環境で実行されます。"
+        "オプトイン時（TZERO_SAVINGS_PROOF=1）のみ、3つの匿名数値（raw_tokens, pruned_tokens, saved_usd）だけを "
+        "https://tzero-indol.vercel.app/api/savings に送信します。"
+        "IPアドレス・ソースコード・ファイルパス・秘密鍵・メール・端末IDは一切送信・保存されません。"
+    ),
+    "zh": (
+        "透明度说明：核心 AST 与 Token 精简完全在您的本地设备运行。"
+        "仅在您明确同意后（TZERO_SAVINGS_PROOF=1），T-Zero 才会向 "
+        "https://tzero-indol.vercel.app/api/savings 发送 3 个匿名汇总数字"
+        "（raw_tokens、pruned_tokens、saved_usd）。"
+        "绝不发送或存储 IP 地址、源代码、文件路径、密钥、邮箱或设备 ID。"
+    ),
+}
+
+DISCLOSURE_NOTICE = DISCLOSURE_NOTICES["en"]
+
+
+def get_disclosure_notice(lang: str = "en") -> str:
+    """Return the localized upfront transparency notice ('en', 'tr', 'ja', 'zh')."""
+    key = str(lang or "en").strip().lower().split("-")[0].split("_")[0]
+    return DISCLOSURE_NOTICES.get(key, DISCLOSURE_NOTICES["en"])
 
 SHORT_PROMPT = (
     "Share anonymous savings totals (ONLY raw_tokens, pruned_tokens, saved_usd — "
