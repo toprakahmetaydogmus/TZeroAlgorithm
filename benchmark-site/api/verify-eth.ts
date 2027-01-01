@@ -149,6 +149,7 @@ const PRO_FEATURES = [
   "pro_pack",
   "pro_anti_rea",
   "pro_boundary_gate",
+  "pro_local_ai_security",
   "agpl_commercial_exemption",
 ];
 

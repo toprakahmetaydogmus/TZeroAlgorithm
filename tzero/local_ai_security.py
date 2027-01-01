@@ -9,11 +9,18 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
 import subprocess
+import urllib.request
 from typing import Any, Dict, List, Optional
+
+from tzero.server_gate import enforce_pro_feature
+
+LOCAL_OLLAMA_ENDPOINT = "http://127.0.0.1:11434/api/generate"
+PRO_FEATURE_ID = "pro_local_ai_security"
 
 _SECRET_PATTERNS = (
     re.compile(r"\bsk-[A-Za-z0-9\-_]{16,}\b"),
@@ -140,3 +147,49 @@ def build_local_security_prompt(findings: List[Dict[str, Any]], max_items: int =
         msg = redact_secrets_for_prompt(str(item.get("message") or ""))
         lines.append(f"- [{rule}] {path}:{line_no} — {msg}")
     return "\n".join(lines)
+
+
+def run_local_ollama_security_review(
+    findings: List[Dict[str, Any]],
+    license_token: str,
+    device_id: str = "",
+    model: Optional[str] = None,
+    timeout: float = 30.0,
+) -> Dict[str, Any]:
+    """Run a Pro-gated, secret-redacted security review against local Ollama (127.0.0.1 only)."""
+    enforce_pro_feature(
+        token=license_token,
+        feature=PRO_FEATURE_ID,
+        device_id=device_id,
+    )
+    selected_model = model or recommend_ollama_model(detect_gpu_vram_gb(), detect_ram_gb())["model"]
+    prompt = build_local_security_prompt(findings)
+    payload = json.dumps(
+        {
+            "model": selected_model,
+            "prompt": prompt,
+            "stream": False,
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        LOCAL_OLLAMA_ENDPOINT,
+        data=payload,
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8", "replace"))
+            return {
+                "ok": True,
+                "model": selected_model,
+                "local_only": True,
+                "review": str(data.get("response") or "").strip(),
+            }
+    except Exception as exc:
+        return {
+            "ok": False,
+            "model": selected_model,
+            "local_only": True,
+            "error": f"Local Ollama unavailable: {exc}",
+        }

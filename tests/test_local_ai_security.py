@@ -1,12 +1,29 @@
+import json
 import unittest
 from unittest.mock import patch
 
 from tzero.local_ai_security import (
+    PRO_FEATURE_ID,
     build_local_security_prompt,
     get_ollama_setup_plan,
     recommend_ollama_model,
     redact_secrets_for_prompt,
+    run_local_ollama_security_review,
 )
+
+
+class _FakeResp:
+    def __init__(self, payload: dict):
+        self._raw = json.dumps(payload).encode("utf-8")
+
+    def read(self) -> bytes:
+        return self._raw
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
 
 
 class LocalAiSecurityTests(unittest.TestCase):
@@ -48,3 +65,31 @@ class LocalAiSecurityTests(unittest.TestCase):
         self.assertIn("[SEC-AI-001] app.py:12", prompt)
         self.assertIn("[REDACTED_SECRET]", prompt)
         self.assertNotIn("sk-abcdefghijklmnop123456", prompt)
+
+    def test_pro_gated_local_ollama_review_requires_valid_license(self):
+        with patch("tzero.local_ai_security.enforce_pro_feature", side_effect=PermissionError("Pro required")):
+            with self.assertRaises(PermissionError):
+                run_local_ollama_security_review([], license_token="TZERO1.bad.sig")
+
+    def test_pro_gated_local_ollama_review_calls_localhost_only_with_redaction(self):
+        captured = {}
+
+        def _fake_open(req, timeout=30.0):
+            captured["url"] = req.full_url
+            captured["body"] = json.loads(req.data.decode("utf-8"))
+            return _FakeResp({"response": "Move credential to env var."})
+
+        with patch("tzero.local_ai_security.enforce_pro_feature", return_value={"ok": True}) as gate, patch(
+            "urllib.request.urlopen", side_effect=_fake_open
+        ):
+            res = run_local_ollama_security_review(
+                [{"rule": "SEC-AI-001", "file": "x.py", "line": 3, "message": "sk-1234567890abcdefgh"}],
+                license_token="TZERO1.valid.sig",
+                model="qwen2.5-coder:7b",
+            )
+            gate.assert_called_once_with(token="TZERO1.valid.sig", feature=PRO_FEATURE_ID, device_id="")
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["local_only"])
+            self.assertTrue(captured["url"].startswith("http://127.0.0.1:11434/"))
+            self.assertIn("[REDACTED_SECRET]", captured["body"]["prompt"])
+            self.assertNotIn("sk-1234567890abcdefgh", captured["body"]["prompt"])
