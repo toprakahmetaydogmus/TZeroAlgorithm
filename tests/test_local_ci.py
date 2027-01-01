@@ -34,7 +34,7 @@ class TestLocalCI(unittest.TestCase):
         res = self.runner.check_metadata_sync()
         self.assertIsInstance(res, LocalCIStepResult)
         self.assertTrue(res.passed, f"Metadata sync failed: {res.error}")
-        self.assertTrue("12." in res.output or "11." in res.output)
+        self.assertRegex(res.output, r"\d+\.\d+\.\d+")
 
     def test_step_zero_leak_security(self):
         res = self.runner.check_zero_leak_security()
