@@ -8,8 +8,10 @@ from tzero.savings_proof import (
     DISCLOSURE_NOTICE,
     compute_savings_metrics,
     fetch_public_proof,
+    get_proof_consent_status,
     prompt_consent_once,
     report_savings_proof,
+    set_proof_consent,
 )
 
 
@@ -83,3 +85,12 @@ class SavingsProofTests(unittest.TestCase):
             self.assertTrue(prompt_consent_once(consent_path=path, input_fn=_say_yes, is_tty=True))
             self.assertTrue(prompt_consent_once(consent_path=path, input_fn=_say_yes, is_tty=True))
             self.assertEqual(len(calls), 1)
+
+    def test_settings_toggle_enables_and_disables_consent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "consent.json"
+            self.assertIsNone(get_proof_consent_status(path)["opt_in"])
+            set_proof_consent(True, path)
+            self.assertTrue(get_proof_consent_status(path)["opt_in"])
+            set_proof_consent(False, path)
+            self.assertFalse(get_proof_consent_status(path)["opt_in"])

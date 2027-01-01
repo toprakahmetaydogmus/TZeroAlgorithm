@@ -52,6 +52,33 @@ def _write_consent(consent_path: Path, opt_in: bool) -> None:
         pass
 
 
+def set_proof_consent(
+    enabled: bool,
+    consent_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Explicitly enable or disable anonymous savings proof reporting (settings toggle)."""
+    path = Path(consent_path) if consent_path is not None else DEFAULT_CONSENT_PATH
+    _write_consent(path, bool(enabled))
+    return {"opt_in": bool(enabled), "path": str(path)}
+
+
+def get_proof_consent_status(
+    consent_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Return current consent state from env override or saved settings file."""
+    env_val = os.environ.get("TZERO_SAVINGS_PROOF", "").strip().lower()
+    if env_val in {"1", "true", "yes"}:
+        return {"opt_in": True, "source": "env"}
+    if env_val in {"0", "false", "no"}:
+        return {"opt_in": False, "source": "env"}
+
+    path = Path(consent_path) if consent_path is not None else DEFAULT_CONSENT_PATH
+    saved = _read_consent(path)
+    if saved is not None:
+        return {"opt_in": saved, "source": "settings", "path": str(path)}
+    return {"opt_in": None, "source": "unset", "path": str(path)}
+
+
 def prompt_consent_once(
     consent_path: Optional[Path] = None,
     input_fn: Optional[Callable[[str], str]] = None,
