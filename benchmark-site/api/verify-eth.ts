@@ -84,12 +84,12 @@ const ERC20_TRANSFER_TOPIC =
 
 // Tier thresholds (USD equivalent with ±3% slippage tolerance)
 const TIERS = [
-  { plan: "5m" as const, minUsd: 80 * (1 - SLIPPAGE_TOLERANCE), days: 150 }, // >= 77.60
-  { plan: "2m" as const, minUsd: 40 * (1 - SLIPPAGE_TOLERANCE), days: 60 },  // >= 38.80
-  { plan: "1m" as const, minUsd: 20 * (1 - SLIPPAGE_TOLERANCE), days: 30 },  // >= 19.40
+  { plan: "1y" as const, minUsd: 110 * (1 - SLIPPAGE_TOLERANCE), days: 365 }, // >= 106.70 (Limited: $110, was $120)
+  { plan: "3m" as const, minUsd: 28 * (1 - SLIPPAGE_TOLERANCE), days: 90 },   // >= 27.16
+  { plan: "1m" as const, minUsd: 10 * (1 - SLIPPAGE_TOLERANCE), days: 30 },   // >= 9.70
 ];
 
-type PlanId = "1m" | "2m" | "5m";
+type PlanId = "1m" | "3m" | "1y";
 
 interface Env {
   BASE_RPC_URL?: string;
@@ -611,7 +611,7 @@ export async function handleVerifyEth(request: Request, runtimeEnv?: Env): Promi
 
     const tier = selectTier(usdValue);
     if (!tier) {
-      const minRequired = 19.4;
+      const minRequired = 9.7;
       const shortfall = Math.max(0, minRequired - usdValue);
       return jsonResponse(
         {
