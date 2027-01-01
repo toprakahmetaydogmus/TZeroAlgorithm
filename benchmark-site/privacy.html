@@ -19,7 +19,7 @@
 <main>
   <p><a href="/">← Ana Sayfaya Dön / Back Home</a></p>
   <h1>Gizlilik Politikası / Privacy Policy</h1>
-  <p><em>Son güncelleme / Last updated: 2026-12-29</em></p>
+  <p><em>Son güncelleme / Last updated: 2027-01-01</em></p>
 
   <h2>TR — KVKK, GDPR, UK GDPR, CCPA/CalOPPA</h2>
   <p>T-Zero çekirdek araçları yerel (local-first) çalışır. Gizli izleme, tarayıcı parmak izi alma veya oturum kaydı yapılmaz. E-posta yalnızca kullanıcı kendisi form/iletişim yoluyla girerse alınır.</p>
@@ -27,11 +27,12 @@
     <li><strong>IP Adresi:</strong> Ham IP saklanmaz; yalnızca rate limit için SHA-256 hash olarak <strong>1 saat (3600 sn)</strong> tutulur ve otomatik silinir.</li>
     <li><strong>Pazarlama İzni:</strong> Ayrı, isteğe bağlı ve çift onaylıdır; her e-postada çıkış linki bulunur.</li>
     <li><strong>Hizmet Sağlayıcılar &amp; Yurt Dışı Aktarım:</strong> Vercel Inc. (barındırma), Upstash Inc. (Redis replay koruması &amp; rıza kaydı), Alchemy Inc. (zincir üstü doğrulama). Veri sorumlusu: <strong>Toprak Ahmet Aydoğmuş</strong> (<code>toprakahmetileq@gmail.com</code>) · Açık adres: [DOLDUR].</li>
+    <li><strong>Anonim Tasarruf Kanıt Sayacı (İsteğe Bağlı / Opt-in):</strong> Varsayılan olarak kapalıdır. Kullanıcı yalnızca açıkça <code>TZERO_SAVINGS_PROOF=1</code> ile onay verirse, <a href="/api/savings">/api/savings</a> ucuna yalnızca <strong>3 sayısal toplam</strong> (<code>raw_tokens</code>, <code>pruned_tokens</code>, tahmini <code>saved_usd</code>) gönderilir. Kaynak kod, dosya yolu, e-posta, IP veya cihaz kimliği kesinlikle gönderilmez ve saklanmaz.</li>
     <li><strong>Yaş Sınırı:</strong> 18 yaş altından veri istenmez.</li>
   </ul>
 
   <h2>EN — GDPR / UK GDPR / CCPA Summary</h2>
-  <p>We do not sell personal data or run hidden analytics/fingerprinting. Optional processing occurs only after explicit affirmative choice. California (CCPA/CalOPPA) and EEA/UK users may exercise access, correction, deletion, or objection rights below.</p>
+  <p>We do not sell personal data or run hidden analytics/fingerprinting. Optional processing occurs only after explicit affirmative choice. Our public savings proof counter (<a href="/api/savings">/api/savings</a>) is <strong>opt-in only</strong> (<code>TZERO_SAVINGS_PROOF=1</code>) and stores strictly three anonymous aggregate numbers (<code>raw_tokens</code>, <code>pruned_tokens</code>, estimated <code>saved_usd</code>) — zero source code, paths, emails, IPs, or IDs. California (CCPA/CalOPPA) and EEA/UK users may exercise access, correction, deletion, or objection rights below.</p>
 
   <h2>Kütüphane ve Varlık Lisansları / Third-Party Licenses</h2>
   <ul>
