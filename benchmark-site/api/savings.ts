@@ -31,8 +31,15 @@ const CORS_HEADERS = {
   "content-type": "application/json; charset=utf-8",
 };
 
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: CORS_HEADERS });
+function jsonResponse(
+  body: Record<string, unknown>,
+  status = 200,
+  cacheControl = "no-store"
+): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS_HEADERS, "cache-control": cacheControl },
+  });
 }
 
 function getEnv(runtimeEnv?: Env): Env {
@@ -86,15 +93,19 @@ export async function handleSavings(request: Request, runtimeEnv?: Env): Promise
       const avgReductionPct =
         rawTokens > 0 ? Math.round((savedTokens / rawTokens) * 10000) / 100 : 0;
 
-      return jsonResponse({
-        ok: true,
-        runs,
-        raw_tokens: rawTokens,
-        saved_tokens: savedTokens,
-        avg_reduction_pct: avgReductionPct,
-        saved_usd: Math.round(savedUsd * 100) / 100,
-        privacy: "Zero code, paths, emails, IPs, or IDs stored — aggregate numbers only.",
-      });
+      return jsonResponse(
+        {
+          ok: true,
+          runs,
+          raw_tokens: rawTokens,
+          saved_tokens: savedTokens,
+          avg_reduction_pct: avgReductionPct,
+          saved_usd: Math.round(savedUsd * 100) / 100,
+          privacy: "Zero code, paths, emails, IPs, or IDs stored — aggregate numbers only.",
+        },
+        200,
+        "public, s-maxage=60, stale-while-revalidate=300"
+      );
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to read proof stats.";
       return jsonResponse({ ok: false, error: msg }, 503);
