@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 
-APP_VERSION = "12.4.8"
+APP_VERSION = "13.4.5"
 SERVER_NAME = "tzero"
 SERVER_FILENAME = "TZeroMCP.exe"
 
@@ -1143,7 +1143,7 @@ def run_init(argv: Optional[List[str]] = None) -> int:
     # Print banner
     print(sanitize_terminal_text("""
 \033[1;36m================================================================================
-⚡ SİBER AKADEMİ — T-ZERO 1-CLICK MCP INITIALIZATION (v12.4.8)
+⚡ SİBER AKADEMİ — T-ZERO 1-CLICK MCP INITIALIZATION (v13.4.5)
 ================================================================================\033[0m
 \033[32m★ Zero-Config AST Codebase Context & 100% Zero-Leak Security Guard\033[0m
 """))

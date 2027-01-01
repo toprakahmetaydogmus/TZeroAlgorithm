@@ -2,7 +2,7 @@
 
 [package]
 name = "tzero-guard"
-version = "12.4.8"
+version = "13.4.5"
 edition = "2021"
 license = "UNLICENSED"
 publish = false
