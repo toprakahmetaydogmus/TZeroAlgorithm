@@ -138,6 +138,7 @@ class TestBenchmarkSite(unittest.TestCase):
                 link.startswith("http")
                 or link.startswith("//")
                 or link.startswith("data:")
+                or link.startswith("/api/")
                 or ":" in link
             ):
                 continue

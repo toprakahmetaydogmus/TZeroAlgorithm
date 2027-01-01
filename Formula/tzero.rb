@@ -4,7 +4,7 @@ class Tzero < Formula
   desc "Deterministic AST Context Compressor, 95% Token Reducer & 22-Tool MCP Server"
   homepage "https://github.com/toprakahmetaydogmus/TZeroAlgorithm"
   url "https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v13.4.6/tzero_mcp-13.4.6.tar.gz"
-  sha256 "24eca726c781bc16de8a6d31b50d20fdf32016c1098e32867c305b89a7a8cf3c"
+  sha256 "c79da89b4d07fceed8e8a2cfd4218937cbcb96a7295301aad3c961ab430695ac"
   version "13.4.6"
   license "AGPL-3.0-only"
 
