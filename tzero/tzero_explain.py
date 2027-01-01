@@ -6,7 +6,7 @@ delivering maximum semantic grounding to LLMs (Claude, GPT, Gemini, DeepSeek) wi
 up to 95% token savings compared to raw file ingestion.
 
 Author: Toprak Ahmet Aydogmus (Siber Akademi)
-Version: 13.4.5
+Version: 13.4.6
 """
 
 import ast

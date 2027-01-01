@@ -8,7 +8,7 @@ Repository: https://github.com/toprakahmetaydogmus/TZeroAlgorithm
 
 import sys
 
-VERSION = "13.4.5"
+VERSION = "13.4.6"
 
 # Fast-path for --version
 if len(sys.argv) > 1 and sys.argv[1] in ("--version", "-V"):

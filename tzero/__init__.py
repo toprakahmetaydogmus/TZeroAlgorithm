@@ -7,7 +7,7 @@
 
 from importlib import import_module
 
-__version__ = "13.4.5"
+__version__ = "13.4.6"
 __author__ = "Toprak Ahmet Aydoğmuş"
 __license__ = "AGPL-3.0-only"
 

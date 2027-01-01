@@ -12,7 +12,7 @@
 
 *Zero cloud upload. Works out of the box with Claude Code, Cursor, Windsurf, VS Code, Cline, Antigravity IDE, and Zed.*
 
-**[Get Your License](https://tzero-indol.vercel.app/#license-portal)** &bull; **[Pricing / Enterprise](https://tzero-indol.vercel.app/#enterprise)** &bull; **[Live Savings Proof](https://tzero-indol.vercel.app/api/savings)** &bull; **[Live Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[Hugging Face Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[Latest: v13.4.5](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/tag/v13.4.5)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
+**[Get Your License](https://tzero-indol.vercel.app/#license-portal)** &bull; **[Pricing / Enterprise](https://tzero-indol.vercel.app/#enterprise)** &bull; **[Live Savings Proof](https://tzero-indol.vercel.app/api/savings)** &bull; **[Live Benchmark Hub](https://tzero-indol.vercel.app)** &bull; **[Hugging Face Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** &bull; **[Latest: v13.4.6](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/tag/v13.4.6)** &bull; **[API Reference](https://tzero-docs.octri.dev)** &bull; **[Privacy](PRIVACY.md)** &bull; **[Türkçe](docs/README.tr.md)** &bull; **[日本語](docs/README.ja.md)** &bull; **[简体中文](docs/README.zh.md)**
 
 [![Get Your License](https://img.shields.io/badge/Get_Your_License-Pro_%26_Enterprise-10b981?style=for-the-badge&logo=vercel&logoColor=white)](https://tzero-indol.vercel.app/#license-portal)
 [![3-Day Free Trial](https://img.shields.io/badge/Free_Trial-3_Days_Pro-38bdf8?style=for-the-badge)](https://tzero-indol.vercel.app/#enterprise)
@@ -135,7 +135,7 @@ With T-Zero:
    Open the **[Hugging Face Live Demo](https://huggingface.co/spaces/toprakke4/tzero-token-reducer)** or **[Web Benchmark Hub](https://tzero-indol.vercel.app)**, paste any code, and watch T-Zero shrink it instantly.
 
 2. **Prefer a clickable installer or desktop app? (Windows)**
-   Download the **[Windows App Package (`TZero-v12.4.4.msix`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZero-v12.4.4.msix)** or the **[portable ZIP (`TZero-v12.4.5-Windows-x64.zip`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v13.4.5/TZero-v13.4.5-Windows-x64.zip)** (built with **[Advanced Installer](https://www.advancedinstaller.com/)**) — or launch the desktop studio anytime with `tzero-gui`.
+   Download the **[Windows App Package (`TZero-v12.4.4.msix`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZero-v12.4.4.msix)** or the **[portable ZIP (`TZero-v12.4.5-Windows-x64.zip`)](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v13.4.6/TZero-v13.4.6-Windows-x64.zip)** (built with **[Advanced Installer](https://www.advancedinstaller.com/)**) — or launch the desktop studio anytime with `tzero-gui`.
 
 3. **Already use Cursor, Claude, Windsurf, or VS Code? (2 commands)**
    ```bash
@@ -273,7 +273,7 @@ tzero deactivate
 | Platform | File |
 | :--- | :--- |
 | Windows app package (v12.4.4) | [`TZero-v12.4.4.msix`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZero-v12.4.4.msix) |
-| Windows portable (x64) | [`TZero-v12.4.7-Windows-x64.zip`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v13.4.5/TZero-v13.4.5-Windows-x64.zip) |
+| Windows portable (x64) | [`TZero-v12.4.7-Windows-x64.zip`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v13.4.6/TZero-v13.4.6-Windows-x64.zip) |
 | Desktop studio / CLI | [`TZeroAlgorithm.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/TZeroAlgorithm.exe) · [`TZeroCLI.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/TZeroCLI.exe) |
 | MCP server / installer / CI | [`TZeroMCP.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/TZeroMCP.exe) · [`AddMCP.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/AddMCP.exe) · [`TZeroCI.exe`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/TZeroCI.exe) |
 | VS Code / Cursor | [`tzero-vscode-12.4.7.vsix`](https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.7/tzero-vscode-12.4.7.vsix) |
@@ -330,12 +330,12 @@ tzero init --all                  # bare `tzero init` lists detected editors wit
 
 # 3. VS Code / Cursor / Windsurf Extension:
 code --install-extension siber-akademi.tzero-vscode
-# (or local VSIX: code --install-extension dist/tzero-vscode-13.4.5.vsix)
+# (or local VSIX: code --install-extension dist/tzero-vscode-13.4.6.vsix)
 
 # 4. Native Windows MSIX (Advanced Installer) / Portable ZIP / Shell:
 # Windows MSIX: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v12.4.4/TZero-v12.4.4.msix
 # Standalone EXEs: TZeroAlgorithm.exe, TZeroCLI.exe, TZeroMCP.exe, TZeroCI.exe, AddMCP.exe
-# Windows x64 ZIP: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v13.4.5/TZero-v13.4.5-Windows-x64.zip
+# Windows x64 ZIP: https://github.com/toprakahmetaydogmus/TZeroAlgorithm/releases/download/v13.4.6/TZero-v13.4.6-Windows-x64.zip
 # Windows PowerShell: irm https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/scripts/install/install.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/toprakahmetaydogmus/TZeroAlgorithm/main/scripts/install/install.sh | bash
 ```
@@ -453,7 +453,7 @@ tzero init --all           # Explicitly configure all detected IDEs
 
 # Install official VS Code / Cursor Extension:
 code --install-extension siber-akademi.tzero-vscode
-# (or local VSIX: code --install-extension dist/tzero-vscode-13.4.5.vsix)
+# (or local VSIX: code --install-extension dist/tzero-vscode-13.4.6.vsix)
 ```
 
 ### Manual Configuration Snippets (Any MCP Client)
