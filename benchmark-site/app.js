@@ -5022,8 +5022,9 @@ function initHeroInstallSwitcher() {
     tab.addEventListener("click", () => {
       tabs.forEach((t) => t.classList.remove("active"));
       tab.classList.add("active");
+      const direct = tab.getAttribute("data-tzero-install");
       const key = tab.dataset.installMode || "pip";
-      cmdEl.textContent = modes[key] || modes.pip;
+      cmdEl.textContent = direct || modes[key] || modes.pip;
     });
   });
 
