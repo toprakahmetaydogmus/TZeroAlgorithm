@@ -29,9 +29,9 @@ SUPPORTED_CHAINS: Dict[str, Dict[str, Any]] = {
 }
 
 PLAN_TIERS: Dict[str, Dict[str, Any]] = {
-    "1m": {"usd": 20.0, "min_usd": round(20.0 * (1 - SLIPPAGE_TOLERANCE), 2), "days": 30},
-    "2m": {"usd": 40.0, "min_usd": round(40.0 * (1 - SLIPPAGE_TOLERANCE), 2), "days": 60},
-    "5m": {"usd": 80.0, "min_usd": round(80.0 * (1 - SLIPPAGE_TOLERANCE), 2), "days": 150},
+    "1m": {"usd": 10.0, "min_usd": round(10.0 * (1 - SLIPPAGE_TOLERANCE), 2), "days": 30},
+    "2m": {"usd": 20.0, "min_usd": round(20.0 * (1 - SLIPPAGE_TOLERANCE), 2), "days": 60},
+    "5m": {"usd": 40.0, "min_usd": round(40.0 * (1 - SLIPPAGE_TOLERANCE), 2), "days": 150},
 }
 
 
