@@ -101,7 +101,7 @@ class ModelProfile:
         elif low == "auto":
             window = 128_000
         else:
-            m = re.search(r"(\d+)\s*k", low)
+            m = re.search(r"(\d{1,6}) ?k", low[:128])
             window = int(m.group(1)) * 1000 if m else 32_000
 
         budget = int(override_budget) if override_budget and override_budget > 0 else max(512, int(window * 0.70))

@@ -216,9 +216,12 @@ class ContextProxyHandler(http.server.BaseHTTPRequestHandler):
 
         if resolved_secret is not None:
             out_headers["Authorization"] = f"Bearer {resolved_secret}"
+            from urllib.parse import urlsplit
+            _host = (urlsplit(upstream_url).hostname or "").lower()
             is_nvidia = (
                 resolved_secret.startswith("nvapi-")
-                or "nvidia.com" in upstream_url.lower()
+                or _host == "nvidia.com"
+                or _host.endswith(".nvidia.com")
                 or (resolved_name is not None and ("nvidia" in resolved_name.lower() or "nim" in resolved_name.lower()))
             )
             if is_nvidia:

@@ -386,6 +386,14 @@ class ASTMutationEngine:
                 return arg
 
             shadow_cmd_args = [_map_to_shadow(a) for a in test_cmd_args]
+            _allowed_runners = {
+                "python", "python3", "python.exe", "python3.exe",
+                "pytest", "pytest.exe", "node", "node.exe",
+                "npm", "npm.cmd", "cargo", "cargo.exe", "go", "go.exe",
+                os.path.basename(sys.executable).lower(),
+            }
+            if not shadow_cmd_args or os.path.basename(str(shadow_cmd_args[0])).lower() not in _allowed_runners:
+                raise ValueError(f"Disallowed test runner executable: {shadow_cmd_args[:1]}")
 
             env = os.environ.copy()
             existing_pythonpath = env.get("PYTHONPATH", "")
